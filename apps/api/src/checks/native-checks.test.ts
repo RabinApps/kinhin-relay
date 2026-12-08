@@ -10,6 +10,7 @@ import {
   runChecks,
   type CheckStep,
 } from "./native-checks.ts";
+import type { Json, JsonObject } from "@kinhin-relay/api-types";
 
 // A step as the job message carries it: the runner's ActionStep JSON.
 interface ActionStep {
@@ -43,7 +44,7 @@ const runStep = {
 };
 
 // PipelineContextData: a dictionary is {t: 2, d: [{k, v}]}.
-const dict = (entries: Record<string, unknown>) => ({
+const dict = (entries: JsonObject) => ({
   t: 2,
   d: Object.entries(entries).map(([k, v]) => ({ k, v })),
 });
@@ -269,7 +270,7 @@ describe("lint", () => {
 
 describe("jobCommit", () => {
   test("prefers a pull request's head over github.sha", () => {
-    const github = (event: unknown) => ({
+    const github = (event: Json) => ({
       github: dict({ repository: "o/r", sha: "merge", event }),
     });
 

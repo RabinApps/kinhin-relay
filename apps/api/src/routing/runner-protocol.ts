@@ -4,6 +4,7 @@ import { edgeCache } from "../report-cache.ts";
 import { log } from "../log.ts";
 import { type Db, schema } from "../db/index.ts";
 import { GitHubError } from "../github/github-api.ts";
+import type { JsonObject } from "@kinhin-relay/api-types";
 
 // A request's headers, by lowercase name.
 interface RequestHeaders {
@@ -46,7 +47,7 @@ interface JobMessage {
   // The job's steps, as the runner's ActionStep JSON.
   steps?: unknown[];
   // The job's expression contexts (github, needs, ...), as PipelineContextData JSON.
-  contextData?: Record<string, unknown>;
+  contextData?: JsonObject;
   // The job's variables. `system.github.token` is the job's own GITHUB_TOKEN.
   variables?: Record<string, { value?: string } | undefined>;
   resources: {

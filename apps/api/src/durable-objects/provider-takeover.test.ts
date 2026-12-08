@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { Env } from "../env.ts";
 import { createTestEnv, stub } from "../testing.ts";
+import type { JsonObject } from "@kinhin-relay/api-types";
 
 const github = vi.hoisted(() => ({
   workflowJobRunner: vi.fn(),
@@ -30,7 +31,7 @@ vi.mock("../github/runners-api.ts", async (importOriginal) => ({
 const runner = vi.hoisted(() => ({
   request: {} as { messageId?: number } | null,
   complete: vi.fn(),
-  message: {} as Record<string, unknown>,
+  message: {} as JsonObject,
 }));
 
 vi.mock("../routing/repo-runner.ts", () => ({
@@ -60,7 +61,7 @@ function memoryState() {
 
   const storage = {
     get: async (key: string) => data.get(key),
-    put: async (key: string | Record<string, unknown>, value?: unknown) => {
+    put: async (key: string | JsonObject, value?: unknown) => {
       if (typeof key === "string") data.set(key, value);
       else for (const [k, v] of Object.entries(key)) data.set(k, v);
     },

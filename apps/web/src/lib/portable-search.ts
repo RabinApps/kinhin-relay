@@ -1,3 +1,5 @@
+import type { JsonObject } from "@kinhin-relay/api-types";
+
 // What a workspace switch keeps of the page's URL (components/workspace-menu.tsx).
 // Params that mean the same in any workspace: ranges, tabs, sorting, and choices from a fixed
 // list. The rest name one workspace's repos, workflows, runs, runners or people, so a workspace
@@ -22,7 +24,7 @@ const PORTABLE = new Set([
 ]);
 
 /** The params of `pathname` to keep when switching to another workspace on the same page. */
-export function portableSearch(pathname: string, search: Record<string, unknown>) {
+export function portableSearch(pathname: string, search: JsonObject) {
   return Object.fromEntries(
     Object.entries(search).filter(
       ([key]) =>

@@ -14,10 +14,17 @@ export const PRICE_FILE_PATH = "/.well-known/runner-prices.json";
 const ROOT_KEYS = new Set(["$schema", "version", "prices"]);
 const PRICE_KEYS = new Set(["rate", "per", "usd_per_minute", "from"]);
 
-const isObject = (value: unknown): value is Record<string, unknown> =>
+// A JSON object from a price file, whose fields are checked where they're read.
+interface JsonObject {
+  [key: string]: Json | undefined;
+}
+
+type Json = string | number | boolean | null | Json[] | JsonObject;
+
+const isObject = (value: unknown): value is JsonObject =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
-function onlyKeys(value: Record<string, unknown>, allowed: Set<string>, where: string) {
+function onlyKeys(value: JsonObject, allowed: Set<string>, where: string) {
   const extra = Object.keys(value).find((key) => !allowed.has(key));
 
   if (extra) throw new Error(`${where}: unknown field "${extra}"`);

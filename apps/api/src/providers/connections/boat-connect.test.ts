@@ -5,6 +5,7 @@ import { app } from "../../app.ts";
 import * as testing from "../../testing.ts";
 import { connectionBearer, parseGrant } from "./boat-oauth.ts";
 import { openToken, sealToken } from "./provider-tokens.ts";
+import type { JsonObject } from "@kinhin-relay/api-types";
 
 const KEY = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))));
 let env: Env;
@@ -239,7 +240,7 @@ describe("Boat readiness", () => {
     const response = await testing.call(env, "/providers/boat/readiness", cookie);
     expect(response.status).toBe(200);
 
-    return (await response.json()) as Record<string, unknown>;
+    return (await response.json()) as JsonObject;
   }
 
   test("not connected", async () => {

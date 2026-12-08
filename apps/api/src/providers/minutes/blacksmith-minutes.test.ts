@@ -3,6 +3,7 @@ import { blacksmithDirectMinutes, blacksmithMinutes } from "./blacksmith-minutes
 import { createDb, schema } from "../../db/index.ts";
 import type { Env } from "../../env.ts";
 import * as testing from "../../testing.ts";
+import type { JsonObject } from "@kinhin-relay/api-types";
 
 let env: Env;
 
@@ -26,7 +27,7 @@ async function workspace() {
   return workspace.id;
 }
 
-async function connect(workspaceId: string, fields: Record<string, unknown> = {}) {
+async function connect(workspaceId: string, fields: JsonObject = {}) {
   await createDb(env.DB)
     .insert(schema.providerConnection)
     .values({

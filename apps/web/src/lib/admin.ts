@@ -1,4 +1,4 @@
-import type { Stickiness, StickinessState } from "@kinhin-relay/api-types";
+import type { Stickiness, StickinessState, JsonObject } from "@kinhin-relay/api-types";
 import type { CatalogProvider, ProviderStatus } from "@kinhin-relay/providers/catalog";
 import { api } from "@/lib/api";
 import type { Setup } from "@/lib/admin-setup";
@@ -324,7 +324,7 @@ export type AiAdmin = {
 };
 
 export type AiResult =
-  | { ok: true; answers: Record<string, unknown>; cached: boolean }
+  | { ok: true; answers: JsonObject; cached: boolean }
   | { ok: false; reason: "off" | "budget" | "rate_limited" | "failed" };
 
 export function getAi() {

@@ -10,6 +10,7 @@ import { connectStream, envelope, namespace } from "./namespace.ts";
 import { type AdapterContext, ProviderApiError, ProviderAuthError } from "./types.ts";
 import { warpbuild } from "./warpbuild.ts";
 import { stub } from "../../../testing.ts";
+import type { JsonObject } from "@kinhin-relay/api-types";
 
 // The fixtures follow each provider's published schema (Depot's OpenAPI spec, Namespace's protos,
 // WarpBuild's API reference). None is a captured response yet: check them against a real account.
@@ -282,7 +283,7 @@ describe("Blacksmith", () => {
   test("usage keeps billable and runtime minutes per day, and each job in the window", async () => {
     // A job from before the window, and the same job again on a second page.
     const old = { job_id: 1, created_at: "2026-11-19T10:00:00Z", billable_minutes: 2 };
-    const page = jobs as { jobs: Record<string, unknown>[] };
+    const page = jobs as { jobs: JsonObject[] };
 
     const { ctx: withCli, requests } = fakeCli({
       ok: true,

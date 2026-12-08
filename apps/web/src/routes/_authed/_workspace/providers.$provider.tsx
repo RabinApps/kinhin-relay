@@ -57,6 +57,7 @@ import {
 import { rangePhrase, type TimeRange } from "@/lib/time-range";
 import { usePageTitle } from "@/lib/page-title";
 import { useMinute } from "@/lib/use-now";
+import type { JsonObject } from "@kinhin-relay/api-types";
 
 const rangeParams = rangeSearch(PROVIDER_RANGES, PROVIDER_DEFAULT_RANGE);
 const { rangeOf, toSearch } = rangeParams;
@@ -65,7 +66,7 @@ type ProviderSearch = RangeSearch & { prices?: PriceView; chart?: TrendMetric; p
 
 // The range, `?prices=chart` when Machine prices shows its chart, and the trend chart's metric and
 // percentile when they aren't queue wait at P50.
-const validateSearch = (search: Record<string, unknown>): ProviderSearch => ({
+const validateSearch = (search: JsonObject): ProviderSearch => ({
   ...rangeParams.validateSearch(search),
   prices: optionParam(
     search.prices,

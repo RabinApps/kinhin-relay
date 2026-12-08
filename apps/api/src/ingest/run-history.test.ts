@@ -10,6 +10,7 @@ import {
   withGitHubWorkflows,
 } from "./run-history.ts";
 import * as testing from "../testing.ts";
+import type { JsonObject } from "@kinhin-relay/api-types";
 
 vi.mock("../github/github-app.ts", async (original) => ({
   ...(await original<typeof import("../github/github-app.ts")>()),
@@ -37,7 +38,7 @@ afterEach(() => vi.unstubAllGlobals());
 const at = (hoursAgo: number, minutes = 0) =>
   new Date(NOW - hoursAgo * 3_600_000 + minutes * 60_000).toISOString();
 
-function run(id: number, rest: Record<string, unknown> = {}) {
+function run(id: number, rest: JsonObject = {}) {
   return {
     id,
     run_attempt: 1,

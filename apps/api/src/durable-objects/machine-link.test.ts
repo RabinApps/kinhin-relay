@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { SessionState } from "./machine-session.ts";
 import type { Env } from "../env.ts";
 import { createTestEnv, stub } from "../testing.ts";
+import type { JsonObject } from "@kinhin-relay/api-types";
 
 // GitHub as the machine's runner sees it: tests set the answers.
 const github = vi.hoisted(() => ({
@@ -45,7 +46,7 @@ function memoryCtx() {
 
   const storage = {
     get: async (key: string) => structuredClone(data.get(key)),
-    put: async (key: string | Record<string, unknown>, value?: unknown) => {
+    put: async (key: string | JsonObject, value?: unknown) => {
       if (typeof key === "string") data.set(key, structuredClone(value));
       else for (const [k, v] of Object.entries(key)) data.set(k, structuredClone(v));
     },

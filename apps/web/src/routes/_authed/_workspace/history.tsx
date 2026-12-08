@@ -59,7 +59,7 @@ import {
   unlessDefault,
   useSetSearch,
 } from "@/lib/search-params";
-import { parseRunFilters, type RunFilters } from "@kinhin-relay/api-types";
+import { parseRunFilters, type RunFilters, type JsonObject } from "@kinhin-relay/api-types";
 import { rangePhrase, type TimeRange, trendPhrase } from "@/lib/time-range";
 import { cn, elapsed } from "@/lib/utils";
 
@@ -96,7 +96,7 @@ export type HistorySearch = RunFilters & {
 };
 
 export const Route = createFileRoute("/_authed/_workspace/history")({
-  validateSearch: (search: Record<string, unknown>): HistorySearch => {
+  validateSearch: (search: JsonObject): HistorySearch => {
     const run = parseRunParam(search.run) ? (search.run as string) : undefined;
     const job = Number(search.job);
 

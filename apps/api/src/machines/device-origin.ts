@@ -1,3 +1,4 @@
+import type { JsonObject } from "@kinhin-relay/api-types";
 // Where a device-code request came from, so the /device approval page can show it. Anyone can run
 // `kinhin-relay connect` and send someone else the approval link; showing "Requested from Lisbon,
 // PT" and warning when that's a different country from the approver gives them a reason to stop.
@@ -42,7 +43,7 @@ export function originFromJson(json: string | null): RequestOrigin | undefined {
   }
 
   if (!value || typeof value !== "object") return undefined;
-  const { ip, country, city } = value as Record<string, unknown>;
+  const { ip, country, city } = value as JsonObject;
 
   return { ip: text(ip, 64), country: text(country, 2), city: text(city, 80) };
 }

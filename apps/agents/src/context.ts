@@ -10,6 +10,7 @@ import {
 import { AppError, describeError } from "@kinhin-relay/errors";
 import { z } from "zod";
 import type { Workspace, WorkspaceApi } from "./api.ts";
+import type { JsonObject } from "@kinhin-relay/api-types";
 
 // What every tool needs, built once per request in index.ts: the API as the agent, the
 // connection's workspaces, and how a call's `workspace` argument resolves to one of them.
@@ -76,7 +77,7 @@ export function findNamed<T extends { id: string; name: string }>(
  */
 export function confirmFirst(ctx: ServerContext, message: string) {
   // The SDK types the envelope as {}, though it carries these keys.
-  const envelope = ctx.mcpReq.envelope as Record<string, unknown> | undefined;
+  const envelope = ctx.mcpReq.envelope as JsonObject | undefined;
   const declared = envelope?.[CLIENT_CAPABILITIES_META_KEY] as ClientCapabilities | undefined;
   const elicitation = declared?.elicitation;
 

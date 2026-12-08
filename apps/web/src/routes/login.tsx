@@ -13,12 +13,13 @@ import {
   markAutoRetry,
   signInErrorURL,
 } from "@/lib/sign-in";
+import type { JsonObject } from "@kinhin-relay/api-types";
 
 // `error`: why the last sign-in failed, when GitHub's callback sends the browser back here.
 type LoginSearch = { redirect?: string; error?: string };
 
 export const Route = createFileRoute("/login")({
-  validateSearch: (search: Record<string, unknown>): LoginSearch => ({
+  validateSearch: (search: JsonObject): LoginSearch => ({
     redirect: typeof search.redirect === "string" ? search.redirect : undefined,
     error: typeof search.error === "string" ? search.error : undefined,
   }),

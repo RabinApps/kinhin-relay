@@ -1,7 +1,7 @@
 import type { WebhookMessage } from "@kinhin-relay/github-webhooks";
 import { and, asc, eq, gte, isNotNull, isNull, lt, ne, not, sql } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
-import type { Environment } from "@kinhin-relay/api-types";
+import type { Environment, JsonObject } from "@kinhin-relay/api-types";
 import { type PriceBook, providerOfEnvironment } from "@kinhin-relay/providers";
 import { type Db, prepare, schema } from "../db/index.ts";
 import { routedDayRollup } from "../reports/routed-jobs.ts";
@@ -680,9 +680,7 @@ async function recentUsage(
 
   return rows.map(({ period, ...row }) => ({
     ...row,
-    under: LENGTH_BUCKETS.map((seconds) =>
-      Number((row as Record<string, unknown>)[`under${seconds}`]),
-    ),
+    under: LENGTH_BUCKETS.map((seconds) => Number((row as JsonObject)[`under${seconds}`])),
     pricedAt: prices.at(Number(period)),
   }));
 }

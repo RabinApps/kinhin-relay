@@ -2,6 +2,7 @@ import { relayInputs } from "@kinhin-relay/runner-order";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { Env } from "../env.ts";
 import { createTestEnv, stub } from "../testing.ts";
+import type { JsonObject } from "@kinhin-relay/api-types";
 
 // GitHub reads the Router makes itself: tests that need them set the answers.
 const github = vi.hoisted(() => ({
@@ -44,7 +45,7 @@ function memoryState() {
 
   const storage = {
     get: async (key: string) => clone(data.get(key)),
-    put: async (key: string | Record<string, unknown>, value?: unknown) => {
+    put: async (key: string | JsonObject, value?: unknown) => {
       if (typeof key === "string") data.set(key, clone(value));
       else for (const [k, v] of Object.entries(key)) data.set(k, clone(v));
     },
@@ -95,7 +96,7 @@ describe("Router: jobs wait for a full machine", () => {
   let router: InstanceType<typeof Router>;
   // ci-runner: one slot, in use until a test frees it.
   let running: number;
-  const run = vi.fn(async (_work: { route: Record<string, unknown> }) => "sent");
+  const run = vi.fn(async (_work: { route: JsonObject }) => "sent");
 
   const setWaiting = vi.fn(
     async (_workspaceId: string, _jobs: { repo: string; since: number }[]) => {},
@@ -619,9 +620,7 @@ describe("Router: a machine that goes offline after the pick", () => {
   let router: InstanceType<typeof Router>;
   let online: boolean;
 
-  const run = vi.fn(async (_work: { route: Record<string, unknown> }) =>
-    online ? "sent" : "offline",
-  );
+  const run = vi.fn(async (_work: { route: JsonObject }) => (online ? "sent" : "offline"));
 
   const dropHold = vi.fn();
   const endJob = vi.fn();

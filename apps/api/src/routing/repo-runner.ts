@@ -9,6 +9,7 @@
 
 import { generateJitConfig, type RunnerScope } from "../github/runners-api.ts";
 import { log } from "../log.ts";
+import type { Fields } from "@kinhin-relay/log";
 
 type Runner = Parameters<typeof generateJitConfig>[2];
 
@@ -34,7 +35,7 @@ export async function mintRepoFirst(
   options: {
     fallbackScope: () => Promise<RunnerScope>;
     // The fields logged with the fallback, `msg` included.
-    log: { msg: string } & Record<string, unknown>;
+    log: { msg: string } & Fields;
     beforeFallback?: (scope: RunnerScope) => Promise<void>;
     mint?: typeof generateJitConfig;
   },

@@ -1,4 +1,9 @@
-import { DatabaseSync, type SQLInputValue, type StatementSync } from "node:sqlite";
+import {
+  DatabaseSync,
+  type SQLInputValue,
+  type SQLOutputValue,
+  type StatementSync,
+} from "node:sqlite";
 import { stub } from "./test-stub.ts";
 
 // An in-memory D1 for tests, on Node's built-in SQLite, so a query costs microseconds instead of a
@@ -122,12 +127,12 @@ function toSql(value: unknown): SQLInputValue {
 }
 
 // D1 hands blobs back as arrays of bytes.
-function fromValue(value: unknown) {
+function fromValue(value: SQLOutputValue) {
   return value instanceof Uint8Array ? [...value] : value;
 }
 
-function fromRow(row: Record<string, unknown>) {
-  const out: Record<string, unknown> = {};
+function fromRow(row: Record<string, SQLOutputValue>) {
+  const out: Record<string, SQLOutputValue | number[]> = {};
 
   for (const key in row) out[key] = fromValue(row[key]);
 

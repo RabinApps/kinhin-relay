@@ -7,6 +7,7 @@
  */
 import { tracing } from "cloudflare:workers";
 import { addLogContext } from "./log.ts";
+import type { JsonObject } from "@kinhin-relay/api-types";
 
 export type SpanAttributes = Record<string, string | number | boolean | null | undefined>;
 
@@ -41,7 +42,7 @@ export function traced<T>(
  */
 export function annotate(attributes: SpanAttributes) {
   tracing.getActiveSpan()?.setAttributes(defined(attributes));
-  const ids: Record<string, unknown> = {};
+  const ids: JsonObject = {};
 
   for (const [key, value] of Object.entries(attributes))
     if (key in LOG_FIELDS && value != null) ids[LOG_FIELDS.get(key)!] = value;

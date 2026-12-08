@@ -610,11 +610,13 @@ export async function recordMacAppFirstUse(
  * when the device was reported.
  */
 export function helloChanged(
-  row: Record<string, unknown>,
+  row: Partial<typeof schema.machine.$inferSelect>,
   columns: ReturnType<typeof helloColumns>,
 ) {
+  const stored = new Map(Object.entries(row));
+
   return Object.entries(columns).some(
-    ([key, value]) => key !== "deviceReportedAt" && row[key] !== value,
+    ([key, value]) => key !== "deviceReportedAt" && stored.get(key) !== value,
   );
 }
 

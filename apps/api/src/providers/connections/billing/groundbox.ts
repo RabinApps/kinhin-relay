@@ -22,6 +22,7 @@ import {
   type UsageWindow,
   utcDay,
 } from "./types.ts";
+import type { JsonObject } from "@kinhin-relay/api-types";
 
 const BASE = "https://api.groundbox.dev/v1";
 const MICROS = 1_000_000;
@@ -48,10 +49,10 @@ export interface GroundboxAccount {
   } | null;
 }
 
-type Raw = Record<string, unknown> | null | undefined;
+type Raw = JsonObject | null | undefined;
 
 const obj = (value: unknown): Raw =>
-  value && typeof value === "object" ? (value as Record<string, unknown>) : null;
+  value && typeof value === "object" ? (value as JsonObject) : null;
 
 const usd = (micros: unknown) => {
   const value = num(micros);

@@ -46,6 +46,7 @@ import {
 } from "./route-check.ts";
 import { log } from "../log.ts";
 import type { Fields } from "@kinhin-relay/log";
+import type { JsonObject } from "@kinhin-relay/api-types";
 
 export interface PickWork {
   jobId: number;
@@ -103,7 +104,7 @@ export async function answerClaimedJob(
 ): Promise<Fields> {
   let outcome: Fields = {};
   const startedAt = new Date();
-  let lintLog: Record<string, unknown> | undefined;
+  let lintLog: JsonObject | undefined;
   // What each step logged, for the job's step logs.
   let stepLines: string[] = [];
   const reports: { ok: boolean; lines: string[] }[] = [];

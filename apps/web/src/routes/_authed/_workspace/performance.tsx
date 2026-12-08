@@ -6,7 +6,12 @@ import { PageHeader } from "@/components/page-header";
 import { PublicRepoMark } from "@/components/public-repo";
 import { PageTabs, PERFORMANCE_TABS as TABS, viewOf } from "@/components/page-tabs";
 import { RunFilterBar } from "@/components/run-filters";
-import { parseRunFilters, type RunFilterKey, type RunFilters } from "@kinhin-relay/api-types";
+import {
+  parseRunFilters,
+  type RunFilterKey,
+  type RunFilters,
+  type JsonObject,
+} from "@kinhin-relay/api-types";
 import { JobTypes } from "@/components/job-type-time";
 import { PerformanceWorkflows } from "@/components/performance-workflows";
 import { RunnerLink } from "@/components/runner-link";
@@ -83,7 +88,7 @@ type Search = RunFilters & {
   job?: string;
 };
 
-const validateSearch = (search: Record<string, unknown>): Search => {
+const validateSearch = (search: JsonObject): Search => {
   const repo = Number(search.repo);
 
   return {

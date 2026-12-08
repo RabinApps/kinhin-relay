@@ -67,7 +67,6 @@ export default defineConfig({
         "anti-slop/no-module-mocking": "off",
         "anti-slop/no-runtime-typeof": "off",
         "anti-slop/no-unknown-parameters": "off",
-        "anti-slop/no-unsafe-dictionary-type": "off",
         "anti-slop/require-safety-comment-for-type-assertion": "off",
       },
     },

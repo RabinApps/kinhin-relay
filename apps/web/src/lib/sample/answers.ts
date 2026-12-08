@@ -57,6 +57,7 @@ import { sampleBreakdown } from "./breakdown";
 import { sampleParam } from "./param";
 import { sampleRepoChecks } from "./repo-checks";
 import { sampleWorkflowReport } from "./workflow";
+import type { JsonObject } from "@kinhin-relay/api-types";
 
 type Answer = (match: RegExpMatchArray, query: URLSearchParams) => object;
 
@@ -300,7 +301,7 @@ const ANSWERS: [RegExp, Answer][] = [
 
 // What a change answers, from the body it sent. Changes not listed go nowhere: the page keeps what
 // it shows.
-const CHANGES: [RegExp, (body: Record<string, unknown>) => object][] = [
+const CHANGES: [RegExp, (body: JsonObject) => object][] = [
   // Planned sizes come back as asked.
   [/\/planned-sizes$/, (body) => ({ planned: body.jobs })],
   // A new evaluation opens the running sample.

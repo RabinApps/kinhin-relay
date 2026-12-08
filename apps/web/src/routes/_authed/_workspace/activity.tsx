@@ -34,13 +34,14 @@ import {
   EventRow,
 } from "@/features/activity/rows";
 import { Filters } from "@/features/activity/filters";
+import type { JsonObject } from "@kinhin-relay/api-types";
 
 // Fast enough that a push shows up within seconds, without a live connection.
 const POLL_MS = 5_000;
 
 export const Route = createFileRoute("/_authed/_workspace/activity")({
   // Drops the filters that don't fit the kind of event shown, so nothing hidden narrows the log.
-  validateSearch: (search: Record<string, unknown>): ActivitySearch => {
+  validateSearch: (search: JsonObject): ActivitySearch => {
     const type = oneOf(
       TYPES.map((option) => option.value),
       search.type,

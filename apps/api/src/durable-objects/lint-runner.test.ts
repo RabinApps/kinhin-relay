@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { Env } from "../env.ts";
 import { GitHubAccessError } from "../github/github-api.ts";
 import { stub } from "../testing.ts";
+import type { JsonObject } from "@kinhin-relay/api-types";
 
 const github = vi.hoisted(() => ({
   startCheckRun: vi.fn(),
@@ -67,7 +68,7 @@ function runnerWith(container: ReturnType<typeof fakeContainer>["container"]) {
 
   const storage = {
     get: async (key: string) => data.get(key),
-    put: async (entries: Record<string, unknown>) => {
+    put: async (entries: JsonObject) => {
       for (const [k, v] of Object.entries(entries)) data.set(k, v);
     },
     delete: async (key: string) => data.delete(key),

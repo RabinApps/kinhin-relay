@@ -3,6 +3,7 @@
 // installations), actions-api.ts, runners-api.ts, repos-api.ts and billing-api.ts.
 
 import { AppError } from "@kinhin-relay/errors";
+import type { JsonObject } from "@kinhin-relay/api-types";
 
 const API = "https://api.github.com";
 
@@ -114,7 +115,7 @@ export async function listAll<T>(
 
     const body = (await (cache
       ? getPage(token, pagePath)
-      : getJson<ListPage>(token, pagePath))) as Record<string, unknown>;
+      : getJson<ListPage>(token, pagePath))) as JsonObject;
 
     const batch = ((key ? body[key] : body) ?? []) as T[];
     items.push(...batch);
@@ -130,7 +131,7 @@ export async function listAll<T>(
 // installation's rate limit, so polling runner lists stays nearly free. Oldest dropped past
 // MAX_CACHED_PAGES.
 // A list page: the items, or an object that holds them under a key.
-type ListPage = unknown[] | Record<string, unknown>;
+type ListPage = unknown[] | JsonObject;
 
 const listedPages = new Map<string, { etag: string; body: ListPage }>();
 const MAX_CACHED_PAGES = 500;

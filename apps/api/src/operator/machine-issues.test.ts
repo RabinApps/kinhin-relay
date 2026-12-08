@@ -5,6 +5,7 @@ import { recordOutcomes, takeHealthAlerts } from "./health-issues.ts";
 import { alertWorkspaces } from "../alerts/workspace-alerts.ts";
 import { machineIssue } from "./machine-issues.ts";
 import * as testing from "../testing.ts";
+import type { JsonObject } from "@kinhin-relay/api-types";
 
 test("emails a workspace's owners while the Router skips one of its machines, and not once it's back", async () => {
   const base = await testing.createTestEnv();
@@ -13,7 +14,7 @@ test("emails a workspace's owners while the Router skips one of its machines, an
     messageId: "m",
   }));
 
-  const unhealthyMachines = vi.fn(async (): Promise<Record<string, unknown>> => ({
+  const unhealthyMachines = vi.fn(async (): Promise<JsonObject> => ({
     m1: { cause: "disk_full", failures: 1, retryAt: 0 },
   }));
 

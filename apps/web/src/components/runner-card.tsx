@@ -68,7 +68,7 @@ const BANDS = {
     dot: "border-2 border-idle bg-transparent",
   },
   missing: { band: "bg-destructive/10", label: "text-destructive", dot: "bg-destructive" },
-} as const satisfies Record<keyof typeof TONE_LABELS, unknown>;
+} as const satisfies Record<keyof typeof TONE_LABELS, { band: string; label: string; dot: string }>;
 
 // Connection status, as a dot on the icon.
 const CONNECTION = {

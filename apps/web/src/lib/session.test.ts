@@ -1,6 +1,7 @@
 import { parseError } from "@kinhin-relay/errors";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { CurrentWorkspace } from "@/lib/workspace";
+import type { JsonObject } from "@kinhin-relay/api-types";
 
 const readSession = vi.fn();
 const getCurrentWorkspace = vi.fn();
@@ -31,7 +32,7 @@ vi.mock("@/lib/flags", () => ({ forgetFlags: vi.fn() }));
 
 const session = await import("./session.ts");
 
-const user = (over: Record<string, unknown> = {}) => ({
+const user = (over: JsonObject = {}) => ({
   session: { id: "s1", activeOrganizationId: "w1", updatedAt: "2026-11-12T00:00:00.000Z" },
   user: { id: "u1", name: "Ada", email: "a@x", termsVersion: "1", privacyVersion: "1", ...over },
 });

@@ -2,6 +2,7 @@
 // cancelling and dispatching them.
 
 import { getJson, getJsonOrNull, githubFetch, listAll, refusalMessage } from "./github-api.ts";
+import type { JsonObject } from "@kinhin-relay/api-types";
 
 /** A workflow job as GitHub has it now, or null when it's gone. */
 async function workflowJob<T>(token: string, repo: string, jobId: number): Promise<T | null> {
@@ -266,7 +267,7 @@ export async function dispatchWorkflow(
       status: response.status,
       message: await refusalMessage(response, `HTTP ${response.status}`),
     };
-  const body = (await response.json().catch(() => null)) as Record<string, unknown> | null;
+  const body = (await response.json().catch(() => null)) as JsonObject | null;
   const runId = Number(body?.workflow_run_id ?? body?.id);
 
   return { ok: true, runId: Number.isSafeInteger(runId) && runId > 0 ? runId : null };

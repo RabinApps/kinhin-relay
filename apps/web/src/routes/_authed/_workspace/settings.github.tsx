@@ -25,6 +25,7 @@ import {
   type RateLimitBucket,
   type RateLimits,
 } from "@/lib/workspace";
+import type { JsonObject } from "@kinhin-relay/api-types";
 
 // The GitHub App's install outcome, when GitHub sent the user back here.
 interface GitHubSearch {
@@ -32,7 +33,7 @@ interface GitHubSearch {
 }
 
 export const Route = createFileRoute("/_authed/_workspace/settings/github")({
-  validateSearch: (search: Record<string, unknown>): GitHubSearch => ({
+  validateSearch: (search: JsonObject): GitHubSearch => ({
     github: isGitHubOutcome(search.github) ? search.github : undefined,
   }),
   component: GitHubSettingsPage,

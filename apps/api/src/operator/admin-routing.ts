@@ -13,6 +13,7 @@ import { internalWorkspaceIds } from "./internal-workspaces.ts";
 import { testAccounts } from "./operator-pings.ts";
 import { ROUTE_LABEL_PREFIX, ROUTE_TTL_MS } from "../routing/routing.ts";
 import { leadReason, type SetupReason } from "../reports/unroutable.ts";
+import type { JsonObject } from "@kinhin-relay/api-types";
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -92,9 +93,7 @@ export function p95(values: number[]): number | null {
 type Walk = { skipped?: { key: string; reason: string }[]; notInOrder?: string[] } | null;
 
 /** The distinct reasons one failed relay gives, from its `job.unroutable` event data. */
-export function unroutableReasons(
-  data: Record<string, unknown>,
-): Omit<UnroutableReason, "count">[] {
+export function unroutableReasons(data: JsonObject): Omit<UnroutableReason, "count">[] {
   const walk = (data.walk ?? null) as Walk;
 
   if (!walk) return [leadReason(data) as Omit<UnroutableReason, "count">];

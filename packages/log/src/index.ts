@@ -20,6 +20,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 export type Level = "debug" | "info" | "warn" | "error";
 
 export interface Fields {
+  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- a log line carries any value, errors included; the logger serializes each one.
   [field: string]: unknown;
 }
 

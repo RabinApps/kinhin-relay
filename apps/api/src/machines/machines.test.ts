@@ -18,6 +18,7 @@ import {
 import { forgetRunnerReleases } from "./runner-releases.ts";
 import { forgetInstallation } from "../operator/admin-delete.ts";
 import * as testing from "../testing.ts";
+import type { JsonObject } from "@kinhin-relay/api-types";
 
 let env: Env;
 
@@ -374,17 +375,17 @@ describe("machine enrollment", () => {
         env,
       );
 
-    const elsewhere = (await (await look("US")).json()) as Record<string, unknown>;
+    const elsewhere = (await (await look("US")).json()) as JsonObject;
     expect(elsewhere.requested_from).toEqual({
       country: "PT",
       city: "Lisbon",
       differentCountry: true,
     });
     expect(typeof elsewhere.requested_at).toBe("string");
-    const near = (await (await look("PT")).json()) as Record<string, unknown>;
+    const near = (await (await look("PT")).json()) as JsonObject;
     expect(near.requested_from).toMatchObject({ differentCountry: false });
     // The approver's own country unknown: no warning either way.
-    const unknown = (await (await look()).json()) as Record<string, unknown>;
+    const unknown = (await (await look()).json()) as JsonObject;
     expect(unknown.requested_from).toMatchObject({ differentCountry: null });
   });
 
@@ -481,7 +482,7 @@ describe("machines in the dashboard", () => {
 
     const response = await call("/machines", cookie);
     expect(response.status).toBe(200);
-    const { machines } = (await response.json()) as { machines: Record<string, unknown>[] };
+    const { machines } = (await response.json()) as { machines: JsonObject[] };
     expect(machines).toEqual([
       expect.objectContaining({
         id: machine.id,
@@ -1135,7 +1136,7 @@ describe("choosing a machine's workspaces (#363)", () => {
         properties: Record<string, { title: string }>;
         required: string[];
       };
-      values: Record<string, unknown>;
+      values: JsonObject;
     };
 
     const read = async (response: Response) => {
@@ -1750,7 +1751,7 @@ describe("a machine looking itself up", () => {
     } as never);
     const response = await me({ authorization: `Bearer ${token}` });
     expect(response.status).toBe(200);
-    const body = (await response.json()) as Record<string, Record<string, unknown>>;
+    const body = (await response.json()) as Record<string, JsonObject>;
     expect(body.machine).toMatchObject({
       id: machine.id,
       name: "build-box",
@@ -1818,7 +1819,7 @@ describe("feedback from the machine's own CLI", () => {
 
     const row = await env.DB.prepare("SELECT * FROM feedback WHERE id = ?")
       .bind(body.id)
-      .first<Record<string, unknown>>();
+      .first<JsonObject>();
 
     expect(row).toMatchObject({
       source: "machine",
@@ -1859,7 +1860,7 @@ describe("feedback from the machine's own CLI", () => {
 
     const row = await env.DB.prepare("SELECT * FROM feedback WHERE id = ?")
       .bind(id)
-      .first<Record<string, unknown>>();
+      .first<JsonObject>();
 
     expect(row).toMatchObject({ user_id: null, machine_id: machine.id, source: "machine" });
 

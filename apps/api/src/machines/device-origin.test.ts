@@ -1,7 +1,8 @@
 import { describe, expect, test } from "vitest";
 import { originFromJson, presentOrigin, requestOrigin } from "./device-origin.ts";
+import type { JsonObject } from "@kinhin-relay/api-types";
 
-const edge = (headers: Record<string, string>, cf?: Record<string, unknown>) => {
+const edge = (headers: Record<string, string>, cf?: JsonObject) => {
   const request = new Request("http://localhost/", { headers });
 
   if (cf) Object.defineProperty(request, "cf", { value: cf });

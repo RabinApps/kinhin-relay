@@ -5,6 +5,7 @@ import type { Env } from "../env.ts";
 import { GitHubError } from "../github/github-api.ts";
 import { MAX_ATTEMPTS, RECHECK_AFTER_MS } from "../routing/pick-attempts.ts";
 import { createTestEnv, stub } from "../testing.ts";
+import type { JsonObject } from "@kinhin-relay/api-types";
 
 const fakes = vi.hoisted(() => ({
   token: vi.fn(async () => "ghs_test"),
@@ -26,7 +27,7 @@ const fakes = vi.hoisted(() => ({
 
 const runner = vi.hoisted(() => ({
   request: null as { messageId: number } | null,
-  message: {} as Record<string, unknown>,
+  message: {} as JsonObject,
   openSession: vi.fn(async () => {}),
   closeSession: vi.fn(async () => {}),
   complete: vi.fn(async () => {}),
@@ -148,7 +149,7 @@ function memoryState() {
 
   const storage = {
     get: async (key: string) => data.get(key),
-    put: async (key: string | Record<string, unknown>, value?: unknown) => {
+    put: async (key: string | JsonObject, value?: unknown) => {
       if (typeof key === "string") data.set(key, value);
       else for (const [k, v] of Object.entries(key)) data.set(k, v);
     },

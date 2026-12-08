@@ -209,7 +209,7 @@ describe("toWebhookMessage", () => {
   });
 
   describe("pull_request", () => {
-    const payload = (action: string, extra: Record<string, unknown> = {}) => ({
+    const payload = <T>(action: string, extra?: T) => ({
       action,
       installation: { id: 7 },
       repository: { id: 1, full_name: "acme/app" },

@@ -3,6 +3,7 @@ import { APIError, createAuthEndpoint } from "better-auth/api";
 import { setSessionCookie } from "better-auth/cookies";
 import { handleOAuthUserInfo } from "better-auth/oauth2";
 import * as z from "zod";
+import type { JsonObject } from "@kinhin-relay/api-types";
 
 // Signs a user in with the code GitHub hands over when the App asks for user authorization
 // during installation (docs/github-app.md). GitHub sends that code to the App's first callback
@@ -58,7 +59,7 @@ export function installSignIn(options: { setupURL: string }) {
             },
             source: {
               method: "oauth",
-              oauth: { providerId: github.id, profile: info.data as Record<string, unknown> },
+              oauth: { providerId: github.id, profile: info.data as JsonObject },
             },
           });
 

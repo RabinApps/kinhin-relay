@@ -34,6 +34,7 @@ import { rangePhrase, type TimeRange } from "@/lib/time-range";
 import { cn } from "@/lib/utils";
 import { ShareChart } from "@/components/chart-card";
 import { CHART_CARD } from "@/lib/chart-share";
+import type { JsonObject } from "@kinhin-relay/api-types";
 
 const DEFAULT_RANGE: TimeRange = "7d";
 const ranges = rangeSearch(JOB_RANGES, DEFAULT_RANGE);
@@ -50,7 +51,7 @@ type Search = {
   metric?: "cost" | "wait";
 };
 
-const validateSearch = (search: Record<string, unknown>): Search => {
+const validateSearch = (search: JsonObject): Search => {
   const repo = Number(search.repo);
 
   return {

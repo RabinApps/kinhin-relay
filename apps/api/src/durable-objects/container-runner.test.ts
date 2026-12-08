@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { Env } from "../env.ts";
 import { IDLE_LIMIT_MS, WATCH_INTERVAL_MS } from "../routing/container-runner.ts";
 import { stub } from "../testing.ts";
+import type { JsonObject } from "@kinhin-relay/api-types";
 
 const github = vi.hoisted(() => ({
   generateJitConfig: vi.fn(),
@@ -44,7 +45,7 @@ function memoryState(container: ReturnType<typeof fakeContainer>) {
 
   const storage = {
     get: async (key: string) => data.get(key),
-    put: async (key: string | Record<string, unknown>, value?: unknown) => {
+    put: async (key: string | JsonObject, value?: unknown) => {
       if (typeof key === "string") data.set(key, value);
       else for (const [k, v] of Object.entries(key)) data.set(k, v);
     },

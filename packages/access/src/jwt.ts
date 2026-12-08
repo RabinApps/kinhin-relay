@@ -73,6 +73,17 @@ export interface VerifyOptions {
   now?: () => number;
 }
 
+// The claims an Access token's payload may carry, each checked before it's used.
+interface JwtClaims {
+  iss?: unknown;
+  aud?: unknown;
+  exp?: unknown;
+  nbf?: unknown;
+  email?: unknown;
+  sub?: unknown;
+  common_name?: unknown;
+}
+
 export async function verifyAccessJwt(
   token: string,
   config: AccessConfig,
@@ -84,7 +95,7 @@ export async function verifyAccessJwt(
   const [rawHeader, rawPayload, rawSignature] = parts as [string, string, string];
 
   let header: { alg?: string; kid?: string };
-  let payload: Record<string, unknown>;
+  let payload: JwtClaims;
   let signature: Uint8Array<ArrayBuffer>;
 
   try {

@@ -26,6 +26,7 @@ import {
   type Uninstall,
 } from "./operator-pings.ts";
 import { log } from "../log.ts";
+import type { JsonObject } from "@kinhin-relay/api-types";
 
 const POSTHOG_BATCH_URL = "https://us.i.posthog.com/batch/";
 const MACHINE_ARRIVALS = ["machine.enrolled", "machine.connected"];
@@ -34,7 +35,7 @@ export type ProductEvent = {
   event: string;
   distinct_id: string;
   timestamp: string;
-  properties: Record<string, unknown>;
+  properties: JsonObject;
 };
 
 /**
@@ -327,7 +328,7 @@ const clientName = (name: string | null) => name?.trim().slice(0, 40) || "unknow
  */
 export function activityProductEvent(
   row: ActivityEvent,
-): { name: string; properties: Record<string, unknown> } | null {
+): { name: string; properties: JsonObject } | null {
   switch (row.type) {
     case "settings.runner_order":
       return {

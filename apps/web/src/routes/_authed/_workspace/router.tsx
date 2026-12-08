@@ -53,12 +53,13 @@ import { queryClient } from "@/lib/query";
 import { formatTime } from "@/lib/time-zone";
 import { getProviderSpend } from "@/lib/provider-spend";
 import { useMinute } from "@/lib/use-now";
+import type { JsonObject } from "@kinhin-relay/api-types";
 
 // `?repo=owner/name` shows and edits that repo's order instead of the workspace's.
 type RouterSearch = { repo?: string };
 
 export const Route = createFileRoute("/_authed/_workspace/router")({
-  validateSearch: (search: Record<string, unknown>): RouterSearch => ({
+  validateSearch: (search: JsonObject): RouterSearch => ({
     repo: textParam(search.repo),
   }),
   loaderDeps: ({ search }) => ({ repo: search.repo }),

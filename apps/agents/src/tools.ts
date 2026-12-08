@@ -18,6 +18,7 @@ import {
   RAW_RETENTION_DAYS,
   RUN_FILTER_HELP,
   type RunFilterKey,
+  type JsonObject,
 } from "@kinhin-relay/api-types";
 import { z } from "zod";
 import type { Api } from "./api.ts";
@@ -112,9 +113,7 @@ export function registerTools(server: McpServer, context: ToolContext) {
     },
     ({ workspace }) =>
       answer(async () => {
-        const { machines } = await scoped(workspace)<{ machines: Record<string, unknown>[] }>(
-          "/machines",
-        );
+        const { machines } = await scoped(workspace)<{ machines: JsonObject[] }>("/machines");
 
         return {
           runners: machines.map((machine) =>
@@ -194,7 +193,7 @@ export function registerTools(server: McpServer, context: ToolContext) {
     ({ workspace, days, repository, status, conclusion, routed, limit, ...filters }) =>
       answer(async () => {
         const report = await scoped(workspace)<{
-          runs: (Record<string, unknown> & { repository: string })[];
+          runs: (JsonObject & { repository: string })[];
           truncated: boolean;
         }>("/runs", { days, ...filters });
 

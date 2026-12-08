@@ -16,6 +16,7 @@ import {
 import { listMyMachines, type Machine } from "@/lib/machines";
 import { cn } from "@/lib/utils";
 import { usePageTitle } from "@/lib/page-title";
+import type { JsonObject } from "@kinhin-relay/api-types";
 
 // The GitHub App's install outcome, when GitHub sent the user back here.
 interface GitHubSearch {
@@ -28,7 +29,7 @@ interface GitHubSearch {
 // Kinhin Relay does for a job, so the install has a reason; a machine they've already connected
 // (#318) stands in for "your laptop".
 export const Route = createFileRoute("/_authed/welcome")({
-  validateSearch: (search: Record<string, unknown>): GitHubSearch => ({
+  validateSearch: (search: JsonObject): GitHubSearch => ({
     github: isGitHubOutcome(search.github) ? search.github : undefined,
   }),
   beforeLoad: async () => {

@@ -12,6 +12,7 @@ import { DAY_MS } from "@/lib/job-times";
 import { rangeParam, unlessDefault, useSetSearch } from "@/lib/search-params";
 import { percent } from "@/lib/utils";
 import { dayPreset } from "@/lib/time-range";
+import type { JsonObject } from "@kinhin-relay/api-types";
 
 const RANGES = [1, 7, 30, 90] as const;
 const HOUR_MS = 3_600_000;
@@ -22,7 +23,7 @@ const DEFAULT_DAYS = 7;
 // `internal` counts our own workspaces too.
 type Search = { days?: number; internal?: true };
 
-const validateSearch = (search: Record<string, unknown>): Search => ({
+const validateSearch = (search: JsonObject): Search => ({
   days: rangeParam(search.days, RANGES, DEFAULT_DAYS),
   internal: [true, "true", 1, "1"].includes(search.internal as never) || undefined,
 });

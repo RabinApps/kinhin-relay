@@ -498,7 +498,7 @@ function repos(value: unknown): InstallationRepo[] {
 // queue message or a row. Jobs with no labels stay: a relay that couldn't route leaves its
 // dependents skipped with no labels, and Activity names them. The label rules match the API's
 // usesKinhinRelay, routeIdFromLabels, routingLabelFromLabels and CONTAINER_LABEL.
-function skippedElsewhere(job: Record<string, any>, labels: string[]) {
+function skippedElsewhere(job: JsonObject, labels: string[]) {
   if (job.status !== "completed" || job.conclusion !== "skipped" || labels.length === 0)
     return false;
 
@@ -518,7 +518,14 @@ const numberOrNull = (value: unknown) => (typeof value === "number" ? value : nu
 /** A GitHub account's login, from a user object. */
 const loginOf = (user: unknown) => (isRecord(user) ? stringOrNull(user.login) : null);
 
-function isRecord(value: unknown): value is Record<string, any> {
+// A JSON object from GitHub's payload, whose fields are checked where they're read.
+interface JsonObject {
+  [key: string]: Json | undefined;
+}
+
+type Json = string | number | boolean | null | Json[] | JsonObject;
+
+function isRecord(value: unknown): value is JsonObject {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 

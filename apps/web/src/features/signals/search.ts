@@ -12,6 +12,7 @@ import {
 } from "@/lib/signals";
 import { optionParam, rangeSearch, textParam } from "@/lib/search-params";
 import { type RangeOptions, type TimeRange, timeRangeParam } from "@/lib/time-range";
+import type { JsonObject } from "@kinhin-relay/api-types";
 
 export const RANGES: RangeOptions = {
   presets: ["7d", "14d", "30d", "90d", "week", "lastweek", "month", "lastmonth"],
@@ -39,7 +40,7 @@ export type Search = { range?: TimeRange; by?: BreakdownBy } & SignalFilter & {
     subject?: string;
   };
 
-export const validateSearch = (search: Record<string, unknown>): Search => {
+export const validateSearch = (search: JsonObject): Search => {
   const signal = SIGNAL_IDS.includes(search.signal as SignalId)
     ? (search.signal as SignalId)
     : undefined;

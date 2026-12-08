@@ -1,13 +1,10 @@
 import { describe, expect, test } from "vitest";
 import { readStatusPage } from "./effect/status.ts";
+import type { JsonObject } from "@kinhin-relay/api-types";
 
 const NOW = Date.parse("2026-11-25T16:00:00Z");
 
-const page = (
-  state: string,
-  reports: Record<string, unknown>[] = [],
-  resources: Record<string, unknown>[] = [],
-) => ({
+const page = (state: string, reports: JsonObject[] = [], resources: JsonObject[] = []) => ({
   data: { id: "273280", type: "status_page", attributes: { aggregate_state: state } },
   included: [
     { id: "1", type: "status_page_section", attributes: { name: "Job routing" } },

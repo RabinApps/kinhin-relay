@@ -15,6 +15,7 @@ import { getOAuth2Tokens, refreshAccessTokenRequest, type OAuth2Tokens } from "b
 import { type Db, schema } from "../db/index.ts";
 import { isRetryable } from "../db/retry.ts";
 import { log } from "../log.ts";
+import type { JsonObject } from "@kinhin-relay/api-types";
 
 const TOKEN_ENDPOINT = "https://github.com/login/oauth/access_token";
 
@@ -48,7 +49,7 @@ export function refreshGitHubToken(
       redirect: "manual",
     });
 
-    const data = (await response.json().catch(() => null)) as Record<string, unknown> | null;
+    const data = (await response.json().catch(() => null)) as JsonObject | null;
 
     if (!response.ok || !data || typeof data.error === "string" || !data.access_token) {
       const reason = typeof data?.error === "string" ? data.error : `http_${response.status}`;

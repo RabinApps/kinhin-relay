@@ -26,6 +26,7 @@ import {
   type PullRequestSort,
   RAW_RETENTION_DAYS,
   type RunFilters,
+  type JsonObject,
 } from "@kinhin-relay/api-types";
 import { PullRequestUsage } from "@/components/pull-request-usage";
 import { getPullRequests, PULL_REQUEST_RANGES, sortSearchParam } from "@/lib/pull-requests";
@@ -121,7 +122,7 @@ const listOf = (search: UsageSearch): PullRequestList => ({
 });
 
 export const Route = createFileRoute("/_authed/_workspace/usage")({
-  validateSearch: (search: Record<string, unknown>): UsageSearch => ({
+  validateSearch: (search: JsonObject): UsageSearch => ({
     view: viewOf(TABS, search.view),
     ...ranges.validateSearch(search),
     repo: textParam(search.repo),

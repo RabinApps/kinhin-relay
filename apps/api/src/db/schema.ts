@@ -9,7 +9,7 @@ import type { HostedProviderId } from "@kinhin-relay/providers";
 import type { ProviderStatus } from "@kinhin-relay/providers/catalog";
 import type { RetryRunner } from "@kinhin-relay/runner-order";
 import type { StepTime } from "../reports/step-phases.ts";
-import { sql } from "drizzle-orm";
+import { type ColumnBuilderBase, sql } from "drizzle-orm";
 import {
   type AnySQLiteColumn,
   index,
@@ -20,6 +20,7 @@ import {
   text,
   uniqueIndex,
 } from "drizzle-orm/sqlite-core";
+import type { JsonObject } from "@kinhin-relay/api-types";
 
 const timestamps = {
   createdAt: integer("created_at", { mode: "timestamp_ms" })
@@ -739,7 +740,7 @@ const waitBuckets = {
   under5m: integer("under_5m").notNull().default(0),
   under15m: integer("under_15m").notNull().default(0),
   over15m: integer("over_15m").notNull().default(0),
-} satisfies Record<keyof typeof WAIT_BUCKETS, unknown>;
+} satisfies Record<keyof typeof WAIT_BUCKETS, ColumnBuilderBase>;
 
 export const runnerWaitDay = sqliteTable(
   "runner_wait_day",
@@ -1072,7 +1073,7 @@ export const activityEvent = sqliteTable(
     jobId: integer("job_id").references(() => workflowJob.id, { onDelete: "cascade" }),
     // The user who did it. Null for things Kinhin Relay or a machine did on their own.
     actorUserId: text("actor_user_id").references(() => user.id, { onDelete: "set null" }),
-    data: text("data", { mode: "json" }).$type<Record<string, unknown>>().notNull(),
+    data: text("data", { mode: "json" }).$type<JsonObject>().notNull(),
     occurredAt: integer("occurred_at", { mode: "timestamp_ms" })
       .notNull()
       .$defaultFn(() => new Date()),

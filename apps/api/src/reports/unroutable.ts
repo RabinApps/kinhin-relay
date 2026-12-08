@@ -9,6 +9,7 @@ import { and, desc, eq, gte, lt } from "drizzle-orm";
 import { type Db, schema } from "../db/index.ts";
 import { topSkip } from "../routing/routing.ts";
 import type { Window } from "./report-window.ts";
+import type { JsonObject } from "@kinhin-relay/api-types";
 
 /** A pick that stopped before the runner order, because of how the install or repo is set up. */
 export type SetupReason =
@@ -64,7 +65,7 @@ export interface UnroutableReport {
 type Walk = { skipped?: { key: string; reason: SkipReason }[] } | null;
 
 /** The reason one failed relay is counted under, from its `job.unroutable` event data. */
-export function leadReason(data: Record<string, unknown>): FailureReason | null {
+export function leadReason(data: JsonObject): FailureReason | null {
   const walk = (data.walk ?? null) as Walk;
 
   if (!walk) {

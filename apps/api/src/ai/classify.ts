@@ -20,6 +20,7 @@ import { sha256Hex } from "../hash.ts";
 import { type AiFeature, aiAccess, withinBudget } from "./settings.ts";
 import { log } from "../log.ts";
 import type { Fields } from "@kinhin-relay/log";
+import type { JsonObject } from "@kinhin-relay/api-types";
 
 /**
  * Cloudflare's Clef-flash: hosted by Cloudflare, which keeps no prompts and trains on none. It
@@ -71,9 +72,9 @@ export type Classifier<Input, Qs extends Questions> = {
   version: number;
   questions: Qs;
   /** What the model evaluates. Keep it small: tokens are the cost. */
-  state: (input: Input) => string | Record<string, unknown>;
+  state: (input: Input) => string | JsonObject;
   /** What makes two inputs the same question, for the cache. Defaults to the state. */
-  cacheKey?: (input: Input) => string | Record<string, unknown>;
+  cacheKey?: (input: Input) => string | JsonObject;
   /** How long an answer is reused. 0 never caches. Defaults to 30 days. */
   cacheDays?: number;
   model?: string;
@@ -223,7 +224,7 @@ function readAnswers<Qs extends Questions>(questions: Qs, value: unknown): Answe
     const answer = answers[name];
 
     if (answer?.type !== question.type) return null;
-    const number = (answer as Record<string, unknown>)[question.type];
+    const number = (answer as JsonObject)[question.type];
 
     if (question.type !== "choice" && typeof number !== "number") return null;
   }
@@ -251,11 +252,7 @@ function canonicalJson(value: unknown): string {
   return JSON.stringify(value) ?? "null";
 }
 
-async function readCache(
-  db: Db,
-  key: string,
-  now: number,
-): Promise<Record<string, unknown> | null> {
+async function readCache(db: Db, key: string, now: number): Promise<JsonObject | null> {
   const [row] = await db
     .select({ answers: schema.aiCache.answers })
     .from(schema.aiCache)

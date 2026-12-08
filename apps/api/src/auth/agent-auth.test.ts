@@ -5,6 +5,7 @@ import { createDb, schema } from "../db/index.ts";
 import type { Env } from "../env.ts";
 import * as testing from "../testing.ts";
 import { wellKnown } from "./well-known.ts";
+import type { JsonObject } from "@kinhin-relay/api-types";
 
 let env: Env;
 
@@ -522,7 +523,7 @@ describe("agent feedback", () => {
 
     const row = await env.DB.prepare("SELECT * FROM feedback WHERE id = ?")
       .bind(body.id)
-      .first<Record<string, unknown>>();
+      .first<JsonObject>();
 
     expect(row).toMatchObject({
       user_id: user.id,
@@ -632,7 +633,7 @@ describe("agent feedback", () => {
 
     const row = await env.DB.prepare("SELECT * FROM feedback WHERE id = ?")
       .bind(body.id)
-      .first<Record<string, unknown>>();
+      .first<JsonObject>();
 
     expect(row).toMatchObject({
       user_id: user.id,
@@ -704,7 +705,7 @@ describe("agent changes", () => {
 
   async function settingsActivity(jar: string) {
     const page = (await (await testing.call(env, "/activity?filter=settings", jar)).json()) as {
-      items: { type: string; data: Record<string, unknown>; actor: { id: string } | null }[];
+      items: { type: string; data: JsonObject; actor: { id: string } | null }[];
     };
 
     return page.items;

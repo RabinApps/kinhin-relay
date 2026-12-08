@@ -18,6 +18,7 @@ import {
   type ToolContext,
   workspaceArg,
 } from "./context.ts";
+import type { JsonObject } from "@kinhin-relay/api-types";
 
 // Tools that change a workspace's routing settings, each through the same API route the dashboard
 // uses, so the API checks the person's role and logs the change in Activity with the agent's name.
@@ -318,7 +319,7 @@ export function registerWriteTools(server: McpServer, context: ToolContext) {
 
         if (asked) return asked;
 
-        const { machine } = await request<{ machine: Record<string, unknown> }>(
+        const { machine } = await request<{ machine: JsonObject }>(
           `/machines/${encodeURIComponent(named.id)}/${action}`,
           { workspaceId: id, body: {} },
         );
@@ -370,7 +371,7 @@ export function registerWriteTools(server: McpServer, context: ToolContext) {
 
         if (asked) return asked;
 
-        const { machine } = await request<{ machine: Record<string, unknown> }>(
+        const { machine } = await request<{ machine: JsonObject }>(
           `/machines/${encodeURIComponent(named.id)}/sharing`,
           { workspaceId: id, method: "PUT", body: { sharing } },
         );

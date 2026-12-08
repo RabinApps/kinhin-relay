@@ -12,6 +12,7 @@ import {
 import { landingAfterSignIn } from "../routes/github.ts";
 import * as testing from "../testing.ts";
 import { processWebhook } from "../ingest/webhook-queue.ts";
+import type { JsonObject } from "@kinhin-relay/api-types";
 
 let env: Env;
 
@@ -156,7 +157,7 @@ async function current(cookie: string) {
   return (await response.json()) as {
     workspace: { id: string; name: string; slug: string; logo: string | null };
     role: string;
-    installations: Record<string, unknown>[];
+    installations: JsonObject[];
   };
 }
 

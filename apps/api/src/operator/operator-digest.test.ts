@@ -15,6 +15,7 @@ import {
 } from "./operator-digest.ts";
 import * as testing from "../testing.ts";
 import { DAY_MS, HOUR_MS } from "../time.ts";
+import type { JsonObject } from "@kinhin-relay/api-types";
 
 let env: Env;
 
@@ -368,7 +369,7 @@ describe("sendOperatorDigests", () => {
   });
 
   test("falls back to the text when Slack refuses the blocks", async () => {
-    const bodies: Record<string, unknown>[] = [];
+    const bodies: JsonObject[] = [];
 
     const fetcher = vi.fn(async (_url: string, init: RequestInit) => {
       const body = JSON.parse(init.body as string);

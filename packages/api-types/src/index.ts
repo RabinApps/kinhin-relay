@@ -12,6 +12,8 @@ export * from "./flags.ts";
 
 export * from "./job-times.ts";
 
+export * from "./json.ts";
+
 export * from "./machine-disk.ts";
 
 export * from "./phases.ts";

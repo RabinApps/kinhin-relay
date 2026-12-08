@@ -15,6 +15,7 @@ import {
 } from "./provider-sync.ts";
 import { openToken, sealToken, TokenKeyError } from "./provider-tokens.ts";
 import * as testing from "../../testing.ts";
+import type { JsonObject } from "@kinhin-relay/api-types";
 
 const KEY = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))));
 const sent: unknown[] = [];
@@ -156,7 +157,7 @@ describe("connecting a provider", () => {
     const { workspace, cookie } = await owner();
     const response = await connect(cookie, "depot", { token: " good-token-1234 " });
     expect(response.status).toBe(200);
-    const view = (await response.json()) as Record<string, unknown>;
+    const view = (await response.json()) as JsonObject;
     expect(view).toMatchObject({
       provider: "depot",
       connected: true,

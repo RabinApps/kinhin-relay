@@ -3,6 +3,7 @@ import { DAY_MS } from "@/lib/job-times";
 import type { Machine, MachineSharing } from "@/lib/machines";
 import { PROVIDER_DEFAULT_RANGE, PROVIDER_RANGES } from "@/lib/providers";
 import { type TimeRange, timeRangeParam } from "@/lib/time-range";
+import type { JsonObject } from "@kinhin-relay/api-types";
 
 /**
  * A self-hosted runner that's been offline this long, with no jobs, is hidden until asked for.
@@ -38,7 +39,7 @@ export type RunnerSearch = {
   cloud?: TimeRange;
 };
 
-export function validateRunnerSearch(search: Record<string, unknown>): RunnerSearch {
+export function validateRunnerSearch(search: JsonObject): RunnerSearch {
   const text = (value: unknown) =>
     typeof value === "string" && value.trim() ? value.trim() : undefined;
 

@@ -2,10 +2,11 @@ import { Link, type LinkProps } from "@tanstack/react-router";
 import { CLOSED_PANELS } from "@/lib/panels";
 import { cn } from "@/lib/utils";
 import { type WorkflowRef, workflowParam } from "@/lib/workflow-ref";
+import type { JsonObject } from "@kinhin-relay/api-types";
 
 /** A search updater that opens a workflow's panel at its default range, or with none closes it. */
 export const withWorkflow = (ref?: WorkflowRef) =>
-  ((prev: Record<string, unknown>) => ({
+  ((prev: JsonObject) => ({
     ...prev,
     ...CLOSED_PANELS,
     wf: ref && workflowParam(ref),

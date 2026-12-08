@@ -76,6 +76,7 @@ import {
 } from "@/lib/session";
 import type { CurrentWorkspace } from "@/lib/workspace";
 import { type SetupStep, useAwaitingSetup } from "@/lib/workspace-setup";
+import type { JsonObject } from "@kinhin-relay/api-types";
 
 // The panels load when one first opens, so they stay out of every page's first load.
 const RunnerSheet = lazy(() =>
@@ -115,7 +116,7 @@ export const Route = createFileRoute("/_authed/_workspace")({
   // `runner` opens a runner's panel over any page (components/runner-sheet.tsx), and `runnerRange`
   // is its range when that isn't the default. An older link's `runnerDays=7` reads as `7d`.
   // `wf` (a workflow's repo and name) and `wfRange` do the same for a workflow's panel.
-  validateSearch: (search: Record<string, unknown>): PanelLinks => {
+  validateSearch: (search: JsonObject): PanelLinks => {
     const runner = textParam(search.runner);
     const wf = textParam(search.wf);
 

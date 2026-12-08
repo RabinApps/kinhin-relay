@@ -34,6 +34,7 @@ import {
 import { rangeDays, rangePhrase, resolveRange, type TimeRange } from "@/lib/time-range";
 import { startOfDay } from "@/lib/time-zone";
 import { ChartCard } from "@/components/chart-card";
+import type { JsonObject } from "@kinhin-relay/api-types";
 
 /** The overview, with where its range started, so its bars never meet another range's start. */
 type LoadedOverview = ProvidersOverview & { from: number };
@@ -77,7 +78,7 @@ function perOf(search: ProvidersSearch): ChartPer {
 }
 
 // The range, and `?per=day` for daily bars over a range that offers weekly ones.
-const validateSearch = (search: Record<string, unknown>): ProvidersSearch => ({
+const validateSearch = (search: JsonObject): ProvidersSearch => ({
   ...rangeParams.validateSearch(search),
   // The default first: optionParam drops it, so the URL only ever holds `?per=day`.
   per: optionParam(search.per, ["week", "day"] as const),

@@ -1,3 +1,4 @@
+import type { JsonObject } from "@kinhin-relay/api-types";
 // Readers for a job message's `contextData`: its expression contexts (github, inputs, ...) as the
 // runner's PipelineContextData JSON. A dictionary is {t: 2, d: [{k, v}]}, a string is a bare JSON
 // string or {s}, and a number is {t: 4, n}.
@@ -29,6 +30,6 @@ export function scalar(value: unknown): string | number | undefined {
   return undefined;
 }
 
-export function isRecord(value: unknown): value is Record<string, unknown> {
+export function isRecord(value: unknown): value is JsonObject {
   return typeof value === "object" && value !== null;
 }

@@ -8,6 +8,7 @@ import { createDb } from "../../db/index.ts";
 import { forgetPriceBook, readPriceBook } from "./prices.ts";
 import { forgetCatalog } from "../catalog/provider-catalog.ts";
 import * as testing from "../../testing.ts";
+import type { JsonObject } from "@kinhin-relay/api-types";
 
 const source = (provider: string) => PRICE_SOURCES.find((s) => s.provider === provider)!;
 
@@ -159,7 +160,7 @@ describe("price sources", () => {
 });
 
 // A price file holding these prices.
-const file = (prices: unknown[], extra: Record<string, unknown> = {}) =>
+const file = (prices: unknown[], extra: JsonObject = {}) =>
   JSON.stringify({ version: 1, prices, ...extra });
 
 describe("price files", () => {

@@ -24,6 +24,7 @@ import { usePageTitle } from "@/lib/page-title";
 import { isKnownProvider, providerInfo } from "@/lib/provider-catalog";
 import { cn } from "@/lib/utils";
 import { Results } from "@/features/evaluations/results";
+import type { JsonObject } from "@kinhin-relay/api-types";
 
 const SITE_RUNNERS = "https://relay.kinhin.dev/integrations";
 
@@ -31,7 +32,7 @@ const SITE_RUNNERS = "https://relay.kinhin.dev/integrations";
 type StartSearch = { as?: "signedout" | "install" | "requested" };
 
 export const Route = createFileRoute("/evaluate/$provider")({
-  validateSearch: (search: Record<string, unknown>): StartSearch => ({
+  validateSearch: (search: JsonObject): StartSearch => ({
     as:
       search.as === "install" || search.as === "requested" || search.as === "signedout"
         ? search.as

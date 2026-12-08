@@ -6,12 +6,14 @@ import registryEntry from "../server.json" with { type: "json" };
 import { serverCard } from "./server-card.ts";
 import type { Env } from "./env.ts";
 import { stub } from "./test-stub.ts";
+import type { Json } from "@kinhin-relay/api-types";
+import type { JsonObject } from "@kinhin-relay/api-types";
 
 const MCP_URL = "https://relay.kinhin.dev/mcp";
 
 // kinhin-relay-api as the agent sees it: /api/me plus canned answers, recording each path asked.
 // An answer can depend on the workspace the request names (x-kinhin-relay-workspace).
-type Body = object | string | number | boolean | null;
+type Body = Json;
 
 type Answer = Body | ((workspace: string | null) => Body);
 
@@ -83,8 +85,8 @@ function rpc(env: Env, body: unknown, token = "good", headers: Record<string, st
 async function modernRpc(
   env: Env,
   method: string,
-  params: Record<string, unknown> = {},
-  capabilities: Record<string, unknown> = {},
+  params: JsonObject = {},
+  capabilities: JsonObject = {},
 ) {
   const response = await rpc(
     env,

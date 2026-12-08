@@ -41,7 +41,11 @@ function b64url(value: string | Uint8Array) {
     .replace(/=+$/, "");
 }
 
-async function sign(claims: Record<string, unknown>, header = { alg: "RS256", kid: "k1" }) {
+interface Claims {
+  [claim: string]: string | number | string[] | undefined;
+}
+
+async function sign(claims: Claims, header = { alg: "RS256", kid: "k1" }) {
   const body = `${b64url(JSON.stringify(header))}.${b64url(JSON.stringify(claims))}`;
 
   const sig = await crypto.subtle.sign(
@@ -98,7 +102,7 @@ describe("verifyAccessJwt", () => {
   });
 
   test("rejects tokens for another app, issuer, or time", async () => {
-    const cases: [Record<string, unknown>, string][] = [
+    const cases: [Claims, string][] = [
       [{ aud: ["someone-else"] }, "wrong_audience"],
       [{ iss: "https://evil.cloudflareaccess.com" }, "wrong_issuer"],
       [{ exp: NOW / 1000 - 120 }, "expired"],

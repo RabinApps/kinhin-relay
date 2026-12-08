@@ -18,6 +18,7 @@ import {
   runnerBusy,
   runnerScope,
 } from "./runners-api.ts";
+import type { JsonObject } from "@kinhin-relay/api-types";
 
 const { privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
 const pkcs1 = privateKey.export({ type: "pkcs1", format: "pem" }).toString();
@@ -151,7 +152,7 @@ describe("JIT runners by scope", () => {
   const calls: {
     url: string;
     method: string;
-    body?: Record<string, unknown>;
+    body?: JsonObject;
   }[] = [];
 
   beforeEach(() => {

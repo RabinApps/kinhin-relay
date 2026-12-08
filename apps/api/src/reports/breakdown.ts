@@ -19,6 +19,7 @@ import {
   type BreakdownSort,
   runAgent,
   type RunFilters,
+  type JsonObject,
 } from "@kinhin-relay/api-types";
 import { type SQL, sql } from "drizzle-orm";
 import { readJobTypes } from "../ai/job-type.ts";
@@ -187,7 +188,7 @@ type Row = Record<`d${number}`, string | number | null> & {
 
 type RunRow = Record<`d${number}`, string | number | null> & { day: number; runs: number };
 
-const dims = (row: Record<string, unknown>, n: number) =>
+const dims = (row: JsonObject, n: number) =>
   Array.from({ length: n }, (_, i) => row[`d${i}`] as string | number | null);
 
 export async function breakdown(

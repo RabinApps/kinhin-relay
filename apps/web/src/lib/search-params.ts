@@ -2,6 +2,7 @@
 // URL while it's at its default, so a plain link shows the page as it always has.
 import { useNavigate } from "@tanstack/react-router";
 import { type RangeOptions, rangeOrDaysParam, type TimeRange } from "./time-range";
+import type { JsonObject } from "@kinhin-relay/api-types";
 
 /** `?days=` when it's one of the page's ranges other than its default. */
 export function rangeParam(value: unknown, ranges: readonly number[], fallback: number) {
@@ -45,7 +46,7 @@ export type RangeSearch = { range?: TimeRange };
 /** How a report page reads and writes its `?range=`: `options` it offers, `fallback` its default. */
 export function rangeSearch(options: RangeOptions, fallback: TimeRange) {
   return {
-    validateSearch: (search: Record<string, unknown>): RangeSearch => ({
+    validateSearch: (search: JsonObject): RangeSearch => ({
       range: rangeOrDaysParam(search.range, search.days, options, fallback),
     }),
     rangeOf: (search: RangeSearch) => search.range ?? fallback,

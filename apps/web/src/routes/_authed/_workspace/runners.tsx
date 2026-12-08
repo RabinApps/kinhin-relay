@@ -63,6 +63,7 @@ import {
 import { ConnectLanding, fallbackAfterMachine, ConnectCard } from "@/features/runners/connect";
 import { RunnerFilterMenu } from "@/features/runners/filter-menu";
 import { useMinute } from "@/lib/use-now";
+import type { JsonObject } from "@kinhin-relay/api-types";
 
 // Found runners per workspace, kept for the tab's life so leaving and coming back doesn't wait on
 // GitHub again. The page still re-checks in the background on each visit, against the API's
@@ -102,7 +103,7 @@ export const Route = createFileRoute("/_authed/_workspace/runners")({
   // Starts every read and shows the page at once: each section fills in when its own comes back
   // (lib/runners-page.ts), instead of the whole page waiting on the slowest.
   loader: ({ context, location }) => {
-    const { cloud } = validateRunnerSearch(location.search as Record<string, unknown>);
+    const { cloud } = validateRunnerSearch(location.search as JsonObject);
     prefetchRunnersPage(
       context.current.workspace.id,
       cloud ?? PROVIDER_DEFAULT_RANGE,
