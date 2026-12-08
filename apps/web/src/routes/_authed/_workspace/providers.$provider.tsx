@@ -56,6 +56,7 @@ import {
 } from "@/lib/search-params";
 import { rangePhrase, type TimeRange } from "@/lib/time-range";
 import { usePageTitle } from "@/lib/page-title";
+import { useMinute } from "@/lib/use-now";
 
 const rangeParams = rangeSearch(PROVIDER_RANGES, PROVIDER_DEFAULT_RANGE);
 const { rangeOf, toSearch } = rangeParams;
@@ -557,8 +558,9 @@ const dayText = (day: string) =>
 
 /** The provider's list prices today, one row per runner type. */
 function Prices({ prices }: { prices: RatePrices[] }) {
+  const now = useMinute();
+
   if (prices.length === 0) return null;
-  const now = Date.now();
 
   return (
     <div className="grid max-w-3xl gap-3">
@@ -591,8 +593,9 @@ function Prices({ prices }: { prices: RatePrices[] }) {
  * at the rate on the day they ran.
  */
 function PriceChanges({ prices }: { prices: RatePrices[] }) {
+  const now = useMinute();
+
   if (prices.length === 0) return null;
-  const now = Date.now();
 
   const changes = prices
     .flatMap(({ rate, history }) =>

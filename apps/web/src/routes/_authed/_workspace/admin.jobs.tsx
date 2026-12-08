@@ -54,7 +54,14 @@ function JobsPage() {
   const setSearch = useSetSearch<Search>();
   const first = Route.useLoaderData();
   const [report, setReport] = useState<JobCountReport>(first);
-  useEffect(() => setReport(first), [first]);
+  const [loadedFirst, setLoadedFirst] = useState(first);
+
+  // A new loader result replaces the report, during the render that brings it.
+  if (loadedFirst !== first) {
+    setLoadedFirst(first);
+    setReport(first);
+  }
+
   // The loader read the first; another range or filter loads here.
   const loaded = useRef({ days, internal });
   useEffect(() => {

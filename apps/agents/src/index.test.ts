@@ -10,7 +10,9 @@ const MCP_URL = "https://relay.kinhin.dev/mcp";
 
 // kinhin-relay-api as the agent sees it: /api/me plus canned answers, recording each path asked.
 // An answer can depend on the workspace the request names (x-kinhin-relay-workspace).
-type Answer = unknown | ((workspace: string | null) => unknown);
+type Body = object | string | number | boolean | null;
+
+type Answer = Body | ((workspace: string | null) => Body);
 
 function fakeEnv(
   answers: Record<string, Answer> = {},

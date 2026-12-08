@@ -59,6 +59,7 @@ import { shortDate } from "@/lib/time-zone";
 import { cn } from "@/lib/utils";
 import { Count } from "@/components/count";
 import { RunSteps } from "@/components/job-phases";
+import { useMinute } from "@/lib/use-now";
 
 const DEFAULT_RANGE: TimeRange = "14d";
 const ranges = rangeSearch(JOB_RANGES, DEFAULT_RANGE);
@@ -730,7 +731,7 @@ function RunChart({
   const right = 10;
   const top = 10;
   const bottom = 24;
-  const now = Date.now();
+  const now = useMinute();
   const { from: start, to: end } = resolveRange(range, now);
   const maxMs = Math.max(...runs.map((run) => run.completedAt - run.startedAt), 1000);
   const step = niceStep(maxMs / 4);

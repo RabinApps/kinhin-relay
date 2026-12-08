@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { LaptopIcon, XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -89,13 +89,18 @@ export function OtherMachinesDialog({
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  useEffect(() => {
-    if (!open) return;
-    // With one machine to add, it's the one the user came for.
-    setPicked(new Set(others.length === 1 ? [others[0]!.id] : []));
-    setError(null);
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- picks a default only when the dialog opens.
-  }, [open]);
+  const [wasOpen, setWasOpen] = useState(false);
+
+  // Each time the dialog opens it starts fresh. With one machine to add, it's the one the user came
+  // for.
+  if (wasOpen !== open) {
+    setWasOpen(open);
+
+    if (open) {
+      setPicked(new Set(others.length === 1 ? [others[0]!.id] : []));
+      setError(null);
+    }
+  }
 
   function toggle(id: string) {
     setPicked((current) => {

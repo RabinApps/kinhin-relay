@@ -62,6 +62,7 @@ import {
 } from "@/features/runners/runner-group";
 import { ConnectLanding, fallbackAfterMachine, ConnectCard } from "@/features/runners/connect";
 import { RunnerFilterMenu } from "@/features/runners/filter-menu";
+import { useMinute } from "@/lib/use-now";
 
 // Found runners per workspace, kept for the tab's life so leaving and coming back doesn't wait on
 // GitHub again. The page still re-checks in the background on each visit, against the API's
@@ -114,6 +115,7 @@ export const Route = createFileRoute("/_authed/_workspace/runners")({
 // The runners the workspace supplies, grouped as Personal and Shared. Where jobs go is the Router's job;
 // the line at the top says what it means right now.
 function RunnersPage() {
+  const now = useMinute();
   const { current } = Route.useRouteContext();
   const router = useRouter();
   // Each read is its own query, so the page draws before any comes back and keeps showing the
@@ -141,7 +143,7 @@ function RunnersPage() {
   );
 
   // When the machines last came back, for the freshness line and greying out stale numbers.
-  const updatedAt = machinesRead.dataUpdatedAt || Date.now();
+  const updatedAt = machinesRead.dataUpdatedAt || now;
   const attention = useMemo(() => attentionItems(allMachines, live), [allMachines, live]);
 
   const editable = canManage(current.role);
@@ -179,11 +181,18 @@ function RunnersPage() {
     }
   }
 
-  useEffect(() => {
+  const [foundFor, setFoundFor] = useState(workspaceId);
+
+  // Another workspace shows its own cached answer and dismissal, during the render that switches.
+  if (foundFor !== workspaceId) {
+    setFoundFor(workspaceId);
     setFound(foundCache.get(workspaceId) ?? null);
     setDismissed(dismissedFound.has(workspaceId));
+  }
 
+  useEffect(() => {
     // Once per visit and workspace, and not once the card is dismissed: it asks GitHub per repo.
+    // oxlint-disable-next-line react/set-state-in-effect -- findRunners sets state only after GitHub answers.
     if (!dismissedFound.has(workspaceId)) void findRunners();
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- once per visit and workspace, as above.
   }, [workspaceId, editable]);
@@ -249,7 +258,13 @@ function RunnersPage() {
   const othersKey = `kinhin-relay:runners:others-dismissed:${workspaceId}`;
   const [othersOpen, setOthersOpen] = useState(false);
   const [othersDismissed, setOthersDismissed] = useState(() => readFlag(othersKey));
-  useEffect(() => setOthersDismissed(readFlag(othersKey)), [othersKey]);
+  const [othersReadKey, setOthersReadKey] = useState(othersKey);
+
+  // Another workspace reads its own dismissal, during the render that switches to it.
+  if (othersReadKey !== othersKey) {
+    setOthersReadKey(othersKey);
+    setOthersDismissed(readFlag(othersKey));
+  }
 
   // Also called when the user takes a machine out of this workspace: the banner would otherwise
   // come straight back about the machine they just removed.

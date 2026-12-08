@@ -36,6 +36,7 @@ import { rangePhrase, resolveRange, type TimeRange, trendPhrase } from "@/lib/ti
 import { shortDate } from "@/lib/time-zone";
 import { cn, count, niceMax } from "@/lib/utils";
 import { docsAnchor, type Search } from "@/features/signals/search";
+import { useMinute } from "@/lib/use-now";
 
 /** Whether the page covers more than one repo; with one, rows leave the repo out. */
 export function spansRepos(report: SignalsReport) {
@@ -79,7 +80,7 @@ export function Trend({ trend, range }: { trend: SignalTrend; range: TimeRange }
       })
       .join(" ");
 
-  const today = Date.now();
+  const today = useMinute();
   const { from, to } = resolveRange(range, today);
 
   return (

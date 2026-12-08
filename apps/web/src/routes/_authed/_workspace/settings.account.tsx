@@ -35,6 +35,7 @@ import {
   offsetName,
   timeZones,
 } from "@/lib/time-zone";
+import { useMinute } from "@/lib/use-now";
 
 export const Route = createFileRoute("/_authed/_workspace/settings/account")({
   component: AccountSettingsPage,
@@ -121,6 +122,7 @@ const BROWSER = "browser";
 
 /** Which zone the dashboard shows times and days in. */
 function TimeZoneCard() {
+  const now = useMinute();
   const router = useRouter();
   const [value, setValue] = useState(() => chosenTimeZone() ?? BROWSER);
   const [pending, setPending] = useState(false);
@@ -157,7 +159,7 @@ function TimeZoneCard() {
         <CardTitle className="text-sm">Time zone</CardTitle>
         <CardDescription>
           The dashboard shows times and splits days in this zone. It's{" "}
-          {formatTime(Date.now(), { hour: "numeric", minute: "2-digit" })} there now.
+          {formatTime(now, { hour: "numeric", minute: "2-digit" })} there now.
         </CardDescription>
       </CardHeader>
       <CardContent className="grid gap-2 px-4">

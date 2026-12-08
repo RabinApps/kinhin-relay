@@ -1,6 +1,6 @@
 import { CircleHelpIcon, CloudIcon, ZapIcon } from "lucide-react";
 import { type ProviderId, providerOfEnvironment, sizeText } from "@kinhin-relay/providers";
-import type { ReactNode } from "react";
+import { createElement, type ReactNode } from "react";
 import {
   BlacksmithIcon,
   BoatIcon,
@@ -251,14 +251,13 @@ export function RunnerMark({
 
   if (!runner.key.startsWith("machine:") || runner.machine?.source === "github")
     return <ProviderMark provider={provider} className={className} />;
-  const Icon = deviceIcon(runner.machine ?? null);
 
   return (
     <span
       aria-hidden
       className={cn(TILE, "relative size-5 rounded-[5px]", LOOKS.machine.tile, className)}
     >
-      <Icon className="size-3" />
+      {createElement(deviceIcon(runner.machine ?? null), { className: "size-3" })}
       <span className="absolute -right-[3px] -bottom-[3px] flex size-3 items-center justify-center rounded-full bg-raised-2 text-muted-foreground">
         <ZapIcon className="size-2 fill-current" strokeWidth={1} />
       </span>

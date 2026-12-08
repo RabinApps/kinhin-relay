@@ -51,6 +51,7 @@ import { formatTime, shortDate } from "@/lib/time-zone";
 import { unhealthyCauseText } from "@kinhin-relay/activity";
 import { RunnerPanelLink } from "@/components/runner-panel-link";
 import { cn, elapsed } from "@/lib/utils";
+import { useMinute } from "@/lib/use-now";
 
 const OS_NAMES = { linux: "Linux", macos: "macOS", windows: "Windows" } as const;
 const ARCH_NAMES = { x64: "x64", arm64: "ARM64", arm: "ARM" } as const;
@@ -662,6 +663,7 @@ export function MachineHealthNote({
   machine: Machine;
   className?: string;
 }) {
+  const now = useMinute();
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -703,7 +705,7 @@ export function MachineHealthNote({
         title={[
           `Skipped because ${cause}.`,
           "Jobs go to the next runner in your order until one gets past setup here.",
-          unhealthy.retryAt > Date.now()
+          unhealthy.retryAt > now
             ? `The Router tries it again at ${formatTime(unhealthy.retryAt, { hour: "numeric", minute: "2-digit" })}.`
             : "The Router sends it the next job to see if it's back.",
         ].join(" ")}

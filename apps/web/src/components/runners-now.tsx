@@ -161,18 +161,16 @@ const STALE_MS = 40_000;
 
 /** Whether `updatedAt` is older than STALE_MS, flipping when it gets there with no ticking. */
 function useStale(updatedAt: number) {
-  const [stale, setStale] = useState(false);
+  // The updatedAt that went stale, so a newer one reads as fresh at once.
+  const [staleFor, setStaleFor] = useState<number | null>(null);
   useEffect(() => {
-    const left = updatedAt + STALE_MS - Date.now();
-    setStale(left <= 0);
-
-    if (left <= 0) return;
-    const timer = setTimeout(() => setStale(true), left);
+    const left = Math.max(updatedAt + STALE_MS - Date.now(), 0);
+    const timer = setTimeout(() => setStaleFor(updatedAt), left);
 
     return () => clearTimeout(timer);
   }, [updatedAt]);
 
-  return stale;
+  return staleFor === updatedAt;
 }
 
 const CLOCK: Intl.DateTimeFormatOptions = { hour: "numeric", minute: "2-digit" };

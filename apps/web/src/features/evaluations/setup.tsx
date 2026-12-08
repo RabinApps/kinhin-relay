@@ -13,7 +13,7 @@ import {
   TriangleAlertIcon,
   WorkflowIcon,
 } from "lucide-react";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { CodeBlock } from "@/components/code-block";
 import { Button } from "@/components/ui/button";
 import {
@@ -224,9 +224,10 @@ function Choose({
   const [historyPolling, setHistoryPolling] = useState(true);
   const history = usePolled(getRunHistory, historyPolling, []);
   const importing = history.value?.state === "queued" || history.value?.state === "running";
-  useEffect(() => {
-    if (history.value !== undefined || history.error) setHistoryPolling(importing);
-  }, [history.value, history.error, importing]);
+  const historyRead = history.value !== undefined || Boolean(history.error);
+
+  // Polls only while the import runs, decided during the render that shows its state.
+  if (historyRead && historyPolling !== importing) setHistoryPolling(importing);
   const workflows = usePolled(getEvaluationWorkflows, true, []);
 
   const active = usePolled(() => listEvaluations(provider), false, [provider]).value?.filter((e) =>

@@ -83,7 +83,7 @@ function SheetContent({
             role="separator"
             aria-orientation="vertical"
             aria-label="Resize panel"
-            aria-valuenow={Math.round(current())}
+            aria-valuenow={width === null ? undefined : Math.round(width)}
             tabIndex={0}
             className="absolute inset-y-0 left-0 z-10 hidden w-1.5 cursor-col-resize transition-colors hover:bg-border focus-visible:bg-ring focus-visible:outline-hidden sm:block"
             onPointerDown={(event) => {

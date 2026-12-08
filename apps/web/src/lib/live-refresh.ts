@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 
 // Stop refreshing after this long with no input, even while the tab is visible: a dashboard left
 // open on a second screen shouldn't poll all night.
@@ -105,7 +105,9 @@ export function useLiveRefresh(
   { intervalMs, idleMs, enabled = true }: LiveRefreshOptions & { enabled?: boolean },
 ) {
   const latest = useRef(refresh);
-  latest.current = refresh;
+  useLayoutEffect(() => {
+    latest.current = refresh;
+  });
   useEffect(() => {
     if (!enabled) return;
 

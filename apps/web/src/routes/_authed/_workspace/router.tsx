@@ -52,6 +52,7 @@ import { allFreeMinutesQuery } from "@/lib/free-minutes";
 import { queryClient } from "@/lib/query";
 import { formatTime } from "@/lib/time-zone";
 import { getProviderSpend } from "@/lib/provider-spend";
+import { useMinute } from "@/lib/use-now";
 
 // `?repo=owner/name` shows and edits that repo's order instead of the workspace's.
 type RouterSearch = { repo?: string };
@@ -312,6 +313,7 @@ function useProviderHealth(workspaceId: string) {
 // Hosted runner types the Router is skipping because their last jobs weren't picked up, each with
 // "Try again now". Nothing when every one is healthy or skipping is off.
 function UnhealthyRunners({ health: state, editable }: { health: HealthState; editable: boolean }) {
+  const now = useMinute();
   const [clearing, setClearing] = useState<UnhealthyRunner | null>(null);
   const { health, tryAgain } = state;
 
@@ -348,7 +350,7 @@ function UnhealthyRunners({ health: state, editable }: { health: HealthState; ed
             </span>{" "}
             <span className="text-muted-foreground">
               The last {runner.misses} jobs on it weren't picked up.{" "}
-              {runner.retryAt > Date.now()
+              {runner.retryAt > now
                 ? `The Router tries it again at ${clock(runner.retryAt)}.`
                 : "The Router sends it the next job to see if it's back."}
             </span>

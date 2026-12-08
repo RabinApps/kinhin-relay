@@ -695,17 +695,21 @@ const Trend = memo(function Trend({
     const list = shown.flatMap((point, index) => (point.result === "success" ? [index] : []));
     const stats = rollingSpreads(list.map((index) => value(shown[index]!)));
     const spread = new Map(list.map((index, at) => [index, stats[at]!]));
-    let next = 0;
+
+    // The first success at or after `index`, or the last one: the spread a point is compared to.
+    const nextAt = (index: number) => {
+      const found = list.findIndex((at) => at >= index);
+
+      return found === -1 ? list.length - 1 : found;
+    };
 
     const rows = shown.map((point, index): TrendRow => {
-      while (next < list.length - 1 && list[next]! < index) next++;
-
       return {
         x: index + 0.5,
         point,
         value: value(point),
         spread: spread.get(index),
-        near: list.length > 0 ? stats[next] : undefined,
+        near: list.length > 0 ? stats[nextAt(index)] : undefined,
       };
     });
 

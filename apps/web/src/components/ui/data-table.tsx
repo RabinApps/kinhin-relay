@@ -433,6 +433,7 @@ function VirtualRows<TData extends RowData>({
     if (top !== undefined) setOffset(top + window.scrollY);
   }, []);
 
+  // oxlint-disable-next-line react/incompatible-library -- the dashboard doesn't build with the React Compiler, so nothing memoizes the virtualizer's functions.
   const virtualizer = useWindowVirtualizer({
     count: list.length,
     estimateSize: useCallback(() => rowHeight, [rowHeight]),

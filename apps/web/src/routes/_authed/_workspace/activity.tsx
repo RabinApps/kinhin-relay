@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { SectionBoundary } from "@/components/error-boundary";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
@@ -127,19 +127,24 @@ function Log({
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [now, setNow] = useState(() => Date.now());
 
-  // New filters bring a new first page: start over from it.
-  useEffect(() => {
+  const [shownFirst, setShownFirst] = useState(first);
+
+  // New filters bring a new first page: start over from it, during the render that brings it.
+  if (shownFirst !== first) {
+    setShownFirst(first);
     setLatest(first);
     setOlder([]);
     setOlderCursor(null);
-  }, [first]);
+  }
 
   // Refresh the newest page while someone is looking (paused while the tab is hidden or idle, see
   // lib/live-refresh.ts). Older pages don't change much, so they're left as loaded.
   const { type, days, repo, result, machine } = search;
   const filters = JSON.stringify({ type, days, repo, result, machine });
   const currentFilters = useRef(filters);
-  currentFilters.current = filters;
+  useLayoutEffect(() => {
+    currentFilters.current = filters;
+  }, [filters]);
   useLiveRefresh(
     () => {
       setNow(Date.now());

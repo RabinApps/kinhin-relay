@@ -34,6 +34,7 @@ import { clock, plural } from "@/lib/job-times";
 import { providerInfo } from "@/lib/provider-catalog";
 import { cn } from "@/lib/utils";
 import { workflowFile, about } from "@/features/evaluations/shared";
+import { useMinute } from "@/lib/use-now";
 
 /** Where the baseline's runs ran, for the note under the comparison. */
 function baselineWhere(report: EvaluationReport) {
@@ -522,7 +523,7 @@ function FailedJobs({ report, preview }: { report: EvaluationReport; preview?: b
  * better guide by now, so point there.
  */
 function Dated({ report }: { report: EvaluationReport }) {
-  const age = Date.now() - report.createdAt;
+  const age = useMinute() - report.createdAt;
 
   if (age < RECENT_DAYS * 86_400_000) return null;
   const { name } = providerInfo(report.provider);

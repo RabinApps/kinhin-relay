@@ -12,7 +12,7 @@ import {
   useInfiniteQuery,
   useQuery,
 } from "@tanstack/react-query";
-import { useRef } from "react";
+import { useState } from "react";
 import { clearOnWorkspaceChange } from "@/lib/workspace-cache";
 
 export const queryClient = new QueryClient({
@@ -53,11 +53,12 @@ export function loadPage<T>(options: ReturnType<typeof pageQuery<T>>) {
  */
 export function usePageReport<T>(options: ReturnType<typeof pageQuery<T>>, first: T) {
   const query = useQuery({ ...options, placeholderData: keepPreviousData });
-  const last = useRef(first);
+  const [last, setLast] = useState(first);
 
-  if (query.data !== undefined) last.current = query.data;
+  // Kept from the render that brought it, so a failed load still shows the last report.
+  if (query.data !== undefined && query.data !== last) setLast(query.data);
 
-  return { report: last.current, refetch: query.refetch };
+  return { report: query.data ?? last, refetch: query.refetch };
 }
 
 /**
@@ -88,12 +89,13 @@ export function loadPages<T>(options: PagedQuery<T>) {
 /** usePageReport for a paged report: the pages read so far, and a way to read the next one. */
 export function usePagedReport<T>(options: PagedQuery<T>, first: InfiniteData<T, number>) {
   const query = useInfiniteQuery({ ...options, placeholderData: keepPreviousData });
-  const last = useRef(first);
+  const [last, setLast] = useState(first);
 
-  if (query.data !== undefined) last.current = query.data;
+  // Kept from the render that brought it, as in usePageReport.
+  if (query.data !== undefined && query.data !== last) setLast(query.data);
 
   return {
-    pages: last.current.pages,
+    pages: (query.data ?? last).pages,
     more: () => void query.fetchNextPage(),
     loadingMore: query.isFetchingNextPage,
   };

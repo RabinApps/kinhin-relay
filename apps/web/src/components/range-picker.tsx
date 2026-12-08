@@ -18,6 +18,7 @@ import {
 } from "@/lib/time-range";
 import { dateText } from "@/lib/time-zone";
 import { cn } from "@/lib/utils";
+import { useMinute } from "@/lib/use-now";
 
 /** A row of buttons that picks one option, such as a report's view. */
 export function OptionPicker<V extends string | number>({
@@ -76,7 +77,7 @@ export function TimeRangePicker<V extends TimeRange>({
 }) {
   const [open, setOpen] = useState(false);
   const [custom, setCustom] = useState(false);
-  const now = Date.now();
+  const now = useMinute();
   const rolling = presets.filter((preset) => !isCalendar(preset));
   const calendar = presets.filter(isCalendar);
   const customValue = isCustom(value);
@@ -193,7 +194,7 @@ function CustomForm({
   onApply: (range: TimeRange) => void;
   onBack: () => void;
 }) {
-  const now = Date.now();
+  const now = useMinute();
   const current = resolveRange(value, now);
   const [from, setFrom] = useState(dateText(current.from));
   const [to, setTo] = useState(dateText(Math.max(current.from, current.to - 1)));

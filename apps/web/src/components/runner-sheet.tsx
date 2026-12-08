@@ -30,6 +30,7 @@ import { formatDateTime, formatTime, shortDate, startOfDay } from "@/lib/time-zo
 import { minutes } from "@/lib/usage";
 import { cn, count, niceMax, percent } from "@/lib/utils";
 import { PublicRepoMark } from "@/components/public-repo";
+import { useMinute } from "@/lib/use-now";
 
 const MACHINE = "machine:";
 
@@ -263,7 +264,7 @@ function Uptime({
 }) {
   const { to } = report;
   const from = report.buckets[0]!.start;
-  const now = Date.now();
+  const now = useMinute();
 
   const spans = onlineSpans(
     report.connections ?? [],
@@ -309,7 +310,7 @@ function Uptime({
 
 /** The window's two ends under a chart: days, or times of day for a window under two days. */
 function Axis({ from, to }: { from: number; to: number }) {
-  const now = Date.now();
+  const now = useMinute();
   const short = to - from <= 2 * DAY_MS;
   const label = short ? timeLabel : shortDate;
 

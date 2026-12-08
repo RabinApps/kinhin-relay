@@ -53,13 +53,14 @@ const HEAD = "px-2 py-1.5 text-right font-medium";
 
 export function JobTypes({ range, repository }: { range: TimeRange; repository: string }) {
   const [report, setReport] = useState<JobTypeTimes | null>(null);
-  const [failed, setFailed] = useState(false);
+  // The range whose load failed, so another range starts without the error.
+  const [failedFor, setFailedFor] = useState<TimeRange | null>(null);
+  const failed = failedFor === range;
   useEffect(() => {
     let live = true;
-    setFailed(false);
     getJobTypeTimes(range)
       .then((next) => live && setReport(next))
-      .catch(() => live && setFailed(true));
+      .catch(() => live && setFailedFor(range));
 
     return () => {
       live = false;

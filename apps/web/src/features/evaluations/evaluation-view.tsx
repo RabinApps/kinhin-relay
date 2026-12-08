@@ -8,7 +8,7 @@ import {
   RotateCcwIcon,
   TriangleAlertIcon,
 } from "lucide-react";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { CodeBlock } from "@/components/code-block";
 import { providerStyle, TILE } from "@/components/providers";
 import { Button } from "@/components/ui/button";
@@ -79,9 +79,9 @@ export function EvaluationView({
   const load = () => getEvaluation(id);
   const [polling, setPolling] = useState(true);
   const { value: report, error } = usePolled(load, polling, [id, refresh]);
-  useEffect(() => {
-    if (report && !ACTIVE_STATES.includes(report.state)) setPolling(false);
-  }, [report]);
+
+  // Stops polling once the evaluation is done, during the render that first shows it done.
+  if (polling && report && !ACTIVE_STATES.includes(report.state)) setPolling(false);
 
   if (!report)
     return (

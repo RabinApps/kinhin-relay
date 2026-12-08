@@ -35,13 +35,10 @@ export function ShareBar({
   };
 
   // Where each part starts, as a share of the bar, for placing its card.
-  let start = 0;
+  const placed = parts.map((part, index) => {
+    const start = parts.slice(0, index).reduce((sum, before) => sum + before.value, 0);
 
-  const placed = parts.map((part) => {
-    const at = { ...part, start: start / total, share: part.value / total };
-    start += part.value;
-
-    return at;
+    return { ...part, start: start / total, share: part.value / total };
   });
 
   const shown = placed.find((part) => part.key === hover);
