@@ -17,7 +17,7 @@ import { SOCKET_PROTOCOL, socketSchemas } from "./socket.ts";
 
 /** The client versions this Relay supports, by client name. */
 export const SUPPORTED_CLIENTS = {
-  kinhin: { min: "0.1.0", max: "1.x" },
+  kinhin: { min: "0.0.0", max: "1.x" },
   "kinhin-relay": { min: "0.1.0", max: "1.x" },
 } as const;
 

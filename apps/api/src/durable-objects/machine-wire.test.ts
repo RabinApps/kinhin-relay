@@ -204,7 +204,10 @@ describe("machine socket protocol 2", () => {
   test("a client older than the supported minimum hears upgrade_required and is closed", () => {
     const outcome = step(
       newSession("m1", 0),
-      request("1", "Connect", { ...connectPayload, client: { name: "kinhin", version: "0.0.1" } }),
+      request("1", "Connect", {
+        ...connectPayload,
+        client: { name: "kinhin-relay", version: "0.0.1" },
+      }),
     );
 
     expect(outcome.close).toEqual({ code: CLOSE.upgrade, reason: "upgrade_required" });

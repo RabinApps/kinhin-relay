@@ -25,6 +25,9 @@ const Os = Schema.Literals(["linux", "macos", "windows"]);
 const Arch = Schema.Literals(["x64", "arm64", "arm"]);
 const Count = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 100_000 }));
 const Text = Schema.String.check(Schema.isMinLength(1));
+// Disk and memory sizes, which have no useful upper bound.
+
+const Megabytes = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
 
 /** What the client can do beyond the protocol's minimum. Unknown names are ignored. */
 export const CAPABILITIES = {
@@ -104,7 +107,7 @@ export const StatusPayload = Schema.Struct({
   pools: Schema.Array(Schema.Struct({ id: Text, running: Count })),
   // Set when the client updated the runner while connected.
   runnerVersion: Schema.optionalKey(Text),
-  disk: Schema.optionalKey(Schema.Struct({ freeMb: Count, totalMb: Count })),
+  disk: Schema.optionalKey(Schema.Struct({ freeMb: Megabytes, totalMb: Megabytes })),
 }).annotate({ identifier: "StatusPayload" });
 
 /**

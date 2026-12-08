@@ -6,7 +6,7 @@
     "description": "What a machine client calls: sign-in, the machine's own settings and jobs, and the machine socket at /api/machines/connect.",
     "x-clients": {
       "kinhin": {
-        "min": "0.1.0",
+        "min": "0.0.0",
         "max": "1.x"
       },
       "kinhin-relay": {
@@ -3137,12 +3137,12 @@
               "freeMb": {
                 "type": "integer",
                 "minimum": 0,
-                "maximum": 100000
+                "maximum": 9007199254740991
               },
               "totalMb": {
                 "type": "integer",
                 "minimum": 0,
-                "maximum": 100000
+                "maximum": 9007199254740991
               }
             },
             "required": ["freeMb", "totalMb"],
