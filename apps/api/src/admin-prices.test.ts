@@ -32,7 +32,7 @@ async function operator() {
   return signedIn;
 }
 
-const add = (cookie: string, body: object) =>
+const add = <T>(cookie: string, body: T) =>
   call("", cookie, { method: "POST", body: JSON.stringify(body) });
 
 async function rateOf(cookie: string, provider: string, rate: string) {

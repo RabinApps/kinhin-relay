@@ -63,13 +63,13 @@ const isAgentFilter = (value: string): value is AgentFilter =>
  * is left out, so equal sets compare equal.
  */
 export function parseRunFilters(
-  query: object,
+  query: Partial<Record<RunFilterKey, string | number | boolean | null>>,
   keys: readonly RunFilterKey[] = RUN_FILTER_KEYS,
 ): RunFilters {
   const filters: RunFilters = {};
 
   for (const key of keys) {
-    const raw = (query as Record<string, unknown>)[key];
+    const raw = query[key];
     const value = typeof raw === "string" ? raw.trim() : "";
 
     if (!value || value.length > MAX_LENGTH) continue;

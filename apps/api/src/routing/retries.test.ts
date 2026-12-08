@@ -1,5 +1,5 @@
 import type { WebhookMessage } from "@kinhin-relay/github-webhooks";
-import { DEFAULT_RETRY_SETTINGS } from "@kinhin-relay/runner-order";
+import { DEFAULT_RETRY_SETTINGS, type RetrySettings } from "@kinhin-relay/runner-order";
 import { and, eq } from "drizzle-orm";
 import { afterEach, beforeAll, describe, expect, test, vi } from "vitest";
 import { AI_DEFAULTS, saveAiSettings } from "../ai/settings.ts";
@@ -98,7 +98,9 @@ describe("retryFailedRun", () => {
     env = await testing.createTestEnv();
   });
 
-  async function setup(settings: object | null = { enabled: true, runner: "other", max: 1 }) {
+  async function setup(
+    settings: Partial<RetrySettings> | null = { enabled: true, runner: "other", max: 1 },
+  ) {
     workspaces += 1;
     const { cookie } = await testing.signIn(env);
 

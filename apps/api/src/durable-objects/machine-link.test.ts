@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import type { SessionState } from "./machine-session.ts";
 import type { Env } from "../env.ts";
 import { createTestEnv } from "../testing.ts";
 
@@ -70,7 +71,7 @@ const runner = {
   scope: { kind: "repo", repo: "leonel/cabal" },
 };
 
-const sent = (rest: object = {}) => ({
+const sent = <T>(rest?: T) => ({
   workspaceId: "w1",
   jobId: 42,
   sentAt: Date.now() - 120_000,
@@ -210,7 +211,7 @@ describe("MachineLink: jobs waiting for a slot", () => {
 describe("MachineLink: sockets the gateway closed", () => {
   // A socket whose machine never answers a close: it stays listed, as Cloudflare keeps it.
   function socket(lastHeardAt: number) {
-    let session: object = {
+    let session: SessionState = {
       machineId: "m1",
       connectedAt: lastHeardAt,
       lastHeardAt,
@@ -222,7 +223,7 @@ describe("MachineLink: sockets the gateway closed", () => {
       send: vi.fn(),
       close: vi.fn(),
       deserializeAttachment: () => structuredClone(session),
-      serializeAttachment: (next: object) => {
+      serializeAttachment: (next: SessionState) => {
         session = structuredClone(next);
       },
     };
@@ -299,7 +300,7 @@ describe("MachineLink: sockets the gateway closed", () => {
 });
 
 describe("MachineLink: sending a route's job to the machine", () => {
-  function socket(hello: object | undefined) {
+  function socket<T>(hello: T | undefined) {
     const session = { machineId: "m1", connectedAt: Date.now(), lastHeardAt: Date.now(), hello };
 
     return {

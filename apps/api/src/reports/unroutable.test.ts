@@ -16,7 +16,9 @@ beforeAll(async () => {
   env = await testing.createTestEnv();
 });
 
-const walk = (...skipped: [string, string][]) => ({
+type Skip = NonNullable<UnroutableData["walk"]>["skipped"][number];
+
+const walk = (...skipped: [Skip["key"], Skip["reason"]][]) => ({
   reason: "No runner available: …",
   walk: { step: null, skipped: skipped.map(([key, reason]) => ({ key, reason })), notInOrder: [] },
 });
@@ -70,7 +72,12 @@ describe("unroutable report", () => {
     const db = createDb(env.DB);
     const now = Date.now();
 
-    const failure = (workspaceId: string, msAgo: number, runId: number, data: object) =>
+    const failure = (
+      workspaceId: string,
+      msAgo: number,
+      runId: number,
+      data: { reason: string; walk: Partial<NonNullable<UnroutableData["walk"]>> },
+    ) =>
       recordEvent(db, {
         workspaceId,
         type: "job.unroutable",

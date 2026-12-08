@@ -33,7 +33,7 @@ async function operator() {
   return signedIn;
 }
 
-const send = (cookie: string, method: string, path: string, body: object) =>
+const send = <T>(cookie: string, method: string, path: string, body: T) =>
   call(path, cookie, { method, body: JSON.stringify(body) });
 
 async function providers(cookie: string) {
@@ -157,7 +157,7 @@ describe("/api/admin/providers", () => {
 
   test("status and Featured change from the table, and edits keep them", async () => {
     const op = await operator();
-    const flags = (id: string, body: object) => send(op.cookie, "PATCH", `/${id}`, body);
+    const flags = <T>(id: string, body: T) => send(op.cookie, "PATCH", `/${id}`, body);
     const find = async (id: string) => (await providers(op.cookie)).find((p) => p.id === id)!;
 
     const zephyrBody = {

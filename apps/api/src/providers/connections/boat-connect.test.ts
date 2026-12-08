@@ -21,7 +21,7 @@ beforeAll(async () => {
 
 afterEach(() => vi.unstubAllGlobals());
 
-const json = (body: object, status = 200) =>
+const json = <T>(body: T, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
 interface FakeBoat {
@@ -222,7 +222,7 @@ describe("Connect Boat", () => {
 });
 
 describe("Boat readiness", () => {
-  const install = (account: string, extra: object = {}) => ({
+  const install = <T>(account: string, extra?: T) => ({
     id: "1",
     accountLogin: account,
     accountType: "User",

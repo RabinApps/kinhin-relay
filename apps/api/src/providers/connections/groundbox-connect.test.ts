@@ -18,7 +18,7 @@ beforeAll(async () => {
 
 afterEach(() => vi.unstubAllGlobals());
 
-const json = (body: object, status = 200) =>
+const json = <T>(body: T, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
 interface FakeGroundbox {

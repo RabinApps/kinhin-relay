@@ -4,6 +4,7 @@ import type { RequestContext } from "../request-context.ts";
 import { isOperator } from "../auth/roles.ts";
 import { AppError } from "@kinhin-relay/errors";
 import { log } from "../log.ts";
+import type { Fields } from "@kinhin-relay/log";
 
 // Every /api/admin/* route sits behind Cloudflare Access (docs/cloudflare-access.md); app.ts mounts
 // this once for the whole prefix. It checks the
@@ -30,7 +31,7 @@ export function who(identity: AccessIdentity) {
 }
 
 /** Logs an operator's change with who made it, for the audit trail in Workers Logs. */
-export function audit(c: RequestContext, msg: string, detail: object) {
+export function audit(c: RequestContext, msg: string, detail: Fields) {
   log.info("admin.change", msg, {
     byUserId: c.var.user!.id,
     accessId: who(c.var.accessIdentity),

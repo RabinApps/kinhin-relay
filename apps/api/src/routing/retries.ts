@@ -64,6 +64,13 @@ const SKIPPED_RUNNER_MAX = 2;
 // What GitHub writes on a job whose runner went away mid-job.
 const LOST_RUNNER = [/lost communication with the server/i, /received a shutdown signal/i];
 
+// The run a retry decision is about, for its log lines.
+interface RunIds {
+  repo: string;
+  runId: number;
+  runAttempt: number;
+}
+
 /** A routed job that failed, with what's needed to judge whether its runner failed it. */
 export interface FailedJob {
   id: number;
@@ -488,7 +495,7 @@ async function decideWithAi(
   repo: string,
   jobs: FailedJob[],
   found: Found,
-  ids: object,
+  ids: RunIds,
 ): Promise<Found> {
   if (found && found.kind !== "runner_start") return found;
 

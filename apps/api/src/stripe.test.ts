@@ -37,7 +37,8 @@ afterEach(() => vi.unstubAllGlobals());
 
 let events = 0;
 
-function event(type = "customer.created", object: object = { id: "cus_1", object: "customer" }) {
+function event<T>(type = "customer.created", given?: T) {
+  const object = given ?? { id: "cus_1", object: "customer" };
   events += 1;
 
   return {
@@ -51,7 +52,7 @@ function event(type = "customer.created", object: object = { id: "cus_1", object
   };
 }
 
-async function deliver(body: object, opts: { secret?: string; env?: Env } = {}) {
+async function deliver<T>(body: T, opts: { secret?: string; env?: Env } = {}) {
   const payload = JSON.stringify(body);
 
   const signature = await (

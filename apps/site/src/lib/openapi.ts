@@ -33,6 +33,11 @@ import { AUTO_SIZES } from "@kinhin-relay/providers";
 import { RETRY_RUNNERS, RUNNER_KEYS } from "@kinhin-relay/runner-order";
 import { MCP_URL } from "./mcp";
 
+// A part of the OpenAPI document, which is JSON.
+type Json = string | number | boolean | null | readonly Json[] | { readonly [key: string]: Json };
+
+type JsonObject = { readonly [key: string]: Json };
+
 const AUTH = "https://relay.kinhin.dev/api/auth";
 
 const workspaceHeader = {
@@ -52,7 +57,7 @@ const daysQuery = (max: number, fallback: number) => ({
   schema: { type: "integer", minimum: 1, maximum: max, default: fallback },
 });
 
-const stringQuery = (name: string, description: string, extra: object = {}) => ({
+const stringQuery = (name: string, description: string, extra: JsonObject = {}) => ({
   name,
   in: "query",
   required: false,
@@ -74,7 +79,7 @@ const providerPath = {
 };
 
 /** A JSON object response whose listed fields are always there. */
-const object = (description: string, properties: Record<string, object> = {}) => ({
+const object = (description: string, properties: Record<string, JsonObject> = {}) => ({
   description,
   content: {
     "application/json": {
@@ -102,9 +107,9 @@ const read = (
   operationId: string,
   summary: string,
   description: string,
-  ok: object,
-  parameters: object[] = [],
-): object => ({
+  ok: JsonObject,
+  parameters: JsonObject[] = [],
+): JsonObject => ({
   get: {
     operationId,
     summary,
@@ -137,15 +142,15 @@ const change = (
   operationId: string,
   summary: string,
   description: string,
-  body: Record<string, object>,
-  ok: object,
+  body: Record<string, JsonObject>,
+  ok: JsonObject,
   {
     parameters = [workspacePath],
     method = "put",
     required = Object.keys(body),
     logged = true,
-  }: { parameters?: object[]; method?: string; required?: string[]; logged?: boolean } = {},
-): object => ({
+  }: { parameters?: JsonObject[]; method?: string; required?: string[]; logged?: boolean } = {},
+): JsonObject => ({
   [method]: {
     operationId,
     summary,

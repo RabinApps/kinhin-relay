@@ -19,6 +19,7 @@ import type { Env } from "../env.ts";
 import { sha256Hex } from "../hash.ts";
 import { type AiFeature, aiAccess, withinBudget } from "./settings.ts";
 import { log } from "../log.ts";
+import type { Fields } from "@kinhin-relay/log";
 
 /**
  * Cloudflare's Clef-flash: hosted by Cloudflare, which keeps no prompts and trains on none. It
@@ -103,7 +104,7 @@ export async function classify<Input, Qs extends Questions>(
   if (!env.AI) return { ok: false, reason: "off" };
   const db = createDb(env.DB);
 
-  const logCall = (outcome: string, extra?: object) =>
+  const logCall = (outcome: string, extra?: Fields) =>
     log.info("ai.call", "ai call", { feature, workspaceId, outcome, ...extra });
 
   const count = async (counts: UsageCounts) => {

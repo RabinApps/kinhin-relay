@@ -67,7 +67,6 @@ export default defineConfig({
         "anti-slop/no-chained-type-assertions": "off",
         "anti-slop/no-known-value-widening": "off",
         "anti-slop/no-module-mocking": "off",
-        "anti-slop/no-object-parameters": "off",
         "anti-slop/no-runtime-typeof": "off",
         "anti-slop/no-shape-in-symbol-names": "off",
         "anti-slop/no-unknown-parameters": "off",

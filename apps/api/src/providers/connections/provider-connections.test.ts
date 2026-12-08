@@ -41,7 +41,7 @@ afterEach(() => {
 const fixture = (name: string) =>
   readFileSync(fileURLToPath(new URL(`./billing/fixtures/${name}`, import.meta.url).href), "utf8");
 
-const json = (body: string | object, status = 200) =>
+const json = <T>(body: T, status = 200) =>
   new Response(typeof body === "string" ? body : JSON.stringify(body), {
     status,
     headers: { "content-type": "application/json" },

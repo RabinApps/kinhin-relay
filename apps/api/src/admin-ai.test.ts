@@ -21,7 +21,7 @@ beforeAll(async () => {
   };
 });
 
-async function call(path: string, cookie: string, method = "GET", body?: object) {
+async function call<T>(path: string, cookie: string, method = "GET", body?: T) {
   const headers = new Headers({ cookie, "Cf-Access-Jwt-Assertion": await accessJwt() });
 
   if (body) headers.set("content-type", "application/json");

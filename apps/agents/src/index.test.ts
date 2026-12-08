@@ -282,7 +282,7 @@ describe("mcp server", () => {
 
     const { env } = fakeEnv({ "/api/activity": { items, nextBefore: "1793836800000_50" } });
 
-    const call = async (args: object) =>
+    const call = async <T>(args: T) =>
       JSON.parse(
         (
           (await (
@@ -395,7 +395,7 @@ describe("mcp server", () => {
       },
     });
 
-    const call = async (name: string, args: object) =>
+    const call = async <T>(name: string, args: T) =>
       JSON.parse(
         (
           (await (
@@ -502,7 +502,7 @@ describe("mcp server", () => {
       },
     });
 
-    const call = async (name: string, args: object) =>
+    const call = async <T>(name: string, args: T) =>
       JSON.parse(
         (
           (await (
@@ -571,7 +571,7 @@ describe("mcp server", () => {
       { workspaceIds: ["w1", "w2"], names: { w1: "Alpha", w2: "Beta" } },
     );
 
-    const call = async (name: string, args: object) =>
+    const call = async <T>(name: string, args: T) =>
       (
         (await (
           await rpc(env, { method: "tools/call", params: { name, arguments: args } })
@@ -614,7 +614,7 @@ describe("mcp server", () => {
       tool: "list_runs",
     };
 
-    const call = async (args: object) =>
+    const call = async <T>(args: T) =>
       (await (
         await rpc(env, { method: "tools/call", params: { name: "send_feedback", arguments: args } })
       ).json()) as { result: { content: { text: string }[]; isError?: boolean } };
@@ -655,7 +655,7 @@ describe("mcp server", () => {
       "/api/machines/m1/sharing": { machine: { id: "m1", name: "Mac", sharing: "only_me" } },
     });
 
-    const call = async (name: string, args: object) =>
+    const call = async <T>(name: string, args: T) =>
       (await (
         await rpc(env, { method: "tools/call", params: { name, arguments: args } })
       ).json()) as {
@@ -731,12 +731,12 @@ describe("mcp server", () => {
       { workspaceIds: ["w1", "w2"], names: { w1: "Acme", w2: "Beta" } },
     );
 
-    const call = async (name: string, args: object) =>
+    const call = async <T>(name: string, args: T) =>
       (await (
         await rpc(env, { method: "tools/call", params: { name, arguments: args } })
       ).json()) as { result: { content: { text: string }[]; isError?: boolean } };
 
-    const text = async (name: string, args: object) =>
+    const text = async <T>(name: string, args: T) =>
       (await call(name, args)).result.content[0].text;
 
     // The dashboard's slug isn't useful to an agent.
