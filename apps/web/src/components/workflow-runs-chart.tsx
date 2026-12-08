@@ -223,7 +223,7 @@ const RunsPlot = memo(function RunsPlot({
         runner,
         dataKey: (row: Row) => row.volume?.get(runner.key),
         // A bar spans every run in its group, from the group's first.
-        shape: ({ x = 0, y, width = 0, height, payload }: BarShapeProps) => (
+        drawBar: ({ x = 0, y, width = 0, height, payload }: BarShapeProps) => (
           <rect
             x={x + width / 2 - (payload as Row).volumeOffset! * slot}
             y={y}
@@ -287,14 +287,14 @@ const RunsPlot = memo(function RunsPlot({
             );
           }}
         />
-        {volumeBars.map(({ runner, dataKey, shape }) => (
+        {volumeBars.map(({ runner, dataKey, drawBar }) => (
           <Bar
             key={runner.key}
             yAxisId="volume"
             stackId="volume"
             dataKey={dataKey}
             fill={runner.color}
-            shape={shape}
+            shape={drawBar}
             tooltipType="none"
             isAnimationActive={false}
           />

@@ -12,12 +12,12 @@ import {
   AUTO_SIZE_MESSAGE,
   DEFAULT_AUTO_SIZE,
   isAutoSize,
-  labelForShape,
-  type ShapePlatform,
-  shapePlatform,
+  labelForTarget,
+  type TargetPlatform,
+  targetPlatform,
 } from "@kinhin-relay/providers";
 import {
-  hasShape,
+  hasTarget,
   RUNNER_KEYS,
   relayJobFor,
   resolveAutoInputs,
@@ -49,8 +49,8 @@ export interface AutoPick {
   inputs: RelayInputs;
   size: number;
   first: RunnerKey | null;
-  // The platform a shaped relay asked for; left out for one without a shape (Linux x64).
-  platform?: ShapePlatform;
+  // The platform a targeted relay asked for; left out for one without a shape (Linux x64).
+  platform?: TargetPlatform;
 }
 
 /**
@@ -71,8 +71,8 @@ export async function autoPick(
   now = Date.now(),
 ): Promise<AutoPick> {
   const { context } = job;
-  const shape = hasShape(context.shape) ? context.shape : null;
-  const cpus = shape?.cpus ?? null;
+  const target = hasTarget(context.target) ? context.target : null;
+  const cpus = target?.cpus ?? null;
 
   const [[setting], [workspace]] = await Promise.all([
     db
@@ -107,19 +107,19 @@ export async function autoPick(
 
   const size = cpus ?? setting?.size ?? workspace?.autoSize ?? DEFAULT_AUTO_SIZE;
   const first = RUNNER_KEYS.find((key) => key === setting?.first) ?? null;
-  const platform = shapePlatform(shape?.os, shape?.arch);
+  const platform = targetPlatform(target?.os, target?.arch);
 
   const label = (key: string) =>
-    labelForShape(key, platform, size, {
+    labelForTarget(key, platform, size, {
       runId: context.runId,
       publicRepo: !job.private,
     });
 
   return {
-    inputs: resolveAutoInputs(context, label, shape),
+    inputs: resolveAutoInputs(context, label, target),
     size,
     first,
-    ...(shape && { platform }),
+    ...(target && { platform }),
   };
 }
 
@@ -141,7 +141,7 @@ export async function touchPinnedJob(
 ) {
   const { context } = job;
   const pinned = RUNNER_KEYS.filter((key) => job.inputs[key].length > 0);
-  const cpus = hasShape(context.shape) ? (context.shape.cpus ?? null) : null;
+  const cpus = hasTarget(context.target) ? (context.target.cpus ?? null) : null;
   await db
     .insert(table)
     .values({

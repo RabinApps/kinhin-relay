@@ -23,7 +23,7 @@ import {
   NEEDS_FIRST,
   planCards,
   priceCard,
-  shapeExample,
+  targetExample,
   statCards,
   type BenchRow,
 } from "../../lib/provider-page";
@@ -54,7 +54,7 @@ const bench = benchRows(id);
 const stats = statCards(id);
 const plans = planCards(id);
 const machines = machineRows(id);
-const shape = shapeExample(id);
+const target = targetExample(id);
 const also = alsoGoodAt(id);
 const limit = LIMITS[id];
 
@@ -73,7 +73,7 @@ const diff: ["ctx" | "add" | "del", string][] = [
   ["add", "+  relay:"],
   ["add", "+    uses: RabinApps/kinhin-relay-actions/.github/workflows/relay.yml@v1"],
   ["add", "+    with:"],
-  ...shape.inputs.map((input): ["add", string] => ["add", `+      ${input}`]),
+  ...target.inputs.map((input): ["add", string] => ["add", `+      ${input}`]),
   ["ctx", "   test:"],
   ["add", "+    needs: relay"],
   ["del", "-    runs-on: ubuntu-latest"],
@@ -426,7 +426,7 @@ if (throughputFirst) groups.reverse();
         <div class="pp-diff" aria-label="A job before and after it gets a relay">
           <div class="pp-diff-bar">
             <code>.github/workflows/ci.yml</code>
-            {shape.label && <span><code>{shape.inputs.at(-1)}</code> gets <code>{shape.label}</code></span>}
+            {target.label && <span><code>{target.inputs.at(-1)}</code> gets <code>{target.label}</code></span>}
           </div>
           <pre><code>{diff.map(([kind, text]) => <span class={kind}>{text}</span>)}</code></pre>
         </div>

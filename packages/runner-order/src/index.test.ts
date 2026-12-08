@@ -186,9 +186,9 @@ describe("auto relays", () => {
 
   test("a shape makes a relay auto, every provider it doesn't name included", () => {
     const inputs = relayInputs({ github: ["my-org-linux-16core"] });
-    const shape = { cpus: 8 };
-    expect(isAutoRelay(inputs, shape)).toBe(true);
-    const resolved = resolveAutoInputs(inputs, label, shape);
+    const target = { cpus: 8 };
+    expect(isAutoRelay(inputs, target)).toBe(true);
+    const resolved = resolveAutoInputs(inputs, label, target);
     expect(resolved.github).toEqual(["my-org-linux-16core"]);
     expect(resolved.blacksmith).toEqual(["blacksmith-8"]);
     expect(resolved.machine).toEqual(["self-hosted", "Linux"]);

@@ -66,7 +66,6 @@ export default defineConfig({
       rules: {
         "anti-slop/no-module-mocking": "off",
         "anti-slop/no-runtime-typeof": "off",
-        "anti-slop/no-shape-in-symbol-names": "off",
         "anti-slop/no-unknown-parameters": "off",
         "anti-slop/no-unsafe-dictionary-type": "off",
         "anti-slop/require-safety-comment-for-type-assertion": "off",
@@ -77,6 +76,15 @@ export default defineConfig({
       // for Match would grow the dashboard's first load past its budget (scripts/web-entry-size.mjs).
       files: ["apps/web/**", "apps/site/**", "packages/runner-order/**", "packages/providers/**"],
       rules: { "anti-slop-effect/prefer-effect-match": "off" },
+    },
+    {
+      // Recharts names its custom-render prop and that prop's type `shape` (BarShapeProps).
+      files: [
+        "apps/web/src/components/duration-chart.tsx",
+        "apps/web/src/components/stacked-bars.tsx",
+        "apps/web/src/components/workflow-runs-chart.tsx",
+      ],
+      rules: { "anti-slop/no-shape-in-symbol-names": "off" },
     },
     {
       // A test double names the members it gives and leaves their types to the test, so its

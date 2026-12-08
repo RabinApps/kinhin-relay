@@ -672,7 +672,7 @@ describe("jobContext", () => {
       ],
     };
 
-    expect(jobContext({ ...claimed, inputs })?.shape).toEqual({
+    expect(jobContext({ ...claimed, inputs })?.target).toEqual({
       os: "macos",
       arch: "arm64",
       cpus: 8,
@@ -687,10 +687,10 @@ describe("jobContext", () => {
       ],
     };
 
-    expect(jobContext({ ...claimed, inputs: bad })?.shape).toBeUndefined();
-    expect(jobContext({ ...claimed, inputs: { t: 2, d: [{ k: "cpus", v: "4" }] } })?.shape).toEqual(
-      { cpus: 4 },
-    );
+    expect(jobContext({ ...claimed, inputs: bad })?.target).toBeUndefined();
+    expect(
+      jobContext({ ...claimed, inputs: { t: 2, d: [{ k: "cpus", v: "4" }] } })?.target,
+    ).toEqual({ cpus: 4 });
   });
 
   test("returns null when either is missing", () => {
@@ -989,7 +989,7 @@ describe("decideRoute", () => {
     );
   });
 
-  test("a shaped relay's no_size skip names the platform, and the size when the provider sells it", async () => {
+  test("a targeted relay's no_size skip names the platform, and the size when the provider sells it", async () => {
     const order: RunnerOrder = { steps: [{ key: "blacksmith" }, { key: "ubicloud" }] };
 
     const job = {
@@ -1009,7 +1009,7 @@ describe("decideRoute", () => {
     );
   });
 
-  test("no machine that fits a shaped relay names its labels and CPUs", async () => {
+  test("no machine that fits a targeted relay names its labels and CPUs", async () => {
     const job = {
       ...relayInputs({ machine: ["self-hosted", "Linux"] }),
       private: true,

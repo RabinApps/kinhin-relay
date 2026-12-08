@@ -5,20 +5,20 @@
 import type { ProviderId } from "./index.ts";
 
 /** The relay's `os` input values. */
-export const SHAPE_OSES = ["linux", "macos", "windows"] as const;
+export const TARGET_OSES = ["linux", "macos", "windows"] as const;
 
-export type ShapeOs = (typeof SHAPE_OSES)[number];
+export type TargetOs = (typeof TARGET_OSES)[number];
 
 /** The relay's `arch` input values. */
-export const SHAPE_ARCHES = ["x64", "arm64"] as const;
+export const TARGET_ARCHES = ["x64", "arm64"] as const;
 
-export type ShapeArch = (typeof SHAPE_ARCHES)[number];
+export type TargetArch = (typeof TARGET_ARCHES)[number];
 
 /** A system a hosted runner runs, as a relay's `os` and `arch` pick it. */
-export type ShapePlatform = "linux" | "arm" | "windows" | "windows-arm" | "macos" | "macos-intel";
+export type TargetPlatform = "linux" | "arm" | "windows" | "windows-arm" | "macos" | "macos-intel";
 
 /** Each platform's name, for the Activity page: "Blacksmith has no macOS runner". */
-export const SHAPE_PLATFORM_NAMES: Record<ShapePlatform, string> = {
+export const TARGET_PLATFORM_NAMES: Record<TargetPlatform, string> = {
   linux: "Linux x64",
   arm: "Linux Arm",
   windows: "Windows",
@@ -31,7 +31,7 @@ export const SHAPE_PLATFORM_NAMES: Record<ShapePlatform, string> = {
  * The platform hosted providers run a job of this OS and arch on. No OS is Linux. No arch is the
  * OS's standard one: x64 for Linux and Windows, Apple silicon for macOS.
  */
-export function shapePlatform(os: ShapeOs = "linux", arch?: ShapeArch): ShapePlatform {
+export function targetPlatform(os: TargetOs = "linux", arch?: TargetArch): TargetPlatform {
   if (os === "macos") return arch === "x64" ? "macos-intel" : "macos";
 
   if (os === "windows") return arch === "arm64" ? "windows-arm" : "windows";
@@ -165,7 +165,7 @@ const one = (vcpus: number, label: string): Sized => ({ sizes: [vcpus], label: (
 
 // The other platforms' sizes, for the providers that sell them to every account. macOS runners
 // come in one size each. Runloft turns on Windows per account, so it's under Arm only.
-const OTHER_LABELS: Partial<Record<ShapePlatform, Partial<Record<ProviderId, Sized>>>> = {
+const OTHER_LABELS: Partial<Record<TargetPlatform, Partial<Record<ProviderId, Sized>>>> = {
   arm: {
     blacksmith: { sizes: UP_TO_16, label: (n) => `blacksmith-${n}vcpu-ubuntu-2404-arm` },
     depot: {
@@ -213,13 +213,13 @@ const OTHER_LABELS: Partial<Record<ShapePlatform, Partial<Record<ProviderId, Siz
 };
 
 // GitHub gives public repos bigger standard runners: 4 vCPU on Linux, Linux Arm and Windows.
-const GITHUB_PUBLIC: Partial<Record<ShapePlatform, Sized>> = {
+const GITHUB_PUBLIC: Partial<Record<TargetPlatform, Sized>> = {
   linux: { sizes: [1, 4], label: (n) => (n === 1 ? "ubuntu-slim" : "ubuntu-latest") },
   arm: one(4, "ubuntu-24.04-arm"),
   windows: one(4, "windows-latest"),
 };
 
-function sizedFor(provider: string, platform: ShapePlatform, publicRepo: boolean) {
+function sizedFor(provider: string, platform: TargetPlatform, publicRepo: boolean) {
   if (provider === "github" && publicRepo && GITHUB_PUBLIC[platform])
     return GITHUB_PUBLIC[platform];
   const table = platform === "linux" ? LABELS : OTHER_LABELS[platform];
@@ -228,7 +228,7 @@ function sizedFor(provider: string, platform: ShapePlatform, publicRepo: boolean
 }
 
 /** Whether a provider sells runners of a platform, at any size. */
-export const sellsPlatform = (provider: string, platform: ShapePlatform) =>
+export const sellsPlatform = (provider: string, platform: TargetPlatform) =>
   sizedFor(provider, platform, false) !== undefined;
 
 /**
@@ -236,9 +236,9 @@ export const sellsPlatform = (provider: string, platform: ShapePlatform) =>
  * null when it has none that big. `runId` is the run's id, which RunsOn labels carry. A public
  * repo counts GitHub's bigger standard runners.
  */
-export function labelForShape(
+export function labelForTarget(
   provider: string,
-  platform: ShapePlatform,
+  platform: TargetPlatform,
   vcpus: number,
   { runId, publicRepo = false }: { runId: number; publicRepo?: boolean },
 ): string | null {
@@ -250,4 +250,4 @@ export function labelForShape(
 
 /** The Linux x64 label for a provider's smallest runner with at least `vcpus` vCPUs, or null. */
 export const labelForSize = (provider: string, vcpus: number, runId: number) =>
-  labelForShape(provider, "linux", vcpus, { runId });
+  labelForTarget(provider, "linux", vcpus, { runId });

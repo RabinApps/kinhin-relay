@@ -6,7 +6,7 @@ import {
   retrySettingsSchema,
   runnerStepSchema,
 } from "@kinhin-relay/runner-order";
-import { SHAPE_PLATFORM_NAMES, type ShapePlatform } from "@kinhin-relay/providers";
+import { TARGET_PLATFORM_NAMES, type TargetPlatform } from "@kinhin-relay/providers";
 import { z } from "zod";
 
 // The workspace's audit log: one append-only row per thing that happened, newest first on the
@@ -256,7 +256,7 @@ export const MachineUnhealthy = z.object({
 
 export type MachineUnhealthy = z.infer<typeof MachineUnhealthy>;
 
-const relayInputsShape = () => byRunnerKey(() => z.array(z.string()).default([]));
+const relayInputFields = () => byRunnerKey(() => z.array(z.string()).default([]));
 
 /**
  * How a pick walked the workspace's runner order. `step` is the provider that took the job (null
@@ -301,14 +301,14 @@ export const RouteWalk = z.object({
       // for. Left out of a relay with no shape, which is Linux x64.
       vcpus: z.number().optional(),
       platform: z
-        .enum(Object.keys(SHAPE_PLATFORM_NAMES) as [ShapePlatform, ...ShapePlatform[]])
+        .enum(Object.keys(TARGET_PLATFORM_NAMES) as [TargetPlatform, ...TargetPlatform[]])
         .optional(),
     }),
   ),
   notInOrder: z.array(z.enum(RUNNER_KEYS)),
   // The walk was the repo's own runner order, not the workspace's (#709).
   ownOrder: z.literal(true).optional(),
-  ...relayInputsShape(),
+  ...relayInputFields(),
 });
 
 export type RouteWalk = z.infer<typeof RouteWalk>;

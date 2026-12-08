@@ -1,12 +1,12 @@
 import { describe, expect, test } from "vitest";
 import {
   isProviderLabel,
-  labelForShape,
+  labelForTarget,
   labelForSize,
   runnerSize,
-  type ShapePlatform,
+  type TargetPlatform,
   sellsPlatform,
-  shapePlatform,
+  targetPlatform,
 } from "./index.ts";
 
 describe("labelForSize", () => {
@@ -91,7 +91,7 @@ describe("labelForSize", () => {
   );
 });
 
-describe("shapePlatform", () => {
+describe("targetPlatform", () => {
   test.each([
     [undefined, undefined, "linux"],
     ["linux", "arm64", "arm"],
@@ -101,11 +101,11 @@ describe("shapePlatform", () => {
     ["macos", "arm64", "macos"],
     ["macos", "x64", "macos-intel"],
   ] as const)("os %s, arch %s is %s", (os, arch, platform) => {
-    expect(shapePlatform(os, arch)).toBe(platform);
+    expect(targetPlatform(os, arch)).toBe(platform);
   });
 });
 
-describe("labelForShape", () => {
+describe("labelForTarget", () => {
   const runId = 7;
   test.each([
     ["blacksmith", "arm", 4, "blacksmith-4vcpu-ubuntu-2404-arm"],
@@ -124,14 +124,16 @@ describe("labelForShape", () => {
     ["github", "macos-intel", 2, null],
     ["blacksmith", "linux", 8, "blacksmith-8vcpu-ubuntu-2404"],
   ] as const)("%s %s at %i vCPU is %s", (provider, platform, vcpus, label) => {
-    expect(labelForShape(provider, platform, vcpus, { runId })).toBe(label);
+    expect(labelForTarget(provider, platform, vcpus, { runId })).toBe(label);
   });
 
   test("public repos count GitHub's bigger standard runners", () => {
-    expect(labelForShape("github", "linux", 4, { runId, publicRepo: true })).toBe("ubuntu-latest");
-    expect(labelForShape("github", "linux", 4, { runId })).toBeNull();
-    expect(labelForShape("github", "arm", 4, { runId, publicRepo: true })).toBe("ubuntu-24.04-arm");
-    expect(labelForShape("github", "macos", 3, { runId, publicRepo: true })).toBe("macos-latest");
+    expect(labelForTarget("github", "linux", 4, { runId, publicRepo: true })).toBe("ubuntu-latest");
+    expect(labelForTarget("github", "linux", 4, { runId })).toBeNull();
+    expect(labelForTarget("github", "arm", 4, { runId, publicRepo: true })).toBe(
+      "ubuntu-24.04-arm",
+    );
+    expect(labelForTarget("github", "macos", 3, { runId, publicRepo: true })).toBe("macos-latest");
   });
 
   test("sellsPlatform says whether a provider has the platform at all", () => {
@@ -142,13 +144,13 @@ describe("labelForShape", () => {
     expect(sellsPlatform("checklane", "macos")).toBe(false);
     expect(sellsPlatform("flamewill", "arm")).toBe(true);
     expect(sellsPlatform("flamewill", "linux")).toBe(false);
-    expect(labelForShape("flamewill", "arm", 3, { runId: 1 })).toBe(
+    expect(labelForTarget("flamewill", "arm", 3, { runId: 1 })).toBe(
       "flamewill-4vcpu-16gb-ubuntu-2404",
     );
-    expect(labelForShape("avrea", "windows", 4, { runId: 1 })).toBe("avrea-windows-2025-4-vcpu");
+    expect(labelForTarget("avrea", "windows", 4, { runId: 1 })).toBe("avrea-windows-2025-4-vcpu");
   });
 
-  const PLATFORMS: ShapePlatform[] = ["linux", "arm", "windows", "macos"];
+  const PLATFORMS: TargetPlatform[] = ["linux", "arm", "windows", "macos"];
   test.each(PLATFORMS)("every %s label is one its provider serves", (platform) => {
     for (const provider of [
       "blacksmith",
@@ -174,7 +176,7 @@ describe("labelForShape", () => {
       "homemade",
     ] as const)
       for (const vcpus of [1, 2, 4, 8, 16, 32, 64]) {
-        const label = labelForShape(provider, platform, vcpus, { runId: 1 });
+        const label = labelForTarget(provider, platform, vcpus, { runId: 1 });
 
         if (label) expect(isProviderLabel(provider, label), label).toBe(true);
       }
@@ -184,7 +186,7 @@ describe("labelForShape", () => {
     "%s Arm labels read back as the size they ask for",
     (provider) => {
       for (const vcpus of [2, 4, 8, 16]) {
-        const label = labelForShape(provider, "arm", vcpus, { runId: 1 })!;
+        const label = labelForTarget(provider, "arm", vcpus, { runId: 1 })!;
         expect(runnerSize(provider, label)?.vcpus).toBe(vcpus);
       }
     },

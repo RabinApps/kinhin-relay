@@ -1,4 +1,4 @@
-import type { ShapePlatform } from "@kinhin-relay/providers";
+import type { TargetPlatform } from "@kinhin-relay/providers";
 import { type MachineRunners, type RelayInputs, type RunnerKey } from "@kinhin-relay/runner-order";
 import { Recent } from "../recent.ts";
 import { type BlacksmithMinutes } from "../providers/minutes/blacksmith-minutes.ts";
@@ -80,8 +80,8 @@ export interface PickedJob extends JobStarters, RelayInputs {
   // (src/routing/auto-jobs.ts).
   size?: number;
   first?: RunnerKey | null;
-  // A shaped relay's platform and `cpus` input (RouteRequest).
-  platform?: ShapePlatform;
+  // A targeted relay's platform and `cpus` input (RouteRequest).
+  platform?: TargetPlatform;
   cpus?: number;
   // Only this kind of machine may take the job: set on a job that waits for (or is re-run on) a
   // Self-hosted step narrowed to personal or shared runners, so it keeps to that step's machines.

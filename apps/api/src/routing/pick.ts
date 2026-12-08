@@ -339,7 +339,7 @@ async function pickRunner(
   if (retry) context = { ...context, triggeredBy: retry.triggeredBy };
 
   // An auto relay's `auto` inputs become labels of the job's size, so the walk shows what it got.
-  const auto = isAutoRelay(context, context.shape)
+  const auto = isAutoRelay(context, context.target)
     ? await autoPick(db, {
         workspaceId,
         repositoryId: repo.id,
@@ -383,7 +383,7 @@ async function pickRunner(
     size: auto?.size,
     first: auto?.first,
     platform: auto?.platform,
-    cpus: context.shape?.cpus,
+    cpus: context.target?.cpus,
   });
 
   await pinned;

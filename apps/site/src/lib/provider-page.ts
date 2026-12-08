@@ -348,7 +348,7 @@ export function planCards(id: IntegrationId): PlanCards {
 }
 
 /** What the YAML diff asks the relay for, and which of the provider's runners that gets. */
-export function shapeExample(id: IntegrationId) {
+export function targetExample(id: IntegrationId) {
   const linux = cellOf(id, "linux", 4) ?? cellOf(id, "linux", 2);
 
   if (linux)

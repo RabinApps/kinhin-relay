@@ -13,11 +13,11 @@ import { usesKinhinRelay } from "./labels.ts";
 import {
   type HostedProviderId,
   isProviderLabel,
-  SHAPE_ARCHES,
-  SHAPE_OSES,
-  type ShapeArch,
-  type ShapeOs,
-  type ShapePlatform,
+  TARGET_ARCHES,
+  TARGET_OSES,
+  type TargetArch,
+  type TargetOs,
+  type TargetPlatform,
   SKIPS_PERSONAL_ACCOUNTS,
   SKIPS_PUBLIC_REPOS,
   sellsPlatform,
@@ -32,8 +32,8 @@ import {
   RUNNER_KEYS,
   RUNNER_LABELS,
   type RelayInputs,
-  hasShape,
-  type RelayShape,
+  hasTarget,
+  type RelayTarget,
   type RetryRunner,
   type RunnerKey,
   type RunnerOrder,
@@ -636,8 +636,8 @@ export interface JobContext extends RelayInputs {
   // The commit the run is for (`github.sha`), which matches a branch evaluation's pushed commit on
   // a push run. Left out when missing.
   sha?: string;
-  // The relay's `os`, `arch` and `cpus` inputs (relayShape), left out when it sets none.
-  shape?: RelayShape;
+  // The relay's `os`, `arch` and `cpus` inputs (relayTarget), left out when it sets none.
+  target?: RelayTarget;
   // Whether the run is on the repo's default branch (`github.ref` against the event's
   // `repository.default_branch`). Only such runs change what the Router page shows a job's relay
   // asks for, so a branch that edits it can't. Left out when it isn't, or can't be told.
@@ -648,7 +648,7 @@ export interface JobContext extends RelayInputs {
  * A relay's `os`, `arch` and `cpus` inputs, ignoring case and blanks. A value the relay can't mean
  * (an OS it doesn't know, `cpus: 0`) is dropped, so the job routes as if it were left out.
  */
-export function relayShape(inputs: Map<string, unknown> | null | undefined): RelayShape {
+export function relayTarget(inputs: Map<string, unknown> | null | undefined): RelayTarget {
   const text = (key: string) => {
     const value = scalar(inputs?.get(key));
 
@@ -660,8 +660,8 @@ export function relayShape(inputs: Map<string, unknown> | null | undefined): Rel
   const cpus = Number(scalar(inputs?.get("cpus")));
 
   return {
-    ...(SHAPE_OSES.includes(os as ShapeOs) && { os: os as ShapeOs }),
-    ...(SHAPE_ARCHES.includes(arch as ShapeArch) && { arch: arch as ShapeArch }),
+    ...(TARGET_OSES.includes(os as TargetOs) && { os: os as TargetOs }),
+    ...(TARGET_ARCHES.includes(arch as TargetArch) && { arch: arch as TargetArch }),
     ...(Number.isSafeInteger(cpus) && cpus > 0 && cpus <= 1_024 && { cpus }),
   };
 }
@@ -679,7 +679,7 @@ export function jobContext(contextData: unknown): JobContext | null {
   if (typeof repo !== "string" || !repo.includes("/") || !Number.isSafeInteger(runId) || runId <= 0)
     return null;
   const inputs = context(contextData, "inputs");
-  const shape = relayShape(inputs);
+  const target = relayTarget(inputs);
   const runAttempt = Number(scalar(github.get("run_attempt")));
   const workflow = scalar(github.get("workflow"));
   const startedBy = actorOf(scalar(github.get("actor")), scalar(github.get("actor_id")));
@@ -704,7 +704,7 @@ export function jobContext(contextData: unknown): JobContext | null {
     startedBy,
     triggeredBy,
     ...(typeof sha === "string" && /^[0-9a-f]{40}$/i.test(sha) && { sha: sha.toLowerCase() }),
-    ...(hasShape(shape) && { shape }),
+    ...(hasTarget(target) && { target }),
     ...(onDefaultBranch(github) && { onDefaultBranch: true as const }),
   };
 }
@@ -776,8 +776,8 @@ import {
 export interface SkippedStep {
   // A Self-hosted step narrowed to personal or shared runners.
   runners?: MachineRunners;
-  // no_size: the platform a shaped relay asked for (RouteRequest.platform).
-  platform?: ShapePlatform;
+  // no_size: the platform a targeted relay asked for (RouteRequest.platform).
+  platform?: TargetPlatform;
   key: RunnerKey;
   reason: SkipReason;
   // machine_paused: the paused machines' names.
@@ -872,7 +872,7 @@ export interface RouteRequest extends RelayInputs {
   // runner that big.
   size?: number;
   // The platform a relay's `os` and `arch` asked for, when it set a shape. Left out is Linux x64.
-  platform?: ShapePlatform;
+  platform?: TargetPlatform;
   // The relay's `cpus` input: a machine needs at least this many (MachineWant).
   cpus?: number;
 }

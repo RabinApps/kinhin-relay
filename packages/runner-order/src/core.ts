@@ -2,10 +2,10 @@ import {
   HOSTED_PROVIDER_IDS,
   hasListPrices,
   PROVIDERS,
-  SHAPE_PLATFORM_NAMES,
-  type ShapeArch,
-  type ShapeOs,
-  type ShapePlatform,
+  TARGET_PLATFORM_NAMES,
+  type TargetArch,
+  type TargetOs,
+  type TargetPlatform,
 } from "@kinhin-relay/providers";
 import type { RetrySettings, RunnerOrder, RunnerStep } from "./schema.ts";
 
@@ -223,36 +223,36 @@ const isAutoInput = (labels: string[]) => labels.length === 1 && labels[0]?.toLo
 const noInputs = (inputs: RelayInputs) => RUNNER_KEYS.every((key) => inputs[key].length === 0);
 
 /** What a relay's `os`, `arch` and `cpus` inputs ask for. Each is left out when the relay is. */
-export interface RelayShape {
-  os?: ShapeOs;
-  arch?: ShapeArch;
+export interface RelayTarget {
+  os?: TargetOs;
+  arch?: TargetArch;
   cpus?: number;
 }
 
 /** Whether a relay sets any of `os`, `arch` and `cpus`. */
-export const hasShape = (shape: RelayShape | null | undefined): shape is RelayShape =>
-  shape?.os !== undefined || shape?.arch !== undefined || shape?.cpus !== undefined;
+export const hasTarget = (target: RelayTarget | null | undefined): target is RelayTarget =>
+  target?.os !== undefined || target?.arch !== undefined || target?.cpus !== undefined;
 
 /**
  * Whether the Router picks the job's labels: the relay sets `os`, `arch` or `cpus`, sets some
  * provider to `auto`, or sets no provider at all. A relay that names its own labels everywhere,
  * with no shape, runs as written.
  */
-export const isAutoRelay = (inputs: RelayInputs, shape?: RelayShape | null) =>
-  hasShape(shape) || noInputs(inputs) || RUNNER_KEYS.some((key) => isAutoInput(inputs[key]));
+export const isAutoRelay = (inputs: RelayInputs, target?: RelayTarget | null) =>
+  hasTarget(target) || noInputs(inputs) || RUNNER_KEYS.some((key) => isAutoInput(inputs[key]));
 
 // GitHub's default self-hosted runner labels for each OS and arch.
-const OS_LABELS: Record<ShapeOs, string> = { linux: "Linux", macos: "macOS", windows: "Windows" };
-const ARCH_LABELS: Record<ShapeArch, string> = { x64: "X64", arm64: "ARM64" };
+const OS_LABELS: Record<TargetOs, string> = { linux: "Linux", macos: "macOS", windows: "Windows" };
+const ARCH_LABELS: Record<TargetArch, string> = { x64: "X64", arm64: "ARM64" };
 
 /**
  * The machine labels a shape asks for: its OS (Linux when it says none and `defaultOs` is set) and
  * its arch when it says one. Any arch fits a shape without one.
  */
-export function shapeMachineLabels(shape: RelayShape, defaultOs: boolean): string[] {
-  const os = shape.os ?? (defaultOs ? "linux" : undefined);
+export function targetMachineLabels(target: RelayTarget, defaultOs: boolean): string[] {
+  const os = target.os ?? (defaultOs ? "linux" : undefined);
 
-  return [...(os ? [OS_LABELS[os]] : []), ...(shape.arch ? [ARCH_LABELS[shape.arch]] : [])];
+  return [...(os ? [OS_LABELS[os]] : []), ...(target.arch ? [ARCH_LABELS[target.arch]] : [])];
 }
 
 // Labels with `more` added, leaving out any already there (GitHub ignores case).
@@ -273,10 +273,10 @@ function withLabels(labels: string[], more: string[]) {
 export function resolveAutoInputs(
   inputs: RelayInputs,
   label: (key: Exclude<RunnerKey, "machine">) => string | null,
-  shape?: RelayShape | null,
+  target?: RelayTarget | null,
 ): RelayInputs {
-  const shaped = hasShape(shape);
-  const all = shaped || noInputs(inputs);
+  const targeted = hasTarget(target);
+  const all = targeted || noInputs(inputs);
 
   return byRunnerKey((key) => {
     const given = inputs[key];
@@ -284,11 +284,11 @@ export function resolveAutoInputs(
 
     if (key === "machine") {
       if (!auto)
-        return shaped && given.length > 0
-          ? withLabels(given, shapeMachineLabels(shape, false))
+        return targeted && given.length > 0
+          ? withLabels(given, targetMachineLabels(target, false))
           : given;
 
-      return ["self-hosted", ...(shaped ? shapeMachineLabels(shape, true) : [])];
+      return ["self-hosted", ...(targeted ? targetMachineLabels(target, true) : [])];
     }
 
     return auto ? [label(key) ?? AUTO] : given;
@@ -310,8 +310,8 @@ export function preferFirst(order: RunnerOrder, first: RunnerKey | null | undefi
 }
 
 /** Why an `auto` provider skipped a job: "GitHub-hosted has no runner with 8 vCPU or more". */
-export function noSizeText(key: RunnerKey, vcpus: number | undefined, platform?: ShapePlatform) {
-  const runner = platform ? `${SHAPE_PLATFORM_NAMES[platform]} runner` : "runner";
+export function noSizeText(key: RunnerKey, vcpus: number | undefined, platform?: TargetPlatform) {
+  const runner = platform ? `${TARGET_PLATFORM_NAMES[platform]} runner` : "runner";
 
   if (vcpus) return `${RUNNER_LABELS[key]} has no ${runner} with ${vcpus} vCPU or more`;
 

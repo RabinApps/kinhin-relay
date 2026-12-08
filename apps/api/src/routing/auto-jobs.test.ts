@@ -396,7 +396,7 @@ describe("sizes planned before a repo routes", () => {
   });
 });
 
-describe("shaped relays", () => {
+describe("targeted relays", () => {
   test("a shape sizes every provider, and cpus wins over the Router page's size", async () => {
     const { cookie } = await testing.signIn(env);
     const { workspace } = await testing.createWorkspace(env, cookie, "Shape", "shape");
@@ -413,7 +413,7 @@ describe("shaped relays", () => {
       ...job,
       context: {
         ...context({ github: ["my-org-linux-16core"] }),
-        shape: { cpus: 8 },
+        target: { cpus: 8 },
       },
     });
 
@@ -426,7 +426,7 @@ describe("shaped relays", () => {
     // Ubicloud has no macOS runners, and Blacksmith's are 6 vCPU.
     const mac = await autoPick(db, {
       ...job,
-      context: { ...context(), shape: { os: "macos" } },
+      context: { ...context(), target: { os: "macos" } },
     });
 
     expect(mac.platform).toBe("macos");
@@ -444,7 +444,7 @@ describe("shaped relays", () => {
     expect(row?.cpus).toBeNull();
     await autoPick(db, {
       ...job,
-      context: { ...context(), shape: { cpus: 4 } },
+      context: { ...context(), target: { cpus: 4 } },
     });
 
     const [after] = await db
@@ -465,7 +465,7 @@ describe("shaped relays", () => {
       repositoryId: 1,
       relayJob: "relay",
       private: false,
-      context: { ...context(), shape: { cpus: 4 } },
+      context: { ...context(), target: { cpus: 4 } },
     });
 
     expect(picked.inputs.github).toEqual(["ubuntu-latest"]);
