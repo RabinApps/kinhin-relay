@@ -7,7 +7,7 @@ import { dirname, join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BUDGET_KB = 215;
-const dist = join(import.meta.dirname, "..", "apps", "web", "dist", "client");
+const dist = join(import.meta.dirname, "..", "apps", "web", "dist");
 
 const html = readFileSync(join(dist, "index.html"), "utf8");
 const queue = [...html.matchAll(/(?:src|href)="\/?([^"]+\.(?:js|css))"/g)].map((m) => m[1]);
