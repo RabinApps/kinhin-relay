@@ -12,8 +12,14 @@ import {
 } from "./native-checks.ts";
 
 // A step as the job message carries it: the runner's ActionStep JSON.
+interface ActionStep {
+  type: string;
+  reference: { type: string; name: string; ref: string; repositoryType: string; path: string };
+  inputs?: unknown;
+}
+
 function checkStep(path: string, inputs?: unknown) {
-  const step: Record<string, unknown> = {
+  const step: ActionStep = {
     type: "action",
     reference: {
       type: "repository",

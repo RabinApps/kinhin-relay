@@ -54,15 +54,15 @@ export function mostUsed(accounts: AccountUsage[]) {
   return worst;
 }
 
-function machineVerdict(
-  machines: Machine[],
-  runners?: MachineRunners,
-): {
+// Whether the workspace's machines take the job, and why.
+interface MachineVerdict {
   takes: boolean;
   reason: string;
   skip?: string;
   name?: string;
-} {
+}
+
+function machineVerdict(machines: Machine[], runners?: MachineRunners): MachineVerdict {
   // A step narrowed to personal or shared runners sees only those.
   const active = machines.filter(
     (machine) => !machine.revokedAt && (!runners || machineRunnersOf(machine) === runners),

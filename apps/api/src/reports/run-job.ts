@@ -18,14 +18,17 @@ const SAVING_EVENTS = new Set(["push", "schedule", "workflow_dispatch"]);
 export const jobUrl = (repo: string, runId: number, jobId: number) =>
   `https://github.com/${repo}/actions/runs/${runId}/job/${jobId}`;
 
+// A job's name, and its workflow's when GitHub gave one.
+interface JobName {
+  name: string;
+  workflow?: string;
+}
+
 /**
  * A job's name and workflow, for a machine's queue (WaitingMessage.queue), or undefined when its
  * row isn't stored yet. One primary-key read.
  */
-export async function jobName(
-  db: Db,
-  jobId: number,
-): Promise<{ name: string; workflow?: string } | undefined> {
+export async function jobName(db: Db, jobId: number): Promise<JobName | undefined> {
   const [row] = await db
     .select({ name: table.name, workflow: table.workflowName })
     .from(table)
@@ -34,7 +37,7 @@ export async function jobName(
 
   if (!row) return undefined;
 
-  const job: { name: string; workflow?: string } = { name: row.name };
+  const job: JobName = { name: row.name };
 
   if (row.workflow) job.workflow = row.workflow;
 

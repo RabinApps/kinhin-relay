@@ -144,12 +144,12 @@ const columns = [
   // The status line starts as a plain link to the status page, then shows the live state from the
   // dashboard's API (apps/api/src/routes/status.ts), which reads status.kinhin.dev. If that
   // read fails it stays "All systems operational", the same as before the read.
-  const LABELS: Record<string, string> = {
-    operational: "All systems operational",
-    degraded: "Degraded performance",
-    downtime: "Outage",
-    maintenance: "Maintenance",
-  };
+  const LABELS = new Map([
+    ["operational", "All systems operational"],
+    ["degraded", "Degraded performance"],
+    ["downtime", "Outage"],
+    ["maintenance", "Maintenance"],
+  ]);
 
   type Upstream = { name: string; state: string };
 
@@ -158,12 +158,12 @@ const columns = [
   // Kinhin Relay's own trouble comes first. While it's operational, an upstream service with trouble
   // (a third-party row on the status page, such as GitHub Actions) shows as degraded, by name.
   const show = (state: string, upstream?: Upstream) => {
-    if (!link || !LABELS[state]) return;
+    if (!link || !LABELS.has(state)) return;
     const outside = state === "operational" ? upstream : undefined;
     link.dataset.state = outside ? "degraded" : state;
     link.querySelector(".status-label")!.textContent = outside
       ? `${outside.name} is ${outside.state === "downtime" ? "down" : "degraded"}`
-      : LABELS[state];
+      : LABELS.get(state)!;
   };
 
   // `?status=degraded` (or downtime, maintenance, github) previews a state in `astro dev`.

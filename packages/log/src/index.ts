@@ -19,7 +19,9 @@ import { AsyncLocalStorage } from "node:async_hooks";
 
 export type Level = "debug" | "info" | "warn" | "error";
 
-export type Fields = Record<string, unknown>;
+export interface Fields {
+  [field: string]: unknown;
+}
 
 export interface Logger<Event extends string = string> {
   debug(event: Event, msg: string, fields?: Fields): void;

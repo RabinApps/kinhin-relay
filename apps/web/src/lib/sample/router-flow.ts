@@ -21,7 +21,9 @@ const LINKS: [string, FlowRoute, string, number | null, number, number][] = [
 ];
 
 // Per minute, at list price. acme/docs is public, so GitHub runs it for free.
-const RATE: Record<string, number> = { machine: 0, blacksmith: 0.004, depot: 0.004, github: 0.008 };
+const RATE = new Map<string, number>(
+  Object.entries({ machine: 0, blacksmith: 0.004, depot: 0.004, github: 0.008 }),
+);
 
 /** Example flow over `days`. */
 export function sampleRouterFlow({ from, to }: { from: number; to: number }): RouterFlow {
@@ -42,7 +44,7 @@ export function sampleRouterFlow({ from, to }: { from: number; to: number }): Ro
         vcpus,
         jobs: scaled,
         minutes: billed,
-        cost: free ? 0 : Math.round(billed * RATE[provider]! * 100) / 100,
+        cost: free ? 0 : Math.round(billed * RATE.get(provider)! * 100) / 100,
       },
     ];
   });

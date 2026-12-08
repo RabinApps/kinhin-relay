@@ -25,7 +25,7 @@ const fakes = vi.hoisted(() => ({
 }));
 
 const runner = vi.hoisted(() => ({
-  request: null as unknown,
+  request: null as { messageId: number } | null,
   message: {} as Record<string, unknown>,
   openSession: vi.fn(async () => {}),
   closeSession: vi.fn(async () => {}),

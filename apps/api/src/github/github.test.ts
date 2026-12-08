@@ -134,9 +134,15 @@ async function setup(
   return (await setupWith(cookie, installationId, state, action)).location;
 }
 
+interface InstallationCreated {
+  action: "created";
+  installation: GitHubInstallation;
+  sender?: { id: number; login: string };
+}
+
 // GitHub's `installation.created`, sent as `installerId` (a GitHub user id) installed it.
 function installed(github: GitHubInstallation, installerId?: number) {
-  const payload: Record<string, unknown> = { action: "created", installation: github };
+  const payload: InstallationCreated = { action: "created", installation: github };
 
   if (installerId !== undefined) payload.sender = { id: installerId, login: "installer" };
 

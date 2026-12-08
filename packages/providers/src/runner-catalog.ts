@@ -64,17 +64,21 @@ const GITHUB_STANDARD: [CatalogPlatform, GitHubRunner, RunnerSize?][] = [
 ];
 
 // The larger runners with a fixed label, and what sets apart those that share a row and size.
-const GITHUB_LARGER_LABELS: Partial<Record<string, string>> = {
-  "macos-xl": "macos-latest-xlarge",
-  "macos-l": "macos-latest-large",
-};
+const GITHUB_LARGER_LABELS = new Map<string, string>(
+  Object.entries({
+    "macos-xl": "macos-latest-xlarge",
+    "macos-l": "macos-latest-large",
+  }),
+);
 
-const GITHUB_NOTES: Partial<Record<string, string>> = {
-  "macos-xl": "M2 Pro",
-  "macos-l": "Intel",
-  "linux-4-core-gpu": "Linux",
-  "windows-4-core-gpu": "Windows",
-};
+const GITHUB_NOTES = new Map<string, string>(
+  Object.entries({
+    "macos-xl": "M2 Pro",
+    "macos-l": "Intel",
+    "linux-4-core-gpu": "Linux",
+    "windows-4-core-gpu": "Windows",
+  }),
+);
 
 /** GitHub's runners by system: the standard one or two, then the larger ones. */
 const githubRows = (): Row[] =>
@@ -91,10 +95,10 @@ const githubRows = (): Row[] =>
           ? [
               {
                 label: runner.rate,
-                name: GITHUB_LARGER_LABELS[runner.rate],
+                name: GITHUB_LARGER_LABELS.get(runner.rate),
                 size: runner.size,
                 larger: true as const,
-                note: GITHUB_NOTES[runner.rate],
+                note: GITHUB_NOTES.get(runner.rate),
               },
             ]
           : [],

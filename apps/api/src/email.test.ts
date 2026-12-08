@@ -3,11 +3,9 @@ import { DEFAULT_FROM, dashboardUrl, sendEmail } from "./email.ts";
 import type { Env } from "./env.ts";
 
 function envWith<T>(send?: (message: unknown) => Promise<T>, extra: Partial<Env> = {}) {
-  const env: Record<string, unknown> = { BETTER_AUTH_URL: "https://auth.example" };
+  const email = send ? { send } : undefined;
 
-  if (send) env.EMAIL = { send };
-
-  return { ...env, ...extra } as unknown as Env;
+  return { BETTER_AUTH_URL: "https://auth.example", EMAIL: email, ...extra } as unknown as Env;
 }
 
 describe("sendEmail", () => {

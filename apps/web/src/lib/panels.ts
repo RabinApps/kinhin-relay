@@ -33,9 +33,9 @@ export type PanelSearch = {
 };
 
 /** Every panel closed: spread into a search before opening one, so one panel shows at a time. */
-export const CLOSED_PANELS: { [K in keyof PanelSearch]: undefined } = {
+export const CLOSED_PANELS = {
   runner: undefined,
   runnerRange: undefined,
   wf: undefined,
   wfRange: undefined,
-};
+} satisfies { [K in keyof PanelSearch]: undefined };

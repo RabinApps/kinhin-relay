@@ -56,15 +56,19 @@ export async function approveDeviceCode(c: RequestContext, headers: Headers, use
 }
 
 // Better Auth's device errors carry an RFC 8628 code in the body; give each its own code.
-const DEVICE_ERRORS: Record<string, ErrorCode> = {
-  expired_token: "DEVICE_CODE_EXPIRED",
-  device_code_already_processed: "DEVICE_CODE_USED",
-  access_denied: "DEVICE_CODE_CLAIMED",
-};
+const DEVICE_ERRORS = new Map<string, ErrorCode>(
+  Object.entries({
+    expired_token: "DEVICE_CODE_EXPIRED",
+    device_code_already_processed: "DEVICE_CODE_USED",
+    access_denied: "DEVICE_CODE_CLAIMED",
+  }),
+);
 
 export function deviceError(error: unknown) {
   if (!(error instanceof APIError)) return error;
   const body = error.body as { error?: string } | undefined;
 
-  return new AppError(DEVICE_ERRORS[body?.error ?? ""] ?? "DEVICE_CODE_INVALID", { cause: error });
+  return new AppError(DEVICE_ERRORS.get(body?.error ?? "") ?? "DEVICE_CODE_INVALID", {
+    cause: error,
+  });
 }

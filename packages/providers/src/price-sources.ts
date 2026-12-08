@@ -139,7 +139,10 @@ export const PRICE_SOURCES: PriceSource[] = [
     page: "https://github.com/ubicloud/ubicloud/blob/main/config/billing_rates/github.yml",
     // The rates Ubicloud bills by, one dated line each. 2-vCPU runners set the per-vCPU rate.
     parse(yml) {
-      const families: Record<string, string> = { "standard-2": "standard", "premium-2": "premium" };
+      const families = new Map<string, string>(
+        Object.entries({ "standard-2": "standard", "premium-2": "premium" }),
+      );
+
       const prices: FoundPrice[] = [];
 
       for (const line of yml.split("\n")) {
@@ -150,7 +153,7 @@ export const PRICE_SOURCES: PriceSource[] = [
         );
 
         if (fields.location !== "global" || fields.byoc === "true") continue;
-        const rate = families[fields.resource_family ?? ""];
+        const rate = families.get(fields.resource_family ?? "");
         const from = fields.active_from?.slice(0, 10);
 
         if (!rate || !from) continue;
@@ -169,14 +172,16 @@ export const PRICE_SOURCES: PriceSource[] = [
     page: "https://docs.boat.dev/pricing",
     // The cost per hour table: size, price an hour, CPU, RAM, disk. Each size has its own rate.
     parse(md) {
-      const sizes: Record<string, string> = {
-        small: "boat-small",
-        default: "boat",
-        large: "boat-large",
-        xlarge: "boat-xlarge",
-      };
+      const sizes = new Map<string, string>(
+        Object.entries({
+          small: "boat-small",
+          default: "boat",
+          large: "boat-large",
+          xlarge: "boat-xlarge",
+        }),
+      );
 
-      return Object.entries(sizes).map(([size, rate]) =>
+      return [...sizes].map(([size, rate]) =>
         found(rate, dollars(tableRow(md, runnerIs(size))[1]!) / 60),
       );
     },

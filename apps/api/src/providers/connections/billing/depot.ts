@@ -20,6 +20,14 @@ const BASE = "https://api.depot.dev/depot.core.v1.GithubActionsService";
 const call = <T>(ctx: AdapterContext, method: string, body: unknown) =>
   connectUnary<T>(ctx, `${BASE}/${method}`, body);
 
+// ListGithubActionsJobs's request.
+interface ListJobsRequest {
+  timeRange: { startAt: string; endAt: string };
+  statuses: string[];
+  pageSize: number;
+  pageToken?: string;
+}
+
 interface DepotJob {
   jobId?: string;
   runId?: string;
@@ -67,7 +75,7 @@ export const depot: BillingAdapter = {
     let pageToken: string | undefined;
 
     for (let page = 0; page < MAX_PAGES; page++) {
-      const request: Record<string, unknown> = {
+      const request: ListJobsRequest = {
         timeRange: { startAt: window.start.toISOString(), endAt: window.end.toISOString() },
         statuses: ["GITHUB_ACTIONS_JOB_STATUS_FINISHED"],
         pageSize: 250,

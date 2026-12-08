@@ -13,7 +13,7 @@ const NEEDED: readonly MissingPermission[] = [
   },
 ];
 
-const RANK: Record<string, number> = { read: 1, write: 2, admin: 3 };
+const RANK = new Map<string, number>(Object.entries({ read: 1, write: 2, admin: 3 }));
 
 /** A permission an installation hasn't accepted yet, and the feature that's off until it does. */
 export interface MissingPermission {
@@ -32,7 +32,7 @@ export function missingPermissions({
   permissions: Record<string, string> | null;
 }): MissingPermission[] {
   if (!permissions) return [];
-  const rank = (level: string | undefined) => (level && RANK[level]) || 0;
+  const rank = (level: string | undefined) => (level && RANK.get(level)) || 0;
 
   return NEEDED.filter(({ permission, level }) => rank(permissions[permission]) < rank(level));
 }

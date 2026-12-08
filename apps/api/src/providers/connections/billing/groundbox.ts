@@ -109,18 +109,18 @@ interface LedgerEntry {
   created_at?: string;
 }
 
+// The jobs and days a ledger's entries add up to.
+interface LedgerUsage {
+  jobs: JobUsage[];
+  days: DailyUsage[];
+}
+
 /**
  * The ledger's CI charges as jobs (by Groundbox's job id) and days. A job's cost is what was
  * charged to plan credit or the wallet; free minutes cost nothing. A day's row is the free minutes
  * CI used that day, with what CI was charged.
  */
-export function ledgerUsage(
-  entries: LedgerEntry[],
-  window: UsageWindow,
-): {
-  jobs: JobUsage[];
-  days: DailyUsage[];
-} {
+export function ledgerUsage(entries: LedgerEntry[], window: UsageWindow): LedgerUsage {
   const jobs = new Map<string, JobUsage>();
   const days = new Map<number, DailyUsage>();
 

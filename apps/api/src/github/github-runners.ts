@@ -80,21 +80,25 @@ export function isHiddenRunner(runner: { name?: string; ephemeral?: boolean; lab
 }
 
 // GitHub reports the OS by name and the architecture only as a default label.
-const OS: Record<string, "linux" | "macos" | "windows"> = {
-  linux: "linux",
-  macos: "macos",
-  windows: "windows",
-};
+const OS = new Map<string, "linux" | "macos" | "windows">(
+  Object.entries({
+    linux: "linux",
+    macos: "macos",
+    windows: "windows",
+  }),
+);
 
-const ARCH: Record<string, "x64" | "arm64" | "arm"> = { x64: "x64", arm64: "arm64", arm: "arm" };
+const ARCH = new Map<string, "x64" | "arm64" | "arm">(
+  Object.entries({ x64: "x64", arm64: "arm64", arm: "arm" }),
+);
 
 export function runnerOs(runner: { os: string }) {
-  return OS[runner.os.toLowerCase()] ?? null;
+  return OS.get(runner.os.toLowerCase()) ?? null;
 }
 
 export function runnerArch(runner: { labels: string[] }) {
   for (const label of runner.labels) {
-    const arch = ARCH[label.toLowerCase()];
+    const arch = ARCH.get(label.toLowerCase());
 
     if (arch) return arch;
   }
@@ -290,6 +294,13 @@ export function parseStoredLabels(json: string | null): string[] {
   }
 }
 
+/** Whether a runner GitHub lists is online and busy, and its labels. */
+export interface RunnerStatus {
+  online: boolean;
+  state: "idle" | "busy" | null;
+  labels?: string[];
+}
+
 /**
  * An added runner as a routing candidate for a repo's job: its live status and labels from GitHub.
  * Gone from GitHub, unreadable, or in a group that won't take the repo's job reads as offline, so
@@ -299,7 +310,7 @@ export function runnerStatus(
   runner: GitHubRunner | undefined,
   access: GroupAccess | null | undefined,
   repo: { id: number; private: boolean },
-): { online: boolean; state: "idle" | "busy" | null; labels?: string[] } {
+): RunnerStatus {
   if (!runner || !groupAllows(access, repo)) return { online: false, state: null };
 
   return {

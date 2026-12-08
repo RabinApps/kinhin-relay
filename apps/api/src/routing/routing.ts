@@ -260,14 +260,19 @@ export function starterId(job: JobStarters): number | null {
 
 // GitHub's default self-hosted runner labels, so a job's `runs-on` list can be copied into the
 // relay's `machine` input as-is.
-const OS_LABELS: Record<string, string> = { linux: "Linux", macos: "macOS", windows: "Windows" };
-const ARCH_LABELS: Record<string, string> = { x64: "X64", arm64: "ARM64", arm: "ARM" };
+const OS_LABELS = new Map<string, string>(
+  Object.entries({ linux: "Linux", macos: "macOS", windows: "Windows" }),
+);
+
+const ARCH_LABELS = new Map<string, string>(
+  Object.entries({ x64: "X64", arm64: "ARM64", arm: "ARM" }),
+);
 
 /** A machine's labels from its stored os and arch: `self-hosted`, then OS and arch when known. */
 export function machineLabels(machine: { os: string | null; arch: string | null }): string[] {
   const labels = ["self-hosted"];
-  const os = machine.os ? OS_LABELS[machine.os] : undefined;
-  const arch = machine.arch ? ARCH_LABELS[machine.arch] : undefined;
+  const os = machine.os ? OS_LABELS.get(machine.os) : undefined;
+  const arch = machine.arch ? ARCH_LABELS.get(machine.arch) : undefined;
 
   if (os) labels.push(os);
 
@@ -369,6 +374,12 @@ export function runsIsolated(machine: Places, wanted: string[] | MachineWant, fa
   return fallback.some((label) => /^ubuntu/i.test(label));
 }
 
+/** The vCPUs a machine's jobs get, on the machine and in its isolated VM. */
+export interface MachineCpus {
+  cpus: number | null;
+  isolatedCpus?: number | null;
+}
+
 /**
  * The CPUs a job gets in each of a machine's places, from its stored hello: on the machine itself
  * its cores, unless it runs every job in a VM of its own OS; in its VM, the VM's size.
@@ -377,7 +388,7 @@ export function machineCpus(machine: {
   cpuCores: number | null;
   vmCpus: number | null;
   isolatedOs: string | null;
-}): { cpus: number | null; isolatedCpus?: number | null } {
+}): MachineCpus {
   if (machine.isolatedOs) return { cpus: machine.cpuCores, isolatedCpus: machine.vmCpus };
 
   return { cpus: machine.vmCpus ?? machine.cpuCores };

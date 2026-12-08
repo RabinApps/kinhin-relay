@@ -17,13 +17,18 @@ import { listMyMachines, type Machine } from "@/lib/machines";
 import { cn } from "@/lib/utils";
 import { usePageTitle } from "@/lib/page-title";
 
+// The GitHub App's install outcome, when GitHub sent the user back here.
+interface GitHubSearch {
+  github?: GitHubOutcome;
+}
+
 // Signed in, but no workspace yet (#320). Installing the GitHub App on an account or org is what
 // makes a workspace (#316), so this page points there. An install on an org by someone who isn't
 // its owner waits for an owner to approve it, and this is where they wait. The page leads with what
 // Kinhin Relay does for a job, so the install has a reason; a machine they've already connected
 // (#318) stands in for "your laptop".
 export const Route = createFileRoute("/_authed/welcome")({
-  validateSearch: (search: Record<string, unknown>): { github?: GitHubOutcome } => ({
+  validateSearch: (search: Record<string, unknown>): GitHubSearch => ({
     github: isGitHubOutcome(search.github) ? search.github : undefined,
   }),
   beforeLoad: async () => {

@@ -161,12 +161,17 @@ function sinceText(since: Date, now = new Date()) {
   return hours < 48 ? unit(hours, "hour") : unit(Math.round(hours / 24), "day");
 }
 
-function copy(ctx: WorkspaceProblem & { workspace: string; dashboardUrl: string; slug?: string }): {
+// An email's title, body and button link.
+interface ProblemCopy {
   title: string;
   body: string;
   url: string;
   label: string;
-} {
+}
+
+function copy(
+  ctx: WorkspaceProblem & { workspace: string; dashboardUrl: string; slug?: string },
+): ProblemCopy {
   switch (ctx.kind) {
     case "app-suspended":
       return {

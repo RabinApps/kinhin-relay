@@ -46,8 +46,8 @@ function rollingMs(range: RollingRange) {
   return amount * (range.endsWith("h") ? HOUR_MS : DAY_MS);
 }
 
-const isRolling = (value: unknown): value is RollingRange =>
-  (ROLLING as readonly unknown[]).includes(value);
+const isRolling = (value: string): value is RollingRange =>
+  (ROLLING as readonly string[]).includes(value);
 
 export const isCalendar = (value: unknown): value is CalendarRange =>
   (CALENDAR as readonly unknown[]).includes(value);
@@ -79,8 +79,14 @@ export function customRange(from: string, to: string): CustomRange {
   return parseDateText(from) <= parseDateText(to) ? `${from}..${to}` : `${to}..${from}`;
 }
 
+/** A span of time in epoch ms. */
+export interface TimeWindow {
+  from: number;
+  to: number;
+}
+
 /** Where a range starts and ends, in epoch ms, as of `now`. */
-export function resolveRange(range: TimeRange, now = Date.now()): { from: number; to: number } {
+export function resolveRange(range: TimeRange, now = Date.now()): TimeWindow {
   if (isRolling(range)) return { from: now - rollingMs(range), to: now };
 
   switch (range) {

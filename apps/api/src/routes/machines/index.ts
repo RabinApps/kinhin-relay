@@ -835,6 +835,12 @@ async function controllableMachine(
   return machine;
 }
 
+interface BusyMachine {
+  id: string;
+  running: number;
+  installationId?: number | null;
+}
+
 // A busy machine to read running jobs for. Someone else's machine reads only this workspace's
 // GitHub account, so it carries the account's installation.
 function busyMachine(
@@ -842,7 +848,7 @@ function busyMachine(
   running: number,
   c: RequestContext,
 ) {
-  const busy: { id: string; running: number; installationId?: number | null } = {
+  const busy: BusyMachine = {
     id: machine.id,
     running: Math.max(1, running),
   };

@@ -110,7 +110,12 @@ export function sampleRouterConnections() {
   };
 }
 
-export function sampleProviderSpend(): { spend: ProviderSpend } {
+// The provider spend answer.
+interface SampleProviderSpend {
+  spend: ProviderSpend;
+}
+
+export function sampleProviderSpend(): SampleProviderSpend {
   return {
     spend: {
       boat: 41.6,

@@ -16,12 +16,12 @@ import routeJobs from "../../../skills/kinhin-relay-route-jobs/SKILL.md";
 import skippedJobs from "../../../skills/kinhin-relay-route-jobs/references/skipped-jobs.md";
 
 /** Every file under skills/, by its path there. skills.test.ts checks none is missing. */
-export const SKILL_FILES: Record<string, string> = {
+export const SKILL_FILES = {
   "kinhin-relay/SKILL.md": mainSkill,
   "kinhin-relay-ci-insights/SKILL.md": ciInsights,
   "kinhin-relay-route-jobs/SKILL.md": routeJobs,
   "kinhin-relay-route-jobs/references/skipped-jobs.md": skippedJobs,
-};
+} satisfies Record<string, string>;
 
 let catalog: Promise<SkillCatalog> | undefined;
 

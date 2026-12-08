@@ -4,36 +4,38 @@ import { DAY_MS } from "@/lib/job-times";
 import { seededRandom } from "./shared";
 
 // Each cut's rows as shares of the minutes, with the USD a minute costs on each.
-const CUTS: Record<string, { key: string; share: number; perMinute: number }[]> = {
-  os: [
-    { key: "linux", share: 0.71, perMinute: 0.006 },
-    { key: "macos", share: 0.18, perMinute: 0.062 },
-    { key: "windows", share: 0.11, perMinute: 0.01 },
-  ],
-  provider: [
-    { key: "github", share: 0.38, perMinute: 0.016 },
-    { key: "blacksmith", share: 0.28, perMinute: 0.004 },
-    { key: "machine", share: 0.18, perMinute: 0 },
-    { key: "depot", share: 0.12, perMinute: 0.004 },
-    { key: "namespace", share: 0.04, perMinute: 0.004 },
-  ],
-  job_type: [
-    { key: "test", share: 0.38, perMinute: 0.01 },
-    { key: "build", share: 0.24, perMinute: 0.02 },
-    { key: "e2e", share: 0.18, perMinute: 0.01 },
-    { key: "lint", share: 0.09, perMinute: 0.006 },
-    { key: "deploy", share: 0.06, perMinute: 0.006 },
-    { key: "other", share: 0.05, perMinute: 0.006 },
-  ],
-  repository: [
-    { key: "acme/web", share: 0.41, perMinute: 0.012 },
-    { key: "acme/ios", share: 0.22, perMinute: 0.05 },
-    { key: "acme/api", share: 0.19, perMinute: 0.008 },
-    { key: "acme/infra", share: 0.1, perMinute: 0.006 },
-    { key: "acme/docs", share: 0.05, perMinute: 0.006 },
-    { key: "acme/cli", share: 0.03, perMinute: 0.006 },
-  ],
-};
+const CUTS = new Map<string, { key: string; share: number; perMinute: number }[]>(
+  Object.entries({
+    os: [
+      { key: "linux", share: 0.71, perMinute: 0.006 },
+      { key: "macos", share: 0.18, perMinute: 0.062 },
+      { key: "windows", share: 0.11, perMinute: 0.01 },
+    ],
+    provider: [
+      { key: "github", share: 0.38, perMinute: 0.016 },
+      { key: "blacksmith", share: 0.28, perMinute: 0.004 },
+      { key: "machine", share: 0.18, perMinute: 0 },
+      { key: "depot", share: 0.12, perMinute: 0.004 },
+      { key: "namespace", share: 0.04, perMinute: 0.004 },
+    ],
+    job_type: [
+      { key: "test", share: 0.38, perMinute: 0.01 },
+      { key: "build", share: 0.24, perMinute: 0.02 },
+      { key: "e2e", share: 0.18, perMinute: 0.01 },
+      { key: "lint", share: 0.09, perMinute: 0.006 },
+      { key: "deploy", share: 0.06, perMinute: 0.006 },
+      { key: "other", share: 0.05, perMinute: 0.006 },
+    ],
+    repository: [
+      { key: "acme/web", share: 0.41, perMinute: 0.012 },
+      { key: "acme/ios", share: 0.22, perMinute: 0.05 },
+      { key: "acme/api", share: 0.19, perMinute: 0.008 },
+      { key: "acme/infra", share: 0.1, perMinute: 0.006 },
+      { key: "acme/docs", share: 0.05, perMinute: 0.006 },
+      { key: "acme/cli", share: 0.03, perMinute: 0.006 },
+    ],
+  }),
+);
 
 export function sampleBreakdown(
   query: URLSearchParams,
@@ -41,7 +43,7 @@ export function sampleBreakdown(
 ) {
   const by = query.get("by") ?? "repository";
   const repo = query.get("repo");
-  const scale = repo ? (CUTS.repository!.find((row) => row.key === repo)?.share ?? 0) : 1;
+  const scale = repo ? (CUTS.get("repository")!.find((row) => row.key === repo)?.share ?? 0) : 1;
   const random = seededRandom(7);
   const firstDay = Math.floor(from / DAY_MS);
 
@@ -60,7 +62,7 @@ export function sampleBreakdown(
 
   const minutes = daily.reduce((sum, value) => sum + value, 0);
 
-  const rows = (CUTS[by] ?? []).map(({ key, share, perMinute }) => {
+  const rows = (CUTS.get(by) ?? []).map(({ key, share, perMinute }) => {
     const part = repo && by === "repository" ? (key === repo ? 1 : 0) : share;
 
     return {

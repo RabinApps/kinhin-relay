@@ -12,7 +12,7 @@ import * as testing from "../../testing.ts";
 const source = (provider: string) => PRICE_SOURCES.find((s) => s.provider === provider)!;
 
 // Trimmed copies of each page, at the prices in BASE_PRICES.
-const PAGES: Record<string, string> = {
+const PAGES = {
   blacksmith: [
     '<span id="base-price" class="architecture_pricing">$0.004</span>',
     '<span id="arm-price" class="architecture_pricing">$0.0025</span>',
@@ -105,38 +105,38 @@ const PAGES: Record<string, string> = {
 
 describe("price sources", () => {
   test("read the prices off each page", () => {
-    expect(source("blacksmith").parse(PAGES.blacksmith!)).toEqual([
+    expect(source("blacksmith").parse(PAGES.blacksmith)).toEqual([
       { rate: "linux", usd: 0.002 },
       { rate: "arm", usd: 0.00125 },
       { rate: "windows", usd: 0.004 },
       { rate: "macos", usd: 0.08 / 6 },
     ]);
-    expect(source("depot").parse(PAGES.depot!)).toEqual([
+    expect(source("depot").parse(PAGES.depot)).toEqual([
       { rate: "linux", usd: 0.003 },
       { rate: "arm", usd: 0.003 },
       { rate: "windows", usd: 0.004 },
       { rate: "macos", usd: 0.01 },
     ]);
-    expect(source("warpbuild").parse(PAGES.warpbuild!)).toEqual([
+    expect(source("warpbuild").parse(PAGES.warpbuild)).toEqual([
       { rate: "linux", usd: 0.002 },
       { rate: "arm", usd: 0.0015 },
       { rate: "windows", usd: 0.004 },
       { rate: "macos", usd: 0.08 / 6 },
     ]);
-    expect(source("ubicloud").parse(PAGES.ubicloud!)).toEqual([
+    expect(source("ubicloud").parse(PAGES.ubicloud)).toEqual([
       { rate: "standard", usd: 0.000625, from: "2026-09-01" },
       { rate: "premium", usd: 0.001, from: "2026-09-01" },
       { rate: "standard", usd: 0.0004, from: "2023-01-01" },
       { rate: "standard", usd: 0.0005, from: "2026-05-01" },
       { rate: "premium", usd: 0.0008, from: "2025-05-01" },
     ]);
-    expect(source("boat").parse(PAGES.boat!)).toEqual([
+    expect(source("boat").parse(PAGES.boat)).toEqual([
       { rate: "boat-small", usd: 0.018 / 60 },
       { rate: "boat", usd: 0.036 / 60 },
       { rate: "boat-large", usd: 0.072 / 60 },
       { rate: "boat-xlarge", usd: 0.2 / 60 },
     ]);
-    const github = source("github").parse(PAGES.github!);
+    const github = source("github").parse(PAGES.github);
     expect(github).toContainEqual({ rate: "linux-2-core", usd: 0.006 });
     // Larger runners, by SKU; their 2-core rows don't replace the standard runners' prices.
     expect(github).toEqual(
@@ -278,7 +278,7 @@ describe("checkPrices", () => {
   test("holds a changed price for approval and emails once", async () => {
     const changed = {
       ...PAGES,
-      depot: PAGES.depot!.replace("| $0.006 | 1x |", "| $0.007 | 1x |"),
+      depot: PAGES.depot.replace("| $0.006 | 1x |", "| $0.007 | 1x |"),
     };
 
     await checkPrices(env, now, fetcher(changed));
@@ -299,7 +299,7 @@ describe("checkPrices", () => {
   });
 
   test("doesn't raise a dismissed price again", async () => {
-    const changed = { ...PAGES, github: PAGES.github!.replace("$0.062", "$0.07") };
+    const changed = { ...PAGES, github: PAGES.github.replace("$0.062", "$0.07") };
     await checkPrices(env, now, fetcher(changed));
     await env.DB.prepare("update price_finding set dismissed_at = 1").run();
 

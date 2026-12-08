@@ -64,8 +64,14 @@ async function webhook(event: string, payload: unknown) {
   await processWebhook(env, message!);
 }
 
+interface InstallationCreated {
+  action: "created";
+  installation: GitHubInstallation;
+  sender?: { id: number; login: string };
+}
+
 function installed(github: GitHubInstallation, installerId?: number) {
-  const payload: Record<string, unknown> = { action: "created", installation: github };
+  const payload: InstallationCreated = { action: "created", installation: github };
 
   if (installerId !== undefined) payload.sender = { id: installerId, login: "installer" };
 

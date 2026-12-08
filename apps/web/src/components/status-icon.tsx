@@ -32,16 +32,22 @@ const QUIET = "text-muted-foreground";
 const FAILED: Status = { Icon: FailedIcon, label: "Failed", className: "text-destructive" };
 const CANCELLED: Status = { Icon: CircleSlashIcon, label: "Cancelled", className: QUIET };
 
-const STATUS: Record<string, Status> = {
-  in_progress: { Icon: LoaderCircleIcon, label: "In progress", className: "animate-spin text-run" },
-  queued: { Icon: CircleDashedIcon, label: "Queued", className: QUIET },
-  success: { Icon: CheckIcon, label: "Passed", className: QUIET },
-  failure: FAILED,
-  // A job that hit its timeout-minutes: a failure, with a timer so it reads as one at a glance.
-  timed_out: { Icon: TimerOffIcon, label: "Timed out", className: "text-destructive" },
-  cancelled: CANCELLED,
-  skipped: { Icon: MinusIcon, label: "Skipped", className: QUIET },
-};
+const STATUS = new Map<string, Status>(
+  Object.entries({
+    in_progress: {
+      Icon: LoaderCircleIcon,
+      label: "In progress",
+      className: "animate-spin text-run",
+    },
+    queued: { Icon: CircleDashedIcon, label: "Queued", className: QUIET },
+    success: { Icon: CheckIcon, label: "Passed", className: QUIET },
+    failure: FAILED,
+    // A job that hit its timeout-minutes: a failure, with a timer so it reads as one at a glance.
+    timed_out: { Icon: TimerOffIcon, label: "Timed out", className: "text-destructive" },
+    cancelled: CANCELLED,
+    skipped: { Icon: MinusIcon, label: "Skipped", className: QUIET },
+  }),
+);
 
 /**
  * A run's, job's, step's or check's result as an icon. A pass is a quiet grey tick and a failure a
@@ -59,7 +65,7 @@ export function StatusIcon({
   label?: string;
   className?: string;
 }) {
-  const shown = STATUS[status === "completed" ? (conclusion ?? "") : status] ?? {
+  const shown = STATUS.get(status === "completed" ? (conclusion ?? "") : status) ?? {
     ...CANCELLED,
     label: conclusion ?? "Finished",
   };

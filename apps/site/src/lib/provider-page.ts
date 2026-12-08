@@ -80,11 +80,14 @@ function benchRow(
   };
 }
 
-/** The provider's RunnersBench results next to GitHub-hosted's, best first. Empty when it wasn't benched. */
-export function benchRows(id: IntegrationId): {
+// A provider's benchmark rows: time, then throughput.
+interface BenchRows {
   time: BenchRow[];
   throughput: BenchRow[];
-} {
+}
+
+/** The provider's RunnersBench results next to GitHub-hosted's, best first. Empty when it wasn't benched. */
+export function benchRows(id: IntegrationId): BenchRows {
   const empty = { time: [], throughput: [] };
 
   if (id === "github") return empty;
@@ -309,11 +312,14 @@ const feeOf = (plan: ProviderPlan) =>
         ? { fee: "$0", per: "a month" }
         : { fee: "Included", per: undefined };
 
-/** The provider's plans as cards, or none when it sells only one. */
-export function planCards(id: IntegrationId): {
+// A provider's plan cards, with a note under them.
+interface PlanCards {
   cards: PlanCard[];
   note?: string;
-} {
+}
+
+/** The provider's plans as cards, or none when it sells only one. */
+export function planCards(id: IntegrationId): PlanCards {
   const plans = providerPlans(id);
 
   if (!plans || plans.plans.length < 2 || id === "github") return { cards: [] };

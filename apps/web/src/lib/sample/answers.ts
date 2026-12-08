@@ -400,11 +400,13 @@ export function sampleAnswer(path: string, init?: RequestInit): object {
   throw new Error(`The dev preview has no sample for GET ${url.pathname}`);
 }
 
-const SAMPLE_INCIDENTS: Record<string, string> = {
-  degraded: "Delayed job routing",
-  downtime: "Jobs are not being routed",
-  maintenance: "Database maintenance until 10:30 AM",
-};
+const SAMPLE_INCIDENTS = new Map<string, string>(
+  Object.entries({
+    degraded: "Delayed job routing",
+    downtime: "Jobs are not being routed",
+    maintenance: "Database maintenance until 10:30 AM",
+  }),
+);
 
 function sampleServiceStatus() {
   const state = localStorage.getItem("rr-status-preview");
@@ -417,11 +419,11 @@ function sampleServiceStatus() {
     };
   }
 
-  if (!state || !(state in SAMPLE_INCIDENTS)) {
+  if (!state || !SAMPLE_INCIDENTS.has(state)) {
     return { state: "operational", incident: null, upstream: [] };
   }
 
-  return { state, incident: SAMPLE_INCIDENTS[state], upstream: [] };
+  return { state, incident: SAMPLE_INCIDENTS.get(state), upstream: [] };
 }
 
 function sampleBoatReadiness(sample: string | null) {

@@ -630,6 +630,12 @@ function base64Url(bytes: Uint8Array) {
  * can never match again), each machine logs `machine.revoked` with the actor, and its open
  * MachineLink socket closes, ending any running job. Returns the machines it revoked.
  */
+// A machine.revoked event's data: a runner added from GitHub says so.
+interface RevokedData {
+  machineName: string;
+  source?: "github";
+}
+
 export async function revokeMachines(env: Env, db: Db, where: SQL, actorUserId: string | null) {
   const machines = await db
     .update(schema.machine)
@@ -638,7 +644,7 @@ export async function revokeMachines(env: Env, db: Db, where: SQL, actorUserId: 
     .returning();
 
   for (const machine of machines) {
-    const data: { machineName: string; source?: "github" } = { machineName: machine.name };
+    const data: RevokedData = { machineName: machine.name };
 
     if (machine.source === "github") data.source = "github";
     await recordMachineEvents(db, machine, {

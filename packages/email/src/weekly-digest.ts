@@ -74,7 +74,7 @@ export type WeeklyDigestInput = {
 };
 
 // Bar colors after the dashboard's: own machines in green, GitHub gray, then the job type hues.
-const PROVIDER_COLORS: Record<string, string> = { machine: GO, github: "#8b949e" };
+const PROVIDER_COLORS = new Map<string, string>(Object.entries({ machine: GO, github: "#8b949e" }));
 const OTHER_COLORS = ["#2a78d6", "#eda100", "#e87ba4", "#6250d6", "#1baf7a"];
 const CHART_HEIGHT = 96;
 
@@ -287,7 +287,7 @@ function providerColors(providers: DigestProvider[]) {
   return new Map(
     providers.map((p) => [
       p.id,
-      PROVIDER_COLORS[p.id] ?? OTHER_COLORS[next++ % OTHER_COLORS.length]!,
+      PROVIDER_COLORS.get(p.id) ?? OTHER_COLORS[next++ % OTHER_COLORS.length]!,
     ]),
   );
 }

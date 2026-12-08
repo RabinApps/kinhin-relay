@@ -64,11 +64,13 @@ import * as Match from "effect/Match";
  * Included Actions minutes per plan. GitHub counts them in Linux 2-core minutes; other runners use
  * the quota faster, in proportion to their price. Personal accounts use the same names (free, pro).
  */
-export const PLAN_QUOTA_MINUTES: Record<string, number> = {
-  free: 2000,
-  pro: 3000,
-  team: 3000,
-};
+export const PLAN_QUOTA_MINUTES = new Map<string, number>(
+  Object.entries({
+    free: 2000,
+    pro: 3000,
+    team: 3000,
+  }),
+);
 
 // Enterprise orgs share their enterprise's pooled quota, which an org-level read can't see. Shown
 // as "not available" until the App is installed on the enterprise too.
@@ -909,14 +911,14 @@ export async function accountUsage(
         ? null
         : plan && ENTERPRISE_PLANS.has(plan)
           ? "enterprise"
-          : !plan || !(plan in PLAN_QUOTA_MINUTES)
+          : !plan || !PLAN_QUOTA_MINUTES.has(plan)
             ? "unknown_plan"
             : null;
 
   const quotaMinutes = enterprise
     ? ENTERPRISE_QUOTA_MINUTES
     : plan
-      ? (PLAN_QUOTA_MINUTES[plan] ?? null)
+      ? (PLAN_QUOTA_MINUTES.get(plan) ?? null)
       : null;
 
   return {

@@ -26,8 +26,13 @@ import {
   type RateLimits,
 } from "@/lib/workspace";
 
+// The GitHub App's install outcome, when GitHub sent the user back here.
+interface GitHubSearch {
+  github?: GitHubOutcome;
+}
+
 export const Route = createFileRoute("/_authed/_workspace/settings/github")({
-  validateSearch: (search: Record<string, unknown>): { github?: GitHubOutcome } => ({
+  validateSearch: (search: Record<string, unknown>): GitHubSearch => ({
     github: isGitHubOutcome(search.github) ? search.github : undefined,
   }),
   component: GitHubSettingsPage,

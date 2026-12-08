@@ -22,16 +22,20 @@ export type CardContext = {
   byRepo: boolean;
 };
 
-const OS_NAMES: Record<string, string> = { linux: "Linux", macos: "macOS", windows: "Windows" };
+const OS_NAMES = new Map<string, string>(
+  Object.entries({ linux: "Linux", macos: "macOS", windows: "Windows" }),
+);
 
-const OS_COLORS: Record<string, string> = {
-  linux: "var(--job-test)",
-  macos: "var(--job-build)",
-  windows: "var(--job-lint)",
-};
+const OS_COLORS = new Map<string, string>(
+  Object.entries({
+    linux: "var(--job-test)",
+    macos: "var(--job-build)",
+    windows: "var(--job-lint)",
+  }),
+);
 
-const osName = (key: string) => OS_NAMES[key] ?? key;
-const osColor = (key: string) => OS_COLORS[key] ?? "var(--job-none)";
+const osName = (key: string) => OS_NAMES.get(key) ?? key;
+const osColor = (key: string) => OS_COLORS.get(key) ?? "var(--job-none)";
 
 const providerName = (key: string) => (key === OTHER ? "Other" : providerStyle(key).name);
 const repoName = (key: string) => (key === OTHER ? "Other repos" : key);

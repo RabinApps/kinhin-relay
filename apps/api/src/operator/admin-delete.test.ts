@@ -123,12 +123,17 @@ async function onboardedUser() {
   return { ...signedIn, workspace, installationId, machineId, runnerId };
 }
 
+// How many rows each table still has that point at what was deleted.
+interface Leftovers {
+  [table: string]: number;
+}
+
 // Rows anywhere in D1 that still point at what was deleted.
 async function leftovers(ids: { userId?: string; workspaceId: string; installationId: number }) {
   const one = async (sql: string, value: string | number) =>
     (await env.DB.prepare(sql).bind(value).first<{ n: number }>())!.n;
 
-  const counts: Record<string, number> = {
+  const counts: Leftovers = {
     workspace: await one("select count(*) n from workspace where id = ?", ids.workspaceId),
     members: await one(
       "select count(*) n from workspace_member where workspace_id = ?",
@@ -167,8 +172,7 @@ async function leftovers(ids: { userId?: string; workspaceId: string; installati
   return counts;
 }
 
-const none = (counts: Record<string, number>) =>
-  Object.fromEntries(Object.keys(counts).map((key) => [key, 0]));
+const none = (counts: Leftovers) => Object.fromEntries(Object.keys(counts).map((key) => [key, 0]));
 
 describe("operator deletes", () => {
   test("deleting a workspace and uninstalling the App leaves nothing behind", async () => {

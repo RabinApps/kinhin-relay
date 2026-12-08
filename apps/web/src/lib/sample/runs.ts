@@ -308,11 +308,13 @@ const SAMPLE_WALK: RouteWalk = {
 };
 
 // Usual times for the sample runs' jobs, by name.
-const SAMPLE_TYPICAL: Record<string, TypicalTime> = {
-  Lint: { medianMs: 22_000, p90Ms: 26_000, samples: 50 },
-  Test: { medianMs: 140_000, p90Ms: 170_000, samples: 44 },
-  Typecheck: { medianMs: 39_000, p90Ms: 45_000, samples: 31 },
-};
+const SAMPLE_TYPICAL = new Map<string, TypicalTime>(
+  Object.entries({
+    Lint: { medianMs: 22_000, p90Ms: 26_000, samples: 50 },
+    Test: { medianMs: 140_000, p90Ms: 170_000, samples: 44 },
+    Typecheck: { medianMs: 39_000, p90Ms: 45_000, samples: 31 },
+  }),
+);
 
 /** Example jobs for a sample run: one from sampleRuns, or one the sample job list names. */
 export function sampleRunJobs(run: Pick<Run, "runId">): RunJobs {
@@ -365,7 +367,7 @@ export function sampleRunJobs(run: Pick<Run, "runId">): RunJobs {
     queuedAt: start,
     startedAt: start + waitS * 1000,
     completedAt: start + (waitS + runS) * 1000,
-    typical: SAMPLE_TYPICAL[name] ?? null,
+    typical: SAMPLE_TYPICAL.get(name) ?? null,
   });
 
   if (run.runId === 6)

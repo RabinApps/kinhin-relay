@@ -3,8 +3,13 @@
 import { BILLING_PROVIDER_IDS, defaultBillingOptions } from "@kinhin-relay/providers";
 import type { ProviderConnection } from "../provider-connections.ts";
 
+// The provider connections answer.
+interface SampleConnections {
+  connections: ProviderConnection[];
+}
+
 /** Previews without an API: Depot connected and synced, the others not. */
-export function sampleConnections(): { connections: ProviderConnection[] } {
+export function sampleConnections(): SampleConnections {
   return {
     connections: BILLING_PROVIDER_IDS.map((provider) => ({
       provider,

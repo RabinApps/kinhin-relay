@@ -482,21 +482,23 @@ export function priceBook(rows: PriceRow[]): PriceBook {
   };
 }
 
-const RATE_NAMES: Record<string, string> = {
-  linux: "Linux x64",
-  arm: "Linux Arm",
-  windows: "Windows",
-  macos: "macOS",
-  standard: "Standard",
-  premium: "Premium",
-  memory: "Memory-heavy",
-  ...GITHUB_LABELS,
-  // GitHub's larger runners have no fixed label, so they go by size: "Linux Arm 8-core".
-  ...Object.fromEntries(GITHUB_LARGER.map(({ rate, name }) => [rate, name])),
-};
+const RATE_NAMES = new Map<string, string>(
+  Object.entries({
+    linux: "Linux x64",
+    arm: "Linux Arm",
+    windows: "Windows",
+    macos: "macOS",
+    standard: "Standard",
+    premium: "Premium",
+    memory: "Memory-heavy",
+    ...GITHUB_LABELS,
+    // GitHub's larger runners have no fixed label, so they go by size: "Linux Arm 8-core".
+    ...Object.fromEntries(GITHUB_LARGER.map(({ rate, name }) => [rate, name])),
+  }),
+);
 
 /** A rate as people say it, such as "Linux Arm" or `ubuntu-slim`. */
-export const rateName = (rate: string) => RATE_NAMES[rate] ?? rate;
+export const rateName = (rate: string) => RATE_NAMES.get(rate) ?? rate;
 
 /** One of a provider's rates with every price it has had, oldest first. */
 export interface RatePrices {
@@ -579,50 +581,60 @@ const vcpusIn = (label: string, pattern: RegExp, fallback: number) => {
 };
 
 // Boat's sizes, by label. https://docs.boat.dev/machines
-const BOAT_VCPUS: Partial<Record<string, number>> = {
-  "boat-small": 2,
-  boat: 4,
-  "boat-large": 8,
-  "boat-xlarge": 16,
-};
+const BOAT_VCPUS = new Map<string, number>(
+  Object.entries({
+    "boat-small": 2,
+    boat: 4,
+    "boat-large": 8,
+    "boat-xlarge": 16,
+  }),
+);
 
 // Runners named by size rather than vCPU count, by their label's first part.
-const NAMED_RUNNERS: Partial<Record<string, RunnerSize>> = {
-  // https://latchkey.dev/pricing
-  "latchkey-small": { vcpus: 2, memoryGb: 8 },
-  "latchkey-medium": { vcpus: 4, memoryGb: 16 },
-  "latchkey-large": { vcpus: 8, memoryGb: 32 },
-  "latchkey-xlarge": { vcpus: 16, memoryGb: 64 },
-  // https://celesto.ai/docs/ci/runner-sizes.md (a bare `celesto` is micro)
-  "celesto-micro": { vcpus: 1, memoryGb: 2 },
-  "celesto-small": { vcpus: 1, memoryGb: 4 },
-  "celesto-standard": { vcpus: 2, memoryGb: 4 },
-  "celesto-memory": { vcpus: 2, memoryGb: 8 },
-  "celesto-large": { vcpus: 4, memoryGb: 16 },
-  "celesto-xl": { vcpus: 8, memoryGb: 32 },
-  // https://instabox.sh/docs/use-cases/ci (`-snapshot-<name>` may follow the size)
-  "instabox-small": { vcpus: 2, memoryGb: 4 },
-  "instabox-medium": { vcpus: 4, memoryGb: 8 },
-  "instabox-large": { vcpus: 8, memoryGb: 16 },
-  "instabox-xlarge": { vcpus: 16, memoryGb: 32 },
-  "instabox-2xlarge": { vcpus: 32, memoryGb: 64 },
-  // https://lizard.build/ci (`-ubuntu-2404` follows the size)
-  "lizard-small": { vcpus: 2, memoryGb: 4 },
-  "lizard-medium": { vcpus: 4, memoryGb: 8 },
-  "lizard-large": { vcpus: 8, memoryGb: 16 },
-  // https://docs.homemade.dev/ci-runners (nano is half a shared vCPU)
-  "homemade-nano": { vcpus: 0.5, memoryGb: 1 },
-  "homemade-tiny": { vcpus: 2, memoryGb: 4 },
-  "homemade-small": { vcpus: 4, memoryGb: 8 },
-  "homemade-medium": { vcpus: 8, memoryGb: 16 },
-  "homemade-large": { vcpus: 16, memoryGb: 32 },
-};
+const NAMED_RUNNERS = new Map<string, RunnerSize>(
+  Object.entries({
+    // https://latchkey.dev/pricing
+    "latchkey-small": { vcpus: 2, memoryGb: 8 },
+    "latchkey-medium": { vcpus: 4, memoryGb: 16 },
+    "latchkey-large": { vcpus: 8, memoryGb: 32 },
+    "latchkey-xlarge": { vcpus: 16, memoryGb: 64 },
+    // https://celesto.ai/docs/ci/runner-sizes.md (a bare `celesto` is micro)
+    "celesto-micro": { vcpus: 1, memoryGb: 2 },
+    "celesto-small": { vcpus: 1, memoryGb: 4 },
+    "celesto-standard": { vcpus: 2, memoryGb: 4 },
+    "celesto-memory": { vcpus: 2, memoryGb: 8 },
+    "celesto-large": { vcpus: 4, memoryGb: 16 },
+    "celesto-xl": { vcpus: 8, memoryGb: 32 },
+    // https://instabox.sh/docs/use-cases/ci (`-snapshot-<name>` may follow the size)
+    "instabox-small": { vcpus: 2, memoryGb: 4 },
+    "instabox-medium": { vcpus: 4, memoryGb: 8 },
+    "instabox-large": { vcpus: 8, memoryGb: 16 },
+    "instabox-xlarge": { vcpus: 16, memoryGb: 32 },
+    "instabox-2xlarge": { vcpus: 32, memoryGb: 64 },
+    // https://lizard.build/ci (`-ubuntu-2404` follows the size)
+    "lizard-small": { vcpus: 2, memoryGb: 4 },
+    "lizard-medium": { vcpus: 4, memoryGb: 8 },
+    "lizard-large": { vcpus: 8, memoryGb: 16 },
+    // https://docs.homemade.dev/ci-runners (nano is half a shared vCPU)
+    "homemade-nano": { vcpus: 0.5, memoryGb: 1 },
+    "homemade-tiny": { vcpus: 2, memoryGb: 4 },
+    "homemade-small": { vcpus: 4, memoryGb: 8 },
+    "homemade-medium": { vcpus: 8, memoryGb: 16 },
+    "homemade-large": { vcpus: 16, memoryGb: 32 },
+  }),
+);
+
+// An Avrea label's rate name and size.
+interface AvreaRunner {
+  rate: string;
+  size: RunnerSize;
+}
 
 // An Avrea label's size: avrea-ubuntu-24.04-4-vcpu is 4 vCPU · 16 GB (4 GB a vCPU),
 // avrea-ubuntu-latest-arm-8-vcpu-16gb the half-memory 8 vCPU, avrea-windows-2025-4-vcpu 4 · 16,
 // avrea-macos-26-8-vcpu 8 · 24 (3 GB a vCPU). A bare avrea-ubuntu-latest is 2 vCPU · 8 GB.
 // https://docs.avrea.com/runners/
-function avreaRunner(label: string): { rate: string; size: RunnerSize } {
+function avreaRunner(label: string): AvreaRunner {
   const platform = platformOf(label);
   const match = /-(\d+)-vcpu(?:-(\d+)gb)?$/.exec(label);
   const vcpus = match ? Number(match[1]) : 2;
@@ -633,13 +645,15 @@ function avreaRunner(label: string): { rate: string; size: RunnerSize } {
 }
 
 // Luxor's macOS sizes, by label. https://luxor.ai/docs/runners/sizes
-const LUXOR_MACOS: Partial<Record<string, RunnerSize>> = {
-  mini: { vcpus: 2, memoryGb: 4 },
-  small: { vcpus: 4, memoryGb: 8 },
-  medium: { vcpus: 6, memoryGb: 16 },
-  large: { vcpus: 8, memoryGb: 32 },
-  xlarge: { vcpus: 14, memoryGb: 38 },
-};
+const LUXOR_MACOS = new Map<string, RunnerSize>(
+  Object.entries({
+    mini: { vcpus: 2, memoryGb: 4 },
+    small: { vcpus: 4, memoryGb: 8 },
+    medium: { vcpus: 6, memoryGb: 16 },
+    large: { vcpus: 8, memoryGb: 32 },
+    xlarge: { vcpus: 14, memoryGb: 38 },
+  }),
+);
 
 // A Luxor label's size: luxor-ubuntu-medium-4c-8g (or the older tenki-standard-medium-4c-8g) says
 // its vCPUs and memory; luxor-macos-26-small names a macOS size.
@@ -649,7 +663,7 @@ function luxorSize(label: string): RunnerSize | null {
   if (linux) return { vcpus: Number(linux[1]), memoryGb: Number(linux[2]) };
   const macos = /^luxor-macos-[\d.]+-([a-z]+)$/.exec(label);
 
-  return macos ? (LUXOR_MACOS[macos[1]!] ?? null) : null;
+  return macos ? (LUXOR_MACOS.get(macos[1]!) ?? null) : null;
 }
 
 // A FlameWill label's size. Its sizes have 4 GB a vCPU, and the older 2vcpu-16gb and 4vcpu-32gb
@@ -744,7 +758,7 @@ export function labelRate(
     // boat-small, boat, boat-large, boat-xlarge, each optionally followed by /options.
     case "boat": {
       const size = label.split("/")[0]!;
-      const vcpus = BOAT_VCPUS[size];
+      const vcpus = BOAT_VCPUS.get(size);
 
       return vcpus ? { rate: size, vcpus } : null;
     }
@@ -775,7 +789,7 @@ export function labelRate(
     case "lizard":
     case "homemade": {
       const rate = namedRunner(label);
-      const size = NAMED_RUNNERS[rate];
+      const size = NAMED_RUNNERS.get(rate);
 
       return size ? { rate, vcpus: size.vcpus } : null;
     }
@@ -855,22 +869,26 @@ export interface RunnerSize {
 
 // GitHub's runners in a private repo, by the rate that names them. Standard macOS isn't here: its
 // size differs by image (Intel or Apple silicon).
-const GITHUB_SIZES: Partial<Record<string, RunnerSize>> = {
-  "linux-1-core": { vcpus: 1, memoryGb: 5 },
-  "linux-2-core": { vcpus: 2, memoryGb: 8 },
-  "linux-arm-2-core": { vcpus: 2, memoryGb: 8 },
-  "windows-2-core": { vcpus: 2, memoryGb: 8 },
-  "windows-arm-2-core": { vcpus: 2, memoryGb: 8 },
-  ...Object.fromEntries(GITHUB_LARGER.map(({ rate, size }) => [rate, size])),
-};
+const GITHUB_SIZES = new Map<string, RunnerSize>(
+  Object.entries({
+    "linux-1-core": { vcpus: 1, memoryGb: 5 },
+    "linux-2-core": { vcpus: 2, memoryGb: 8 },
+    "linux-arm-2-core": { vcpus: 2, memoryGb: 8 },
+    "windows-2-core": { vcpus: 2, memoryGb: 8 },
+    "windows-arm-2-core": { vcpus: 2, memoryGb: 8 },
+    ...Object.fromEntries(GITHUB_LARGER.map(({ rate, size }) => [rate, size])),
+  }),
+);
 
 // Cloudflare Containers instance types Kinhin Relay runs jobs on.
-const CLOUDFLARE_SIZES: Partial<Record<string, RunnerSize>> = {
-  "standard-1": { vcpus: 0.5, memoryGb: 4 },
-  "standard-2": { vcpus: 1, memoryGb: 6 },
-  "standard-3": { vcpus: 2, memoryGb: 8 },
-  "standard-4": { vcpus: 4, memoryGb: 12 },
-};
+const CLOUDFLARE_SIZES = new Map<string, RunnerSize>(
+  Object.entries({
+    "standard-1": { vcpus: 0.5, memoryGb: 4 },
+    "standard-2": { vcpus: 1, memoryGb: 6 },
+    "standard-3": { vcpus: 2, memoryGb: 8 },
+    "standard-4": { vcpus: 4, memoryGb: 12 },
+  }),
+);
 
 // A size written into a label its owner named, such as `ubuntu-24.04-16core` or `linux-8-cores`.
 const NAMED_SIZE = /(?:^|[-_.])(\d{1,3})-?(?:v?cpus?|cores?)(?=$|[-_.])/;
@@ -884,9 +902,9 @@ const count = (match: RegExpExecArray | null) => (match ? Number(match[1]) || nu
 export function runnerSize(provider: string, label: string): RunnerSize | null {
   switch (provider) {
     case "github":
-      return GITHUB_SIZES[label] ?? named(label);
+      return GITHUB_SIZES.get(label) ?? named(label);
     case "cloudflare":
-      return CLOUDFLARE_SIZES[label] ?? null;
+      return CLOUDFLARE_SIZES.get(label) ?? null;
     // nscloud-ubuntu-22.04-amd64-4x16: 4 vCPU, 16 GB. Profiles don't say.
     case "namespace": {
       const match = /-(\d+)x(\d+)$/.exec(label);
@@ -896,7 +914,7 @@ export function runnerSize(provider: string, label: string): RunnerSize | null {
 
     // boat-small is 2 vCPU · 4 GB; each size up doubles both.
     case "boat": {
-      const vcpus = BOAT_VCPUS[label.split("/")[0]!];
+      const vcpus = BOAT_VCPUS.get(label.split("/")[0]!);
 
       return vcpus ? { vcpus, memoryGb: vcpus * 2 } : null;
     }
@@ -907,7 +925,7 @@ export function runnerSize(provider: string, label: string): RunnerSize | null {
     case "instabox":
     case "lizard":
     case "homemade":
-      return NAMED_RUNNERS[namedRunner(label)] ?? null;
+      return NAMED_RUNNERS.get(namedRunner(label)) ?? null;
     case "avrea":
       return avreaRunner(label).size;
     case "luxor":

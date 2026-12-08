@@ -28,7 +28,7 @@ vi.mock("../github/runners-api.ts", async (importOriginal) => ({
 }));
 
 const runner = vi.hoisted(() => ({
-  request: {} as unknown,
+  request: {} as { messageId?: number } | null,
   complete: vi.fn(),
   message: {} as Record<string, unknown>,
 }));

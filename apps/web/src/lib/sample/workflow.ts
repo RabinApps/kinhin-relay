@@ -13,46 +13,50 @@ const CONTAINER = "container";
 // waiting for a runner.
 const JOBS = ["test", "typecheck", "lint", "build"] as const;
 
-const PLAN: Record<
+const PLAN = new Map<
   string,
   { seconds: number[]; rate: number; wait: number; skip?: (typeof JOBS)[number] }
-> = {
-  [LINUX]: { seconds: [190, 92, 41, 125], rate: 0.006, wait: 9 },
-  [MAC]: { seconds: [81, 38, 12, 52], rate: 0, wait: 2 },
-  [BLACKSMITH]: { seconds: [104, 55, 22, 70], rate: 0.008, wait: 4 },
-  // Containers aren't sent the build.
-  [CONTAINER]: { seconds: [168, 84, 24, 0], rate: 0.0028, wait: 14, skip: "build" },
-};
+>(
+  Object.entries({
+    [LINUX]: { seconds: [190, 92, 41, 125], rate: 0.006, wait: 9 },
+    [MAC]: { seconds: [81, 38, 12, 52], rate: 0, wait: 2 },
+    [BLACKSMITH]: { seconds: [104, 55, 22, 70], rate: 0.008, wait: 4 },
+    // Containers aren't sent the build.
+    [CONTAINER]: { seconds: [168, 84, 24, 0], rate: 0.0028, wait: 14, skip: "build" },
+  }),
+);
 
-const ENVIRONMENTS: Record<
+const ENVIRONMENTS = new Map<
   string,
   Omit<WorkflowRunner, "runs" | "evaluations" | "wholeRuns" | "medianMs" | "usd" | "jobs">
-> = {
-  [LINUX]: {
-    key: LINUX,
-    label: "ubuntu-latest",
-    detail: "GitHub-hosted",
-    size: { vcpus: 2, memoryGb: 8 },
-  },
-  [MAC]: {
-    key: MAC,
-    label: "Ada's MacBook Pro",
-    detail: "MacBook Pro · Apple M3 Max",
-    machine: { source: "connect", kind: "laptop", model: "MacBook Pro" },
-  },
-  [BLACKSMITH]: {
-    key: BLACKSMITH,
-    label: "blacksmith-4vcpu-ubuntu-2404",
-    detail: "Blacksmith",
-    size: { vcpus: 4, memoryGb: 16 },
-  },
-  [CONTAINER]: {
-    key: CONTAINER,
-    label: "Cloudflare Container",
-    detail: "standard-1",
-    size: { vcpus: 0.5, memoryGb: 4 },
-  },
-};
+>(
+  Object.entries({
+    [LINUX]: {
+      key: LINUX,
+      label: "ubuntu-latest",
+      detail: "GitHub-hosted",
+      size: { vcpus: 2, memoryGb: 8 },
+    },
+    [MAC]: {
+      key: MAC,
+      label: "Ada's MacBook Pro",
+      detail: "MacBook Pro · Apple M3 Max",
+      machine: { source: "connect", kind: "laptop", model: "MacBook Pro" },
+    },
+    [BLACKSMITH]: {
+      key: BLACKSMITH,
+      label: "blacksmith-4vcpu-ubuntu-2404",
+      detail: "Blacksmith",
+      size: { vcpus: 4, memoryGb: 16 },
+    },
+    [CONTAINER]: {
+      key: CONTAINER,
+      label: "Cloudflare Container",
+      detail: "standard-1",
+      size: { vcpus: 0.5, memoryGb: 4 },
+    },
+  }),
+);
 
 function median(values: number[]) {
   if (values.length === 0) return null;
@@ -80,7 +84,7 @@ export function sampleWorkflowReport(
 
   const run = (env: string, at: number, { evaluation = false, cold = false } = {}) => {
     if (at > now) return;
-    const plan = PLAN[env]!;
+    const plan = PLAN.get(env)!;
     const hour = new Date(at).getHours();
     const daysAgo = (now - at) / DAY_MS;
     // The test suite grows a little each day, and a cache fix 12 days ago cut every job by a tenth.
@@ -196,7 +200,7 @@ export function sampleWorkflowReport(
     })
     .toReversed();
 
-  const runners = Object.values(ENVIRONMENTS).map((env): WorkflowRunner => {
+  const runners = [...ENVIRONMENTS.values()].map((env): WorkflowRunner => {
     const touched = runs.filter((point) => point.jobs.some((job) => job.environment === env.key));
     const whole = runs.filter((point) => point.environment === env.key);
     const jobs: WorkflowRunner["jobs"] = {};

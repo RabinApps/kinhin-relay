@@ -99,21 +99,23 @@ const devWorkspace: CurrentWorkspace = {
   provider: null,
 };
 
+// The search params any workspace page takes: the workspace a link names, and the runner or
+// workflow panel it opens.
+interface PanelLinks {
+  runner?: string;
+  runnerRange?: TimeRange;
+  wf?: string;
+  wfRange?: TimeRange;
+  workspace?: string;
+}
+
 // Pathless layout for pages that act on a workspace. Sends users without one to /welcome (installing
 // the GitHub App is what makes a workspace), and puts the active workspace in route context.
 export const Route = createFileRoute("/_authed/_workspace")({
   // `runner` opens a runner's panel over any page (components/runner-sheet.tsx), and `runnerRange`
   // is its range when that isn't the default. An older link's `runnerDays=7` reads as `7d`.
   // `wf` (a workflow's repo and name) and `wfRange` do the same for a workflow's panel.
-  validateSearch: (
-    search: Record<string, unknown>,
-  ): {
-    runner?: string;
-    runnerRange?: TimeRange;
-    wf?: string;
-    wfRange?: TimeRange;
-    workspace?: string;
-  } => {
+  validateSearch: (search: Record<string, unknown>): PanelLinks => {
     const runner = textParam(search.runner);
     const wf = textParam(search.wf);
 

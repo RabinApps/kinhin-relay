@@ -45,6 +45,7 @@ import {
   routeCheckTarget,
 } from "./route-check.ts";
 import { log } from "../log.ts";
+import type { Fields } from "@kinhin-relay/log";
 
 export interface PickWork {
   jobId: number;
@@ -99,8 +100,8 @@ export async function answerClaimedJob(
   token: string,
   client: RunnerClient,
   job: ClaimedJob,
-): Promise<Record<string, unknown>> {
-  let outcome: Record<string, unknown> = {};
+): Promise<Fields> {
+  let outcome: Fields = {};
   const startedAt = new Date();
   let lintLog: Record<string, unknown> | undefined;
   // What each step logged, for the job's step logs.

@@ -93,6 +93,16 @@ function httpOrigin(value: unknown): string | null {
 
 const STATE_TTL_MS = 60 * 60 * 1000;
 
+// An install state's signed fields, short-named to keep the state small: e expires, u user, n next
+// page, o origin, s signup.
+interface SignedInstallState {
+  e: number;
+  u?: string;
+  n?: string;
+  o?: string;
+  s?: string;
+}
+
 export async function signInstallState(
   secret: string,
   userId: string | null,
@@ -103,7 +113,7 @@ export async function signInstallState(
     now = Date.now(),
   }: { next?: string | null; origin?: string | null; signup?: string; now?: number } = {},
 ) {
-  const fields: Record<string, unknown> = { e: now + STATE_TTL_MS };
+  const fields: SignedInstallState = { e: now + STATE_TTL_MS };
 
   if (userId) fields.u = userId;
 

@@ -9,6 +9,16 @@ import {
   sendJson,
 } from "./github-api.ts";
 
+// A finished check run, as GitHub's create-check-run endpoint takes it.
+interface CheckRunBody {
+  name: string;
+  head_sha: string;
+  status: "completed";
+  conclusion: string;
+  output: { title: string; summary: string };
+  external_id?: string;
+}
+
 /**
  * Post a finished check run on a commit, as the App. A check with the same name on the same
  * commit replaces the earlier one on the pull request. Returns the check run's page on GitHub.
@@ -26,7 +36,7 @@ export async function createCheckRun(
     externalId?: string;
   },
 ) {
-  const run: Record<string, unknown> = {
+  const run: CheckRunBody = {
     name: check.name,
     head_sha: check.headSha,
     status: "completed",

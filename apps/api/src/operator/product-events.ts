@@ -44,13 +44,18 @@ export type ProductEvent = {
  */
 const workspaceActor = (workspaceId: string) => `workspace:${workspaceId}`;
 
+type BaseProperties = {
+  app: "api";
+  $groups?: { workspace: string };
+};
+
 /**
  * The properties every server event carries, putting it in its workspace's group. None is
  * personless (`$process_person_profile: false`): PostHog drops the group from personless events,
  * and discards a personless `$groupidentify` outright.
  */
 function base(workspaceId: string | null) {
-  const properties: { app: "api"; $groups?: { workspace: string } } = { app: "api" };
+  const properties: BaseProperties = { app: "api" };
 
   if (workspaceId) properties.$groups = { workspace: workspaceId };
 

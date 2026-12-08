@@ -1,10 +1,15 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 
+// The GitHub App's install outcome, when GitHub sent the user back here.
+interface GitHubSearch {
+  github?: string;
+}
+
 // The Workspace page moved into Settings. This keeps old links and the API's
 // /workspace?github=… redirects from older deploys working, notices included.
 // TODO(#94): remove once nothing points here any more.
 export const Route = createFileRoute("/_authed/_workspace/workspace")({
-  validateSearch: (search: Record<string, unknown>): { github?: string } => ({
+  validateSearch: (search: Record<string, unknown>): GitHubSearch => ({
     github: typeof search.github === "string" ? search.github : undefined,
   }),
   beforeLoad: ({ search }) => {

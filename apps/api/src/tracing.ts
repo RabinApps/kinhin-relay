@@ -44,18 +44,20 @@ export function annotate(attributes: SpanAttributes) {
   const ids: Record<string, unknown> = {};
 
   for (const [key, value] of Object.entries(attributes))
-    if (key in LOG_FIELDS && value != null) ids[LOG_FIELDS[key]!] = value;
+    if (key in LOG_FIELDS && value != null) ids[LOG_FIELDS.get(key)!] = value;
   addLogContext(ids);
 }
 
 // Span attributes that are ids, and what log lines call them (docs/observability.md).
-const LOG_FIELDS: Record<string, string> = {
-  "user.id": "userId",
-  "kinhin-relay.workspace_id": "workspaceId",
-  "kinhin-relay.machine_id": "machineId",
-  "kinhin-relay.agent_grant_id": "agentGrantId",
-  "github.installation_id": "installationId",
-};
+const LOG_FIELDS = new Map<string, string>(
+  Object.entries({
+    "user.id": "userId",
+    "kinhin-relay.workspace_id": "workspaceId",
+    "kinhin-relay.machine_id": "machineId",
+    "kinhin-relay.agent_grant_id": "agentGrantId",
+    "github.installation_id": "installationId",
+  }),
+);
 
 /** Rename the active span, such as a request's root span once its route is known. */
 export function renameSpan(name: string) {

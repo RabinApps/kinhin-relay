@@ -1,6 +1,11 @@
 import { parseError } from "@kinhin-relay/errors";
 import type { Env } from "./env.ts";
 
+// A request's headers, by lowercase name.
+interface RequestHeaders {
+  [name: string]: string;
+}
+
 export type Api = <T>(
   path: string,
   query?: Record<string, string | number | undefined>,
@@ -38,7 +43,7 @@ export function apiClient(env: Env, token: string): WorkspaceApi {
       if (value !== undefined) url.searchParams.set(key, String(value));
     }
 
-    const headers: Record<string, string> = { authorization: `Bearer ${token}` };
+    const headers: RequestHeaders = { authorization: `Bearer ${token}` };
 
     if (workspaceId) headers[WORKSPACE_HEADER] = workspaceId;
     const verb = method ?? (body === undefined ? undefined : "POST");

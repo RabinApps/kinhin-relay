@@ -33,11 +33,13 @@ const RELEASES = [
 
 const UPDATES = new URL("../content/changelog/", import.meta.url);
 
-const HEADINGS: Record<string, string> = {
-  "Major Changes": "Breaking changes",
-  "Minor Changes": "New",
-  "Patch Changes": "Fixes and improvements",
-};
+const HEADINGS = new Map<string, string>(
+  Object.entries({
+    "Major Changes": "Breaking changes",
+    "Minor Changes": "New",
+    "Patch Changes": "Fixes and improvements",
+  }),
+);
 
 const DATE = new Intl.DateTimeFormat("en-US", { dateStyle: "long", timeZone: "UTC" });
 
@@ -134,7 +136,7 @@ async function releases({ kind, prefix, file }: (typeof RELEASES)[number]): Prom
     .replace(/^# .*\n+/, "")
     .replace(/^- [0-9a-f]{7,}: /gm, "- ")
     .replace(/^### (.+)$/gm, (line, name: string) =>
-      HEADINGS[name] ? `### ${HEADINGS[name]}` : line,
+      HEADINGS.get(name) ? `### ${HEADINGS.get(name)}` : line,
     );
 
   return notes.split(/^(?=## \S+$)/m).flatMap((section) => {

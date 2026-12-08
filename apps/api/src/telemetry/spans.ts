@@ -12,7 +12,9 @@ import { jobUrl } from "../reports/run-job.ts";
 
 export type AttributeValue = string | number | boolean | string[];
 
-export type Attributes = Record<string, AttributeValue | null | undefined>;
+export interface Attributes {
+  [name: string]: AttributeValue | null | undefined;
+}
 
 export interface Span {
   traceId: string;
@@ -64,19 +66,21 @@ export async function runIds(repositoryId: number, runId: number, runAttempt: nu
 }
 
 // GitHub's conclusions as cicd.pipeline.result / cicd.pipeline.task.run.result.
-const RESULTS: Record<string, string> = {
-  success: "success",
-  neutral: "success",
-  failure: "failure",
-  cancelled: "cancellation",
-  skipped: "skip",
-  timed_out: "timeout",
-};
+const RESULTS = new Map<string, string>(
+  Object.entries({
+    success: "success",
+    neutral: "success",
+    failure: "failure",
+    cancelled: "cancellation",
+    skipped: "skip",
+    timed_out: "timeout",
+  }),
+);
 
 const FAILED = new Set(["failure", "timeout", "error"]);
 
 function result(conclusion: string | null) {
-  const value = conclusion ? (RESULTS[conclusion] ?? "error") : "error";
+  const value = conclusion ? (RESULTS.get(conclusion) ?? "error") : "error";
   // error.type is required on failed spans; GitHub's conclusion is the most specific we have.
   const failed = FAILED.has(value);
 
@@ -295,7 +299,16 @@ export async function testSpans(now = Date.now()): Promise<Span[]> {
 const KIND = { internal: 1, server: 2 } as const;
 const STATUS_ERROR = 2;
 
-function encodeValue(value: AttributeValue): Record<string, unknown> {
+// An OTLP AnyValue: one of its fields, set.
+interface EncodedValue {
+  stringValue?: string;
+  boolValue?: boolean;
+  intValue?: string;
+  doubleValue?: number;
+  arrayValue?: { values: { stringValue: string }[] };
+}
+
+function encodeValue(value: AttributeValue): EncodedValue {
   if (Array.isArray(value))
     return { arrayValue: { values: value.map((v) => ({ stringValue: v })) } };
 

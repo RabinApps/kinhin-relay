@@ -36,7 +36,9 @@ import { MCP_URL } from "./mcp";
 // A part of the OpenAPI document, which is JSON.
 type Json = string | number | boolean | null | readonly Json[] | { readonly [key: string]: Json };
 
-type JsonObject = { readonly [key: string]: Json };
+interface JsonObject {
+  readonly [key: string]: Json;
+}
 
 const AUTH = "https://relay.kinhin.dev/api/auth";
 

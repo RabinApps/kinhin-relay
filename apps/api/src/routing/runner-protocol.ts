@@ -4,6 +4,11 @@ import { edgeCache } from "../report-cache.ts";
 import { log } from "../log.ts";
 import { type Db, schema } from "../db/index.ts";
 import { GitHubError } from "../github/github-api.ts";
+
+// A request's headers, by lowercase name.
+interface RequestHeaders {
+  [name: string]: string;
+}
 // fetch and WebCrypto so it runs in a Durable Object. Ported from the PR #21 spike (apps/gateway),
 // which tested it against github.com in November 2026; see that README for what it found.
 
@@ -198,7 +203,7 @@ export class RunnerClient {
   ) {
     const { body, token = await this.token(), signal } = options;
 
-    const headers: Record<string, string> = {
+    const headers: RequestHeaders = {
       authorization: `Bearer ${token}`,
       accept: "application/json",
       "user-agent": userAgent,

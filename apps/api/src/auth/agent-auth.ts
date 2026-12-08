@@ -333,7 +333,7 @@ const AGENT_ROUTES: RegExp[] = [
 // change in Activity, apart from the person's own emails (agentMayChooseEmail), which belong to no
 // workspace's log. None deletes data or touches members, installs, credentials or billing: the one
 // DELETE puts a repo back on the workspace's runner order.
-const AGENT_WRITE_ROUTES: Record<string, RegExp[]> = {
+const AGENT_WRITE_ROUTES = {
   PUT: [
     /^\/api\/workspaces\/[^/]+\/(runner-order|auto-size|auto-jobs\/\d+|retry-settings|ai|provider-health)$/,
     /^\/api\/machines\/[^/]+\/sharing$/,
@@ -345,14 +345,16 @@ const AGENT_WRITE_ROUTES: Record<string, RegExp[]> = {
 
 // Routes an agent may call by method: the reads, agent feedback (which only adds a row for its own
 // user, feedback/store.ts), and the writes.
-export const AGENT_ROUTES_BY_METHOD: Record<string, RegExp[]> = {
-  GET: AGENT_ROUTES,
-  HEAD: AGENT_ROUTES,
-  POST: [/^\/api\/feedback$/, ...AGENT_WRITE_ROUTES.POST],
-  PUT: AGENT_WRITE_ROUTES.PUT,
-  DELETE: AGENT_WRITE_ROUTES.DELETE,
-};
+export const AGENT_ROUTES_BY_METHOD = new Map<string, RegExp[]>(
+  Object.entries({
+    GET: AGENT_ROUTES,
+    HEAD: AGENT_ROUTES,
+    POST: [/^\/api\/feedback$/, ...AGENT_WRITE_ROUTES.POST],
+    PUT: AGENT_WRITE_ROUTES.PUT,
+    DELETE: AGENT_WRITE_ROUTES.DELETE,
+  }),
+);
 
 export function agentMayCall(method: string, pathname: string) {
-  return (AGENT_ROUTES_BY_METHOD[method] ?? []).some((route) => route.test(pathname));
+  return (AGENT_ROUTES_BY_METHOD.get(method) ?? []).some((route) => route.test(pathname));
 }

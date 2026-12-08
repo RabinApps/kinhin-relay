@@ -780,11 +780,13 @@ export async function giveUpAttempt(db: Db, id: string) {
  * at, such as "Run 1 failed: Test failed at Set up runner." Jobs' own events usually land before
  * the run's `completed`; when none has yet, it says only how the run ended.
  */
-const ENDED: Record<string, string> = {
-  failure: "failed",
-  cancelled: "was cancelled",
-  timed_out: "timed out",
-};
+const ENDED = new Map<string, string>(
+  Object.entries({
+    failure: "failed",
+    cancelled: "was cancelled",
+    timed_out: "timed out",
+  }),
+);
 
 export async function failedRunText(
   db: Db,
@@ -807,7 +809,7 @@ export async function failedRunText(
 
   const first = failed[0];
 
-  if (!first) return `Run ${runAttempt} ${ENDED[conclusion ?? ""] ?? "ended"}.`;
+  if (!first) return `Run ${runAttempt} ${ENDED.get(conclusion ?? "") ?? "ended"}.`;
   const step = first.failedStep?.replace(/^\d+\. /, "");
   const more = failed.length > 1 ? ` (and ${failed.length - 1} more)` : "";
 

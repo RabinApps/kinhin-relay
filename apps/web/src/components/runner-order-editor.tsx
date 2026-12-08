@@ -951,9 +951,15 @@ function capOf(step: RunnerStep): Cap {
   return { kind: "none" };
 }
 
+// A hosted step without its cap.
+interface StepBase {
+  key: HostedStep["key"] | "github";
+  skipped?: true;
+}
+
 /** The step with `cap` in place of its own, keeping whether it's turned off. */
 function withCap(step: HostedStep | Extract<RunnerStep, { key: "github" }>, cap: Cap): RunnerStep {
-  const base: { key: typeof step.key; skipped?: true } = { key: step.key };
+  const base: StepBase = { key: step.key };
 
   if (step.skipped) base.skipped = true;
 
