@@ -1,6 +1,7 @@
 import { relayInputs } from "@kinhin-relay/runner-order";
 import { eq } from "drizzle-orm";
-import { beforeAll, expect, test, vi } from "vitest";
+import { env } from "cloudflare:workers";
+import { afterEach, beforeAll, expect, test } from "vitest";
 import type { OperatorPingMessage } from "../operator/ping-queue.ts";
 import { createDb, type Db, schema } from "../db/index.ts";
 import {
@@ -12,16 +13,14 @@ import {
   routedStep,
 } from "./route-decisions.ts";
 import * as testing from "../testing.ts";
+import { stub } from "../test-stub.ts";
 
 let db: Db;
 
-const pings = vi.hoisted(() => [] as unknown[]);
+// What the operator pings queue receives.
+const pings: OperatorPingMessage[] = [];
 
-vi.mock("../operator/ping-queue.ts", () => ({
-  enqueueOperatorPing: async (message: unknown) => {
-    pings.push(message);
-  },
-}));
+afterEach(() => Object.assign(env, { OPERATOR_PINGS: undefined }));
 
 beforeAll(async () => {
   const env = await testing.createTestEnv();
@@ -174,6 +173,13 @@ test("a finished job's routed step comes from the pick that answered its label",
 
 test("queues the first-run ping only while no other run of the workspace went to that step", async () => {
   pings.length = 0;
+  Object.assign(env, {
+    OPERATOR_PINGS: stub<Queue<OperatorPingMessage>>({
+      send: async (message: OperatorPingMessage) => {
+        pings.push(message);
+      },
+    }),
+  });
 
   const first = (runId: number, pickJobId: string) =>
     recordPick(db, {

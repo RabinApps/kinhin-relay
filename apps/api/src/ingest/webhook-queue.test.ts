@@ -1,22 +1,44 @@
 import { beforeAll, describe, expect, test, vi } from "vitest";
 import { WEBHOOK_DLQ, WEBHOOK_QUEUE, type WebhookMessage } from "@kinhin-relay/github-webhooks";
 import type { Env } from "../env.ts";
-import { recordJobTiming } from "./job-timings.ts";
-import { recordWorkflowJob, setJobMachine } from "./jobs.ts";
 import { createTestEnv, stub } from "../testing.ts";
 import { retryDelaySeconds } from "../queue-retry.ts";
 import * as consumer from "./webhook-queue.ts";
 
-// Storage is covered against a real D1 in jobs.test.ts and job-timings.test.ts.
-vi.mock("./jobs.ts", () => ({
-  recordWorkflowJob: vi.fn(async () => true),
-  setJobMachine: vi.fn(async () => {}),
-}));
+// An installation of the App, recorded the way its webhook would.
+const installed = (id: number) =>
+  env.DB.prepare(
+    "insert into github_installation (id, account_id, account_login, account_type, created_at, updated_at) values (?1, ?1, 'other-org', 'Organization', 0, 0)",
+  )
+    .bind(id)
+    .run();
 
-vi.mock("./job-timings.ts", () => ({
-  recordJobTiming: vi.fn(async () => true),
-  withTimeout: vi.fn(async (_env: unknown, _db: unknown, message: unknown) => message),
-}));
+// Drops an installation and the rows its jobs left.
+const forget = (id: number) =>
+  env.DB.batch(
+    ["job_timing", "workflow_job"]
+      .map((table) => env.DB.prepare(`delete from ${table} where installation_id = ?`).bind(id))
+      .concat(env.DB.prepare("delete from github_installation where id = ?").bind(id)),
+  );
+
+// How many routed jobs storage kept for an installation.
+const routedJobs = async (installationId: number) =>
+  (
+    await env.DB.prepare("select count(*) as n from workflow_job where installation_id = ?")
+      .bind(installationId)
+      .first<{ n: number }>()
+  )?.n;
+
+// Forgets which machine job 42 went to, so the next route notes its own.
+const sentNowhere = (d1: D1Database) =>
+  d1.prepare("update job_timing set machine_id = null where id = 42").run();
+
+// The job's stored timing row: what storage kept of it, and the machine a route sent it to.
+const timing = (installationId: number, d1 = env.DB) =>
+  d1
+    .prepare("select machine_id from job_timing where id = 42 and installation_id = ?")
+    .bind(installationId)
+    .first<{ machine_id: string | null }>();
 
 const start = vi.fn();
 const getByName = vi.fn(() => ({ start }));
@@ -141,21 +163,22 @@ describe("webhook queue consumer", () => {
   test("hands other runners' jobs to storage without waking a pick runner", async () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     start.mockClear();
-    vi.mocked(recordWorkflowJob).mockClear();
-    vi.mocked(recordJobTiming).mockClear();
-    await consumer.processWebhook(env, workflowJob(["ubuntu-latest"]));
-    expect(recordWorkflowJob).toHaveBeenCalledWith(expect.anything(), expect.anything(), false, {
-      installation: null,
-      workspaceId: null,
-    });
+    await installed(70);
+    await consumer.processWebhook(env, { ...workflowJob(["ubuntu-latest"]), installationId: 70 });
     // Its timing is kept from the start, for the Runs page while it runs and the usage report once
     // it finishes, even though Kinhin Relay didn't route it.
-    expect(recordJobTiming).toHaveBeenCalledOnce();
-    await consumer.processWebhook(env, workflowJob(["ubuntu-latest"], "completed"));
-    expect(recordJobTiming).toHaveBeenCalledTimes(2);
+    expect(await timing(70)).toMatchObject({ machine_id: null });
+    await consumer.processWebhook(env, {
+      ...workflowJob(["ubuntu-latest"], "completed"),
+      installationId: 70,
+    });
+    expect(await timing(70)).not.toBeNull();
+    // Its run had no pick, so it isn't stored as a routed job.
+    expect(await routedJobs(70)).toBe(0);
     expect(log).not.toHaveBeenCalled();
     expect(start).not.toHaveBeenCalled();
     log.mockRestore();
+    await forget(70);
   });
 
   test("wakes a pick runner, keyed by job id, only when a kinhin-relay job is queued", async () => {
@@ -178,14 +201,17 @@ describe("webhook queue consumer", () => {
   test("only logs Checks App deliveries, even ones the main App acts on", async () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     start.mockClear();
-    vi.mocked(recordWorkflowJob).mockClear();
+    await installed(71);
 
     const outcome = await consumer.processWebhook(env, {
       ...workflowJob(["kinhin-relay"]),
+      installationId: 71,
       app: "checks",
     });
 
-    expect(recordWorkflowJob).not.toHaveBeenCalled();
+    expect(await timing(71)).toBeNull();
+    expect(await routedJobs(71)).toBe(0);
+    await forget(71);
     expect(start).not.toHaveBeenCalled();
     expect(outcome).toEqual({ handler: "checks_app", lint: false });
     log.mockRestore();
@@ -326,14 +352,14 @@ describe("webhook queue consumer", () => {
 
     test("a job on an added runner's label claims the route without minting a runner", async () => {
       const log = vi.spyOn(console, "log").mockImplementation(() => {});
-      vi.mocked(setJobMachine).mockClear();
+      await sentNowhere(db);
       claimRunner.mockResolvedValueOnce({ id: "0123456789ab", machineId: "gh1" });
       run.mockClear();
       const env = routeEnv();
       await consumer.processWebhook(env, workflowJob(["RR-RUNNER-0a1b2c3d"]));
       expect(claimRunner).toHaveBeenCalledWith("gh1", { jobId: 42, repositoryId: 1, runId: 9 });
       expect(run).not.toHaveBeenCalled();
-      expect(setJobMachine).toHaveBeenCalledWith(expect.anything(), 42, "gh1");
+      expect(await timing(7, db)).toMatchObject({ machine_id: "gh1" });
       // Once it starts, the route ends: the runner's own busy status takes over.
       releaseRunnerJob.mockResolvedValueOnce("gh1");
 
@@ -393,6 +419,7 @@ describe("webhook queue consumer", () => {
 
     test("a queued rr-<id> job claims its route and goes to the route's machine", async () => {
       const log = vi.spyOn(console, "log").mockImplementation(() => {});
+      await sentNowhere(db);
       const route = { id: "0123456789ab", machineId: "m1" };
       claim.mockResolvedValueOnce(route);
       const env = routeEnv();
@@ -402,7 +429,7 @@ describe("webhook queue consumer", () => {
       expect(claim).toHaveBeenCalledWith("0123456789ab", { jobId: 42, repositoryId: 1, runId: 9 });
       expect(env.MACHINE_LINK.getByName).toHaveBeenCalledWith("m1");
       expect(run).toHaveBeenCalledWith({ route, workspaceId: "w1" });
-      expect(setJobMachine).toHaveBeenCalledWith(expect.anything(), 42, "m1");
+      expect(await timing(7, db)).toMatchObject({ machine_id: "m1" });
       expect(outcome).toMatchObject({ handler: "route_job", result: "sent", machineId: "m1" });
       expect(JSON.parse(info.mock.calls.at(-1)![0])).toMatchObject({
         event: "machine.dispatch",

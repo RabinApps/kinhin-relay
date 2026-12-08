@@ -4,16 +4,14 @@ import { GitHubRateLimitError } from "./github-api.ts";
 import { clearInstallationTokens, keepInstallationToken } from "./github-app.ts";
 import { type SharedTokenAnswer, workspaceInstallationToken } from "./workspace-token.ts";
 import { stub } from "../testing.ts";
-
-vi.mock("./github-app.ts", async (original) => ({
-  ...(await original<typeof import("./github-app.ts")>()),
-  appInstallationToken: vi.fn(async () => "ghs_direct"),
-}));
+import { appPrivateKey, fakeGitHub, mintsTokens } from "../testing-github.ts";
 
 function envWith(installationToken: (installationId: number) => Promise<SharedTokenAnswer>) {
   const asked: string[] = [];
 
   const env = stub<Env>({
+    GITHUB_APP_ID: "1001",
+    GITHUB_APP_PRIVATE_KEY: appPrivateKey,
     ROUTER: {
       getByName: (workspaceId: string) => {
         asked.push(workspaceId);
@@ -27,8 +25,16 @@ function envWith(installationToken: (installationId: number) => Promise<SharedTo
 }
 
 describe("workspaceInstallationToken", () => {
-  beforeEach(() => clearInstallationTokens());
-  afterEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    clearInstallationTokens();
+    // Minting directly, as the App would without its Router.
+    fakeGitHub([mintsTokens("ghs_direct")]);
+  });
+
+  afterEach(() => {
+    vi.clearAllMocks();
+    vi.unstubAllGlobals();
+  });
 
   test("asks the workspace's Router once, then reuses its token", async () => {
     const answer = vi.fn(async () => ({ token: "ghs_shared", expiresAt: Date.now() + 3_600_000 }));

@@ -1,19 +1,19 @@
 import { DEFAULT_RUNNER_ORDER } from "@kinhin-relay/runner-order";
 import { eq } from "drizzle-orm";
-import { beforeAll, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { createDb, schema } from "../db/index.ts";
 import type { Env } from "../env.ts";
 import { presentRunnerOrder, resolveRunnerOrder } from "./runner-orders.ts";
 import * as testing from "../testing.ts";
+import { fakeGitHub, pushPermissions } from "../testing-github.ts";
 
 // Who can push to which repo on GitHub, by repo full name and GitHub user id.
 const pushers = new Map<string, Set<number>>();
 
-vi.mock("../github/repos-api.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../github/repos-api.ts")>()),
-  userCanWriteRepo: async (_token: string, repo: string, userId: number) =>
-    pushers.get(repo)?.has(userId) ?? false,
-}));
+// GitHub answers who can push where from `pushers`.
+beforeEach(() => fakeGitHub(pushPermissions(pushers)));
+
+afterEach(() => vi.unstubAllGlobals());
 
 let env: Env;
 

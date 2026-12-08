@@ -1,19 +1,21 @@
-import { describe, expect, test, vi } from "vitest";
+import { tracing } from "cloudflare:workers";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { annotate, traced } from "./tracing.ts";
 
-const span = vi.hoisted(() => ({
-  setAttributes: vi.fn(),
-  recordException: vi.fn(),
-  setStatus: vi.fn(),
-}));
+// The span every traced call gets, from the tests' stand-in for Workers tracing.
+const active = tracing.getActiveSpan();
 
-vi.mock("cloudflare:workers", () => ({
-  tracing: {
-    enterSpan: <T>(_name: string, callback: (s: typeof span) => T) => callback(span),
-    getActiveSpan: () => span,
-  },
-}));
+if (!active) throw new Error("the stand-in for Workers tracing always has a span");
 
-const { annotate, traced } = await import("./tracing.ts");
+const span = active;
+
+beforeEach(() => {
+  vi.spyOn(span, "setAttributes");
+  vi.spyOn(span, "recordException");
+  vi.spyOn(span, "setStatus");
+});
+
+afterEach(() => vi.restoreAllMocks());
 
 describe("traced", () => {
   test("tags the span and returns the result", async () => {

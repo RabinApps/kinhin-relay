@@ -1,19 +1,18 @@
 import { recordEvent } from "../ingest/activity-log.ts";
-import { beforeAll, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { app } from "../app.ts";
 import { createDb, schema } from "../db/index.ts";
 import type { Env } from "../env.ts";
 import * as testing from "../testing.ts";
 import { accessEnv, accessJwt } from "../testing-access.ts";
+import { appPrivateKey, fakeGitHub, uninstalls } from "../testing-github.ts";
 
-const uninstalled = vi.hoisted(() => [] as number[]);
+// The installations GitHub was asked to uninstall the App from.
+const uninstalled: number[] = [];
 
-vi.mock("../github/github-app.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../github/github-app.ts")>()),
-  deleteInstallation: async (_env: unknown, installationId: number) => {
-    uninstalled.push(installationId);
-  },
-}));
+beforeEach(() => fakeGitHub([uninstalls(uninstalled)]));
+
+afterEach(() => vi.unstubAllGlobals());
 
 let env: Env;
 const purgedMachines: string[] = [];
@@ -23,6 +22,7 @@ beforeAll(async () => {
   env = {
     ...(await testing.createTestEnv()),
     ...accessEnv,
+    GITHUB_APP_PRIVATE_KEY: appPrivateKey,
     // Durable Objects aren't in the test env.
     MACHINE_LINK: testing.stub<Env["MACHINE_LINK"]>({
       getByName: (id: string) => ({ purge: async () => void purgedMachines.push(id) }),

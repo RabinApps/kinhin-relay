@@ -1,29 +1,47 @@
-import { afterEach, beforeAll, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { DELETED_ACCOUNT_NAME } from "./operator/admin-delete.ts";
 import type { Env } from "./env.ts";
 import * as testing from "./testing.ts";
+import { appPrivateKey, fakeGitHub, type GitHubRoute, uninstalls } from "./testing-github.ts";
 
-// Uninstalling the App needs its private key; record the call instead.
-const deleteInstallation = vi.hoisted(() => vi.fn(async (_env: unknown, _id: number) => {}));
-
-vi.mock("./github/github-app.ts", async (original) => ({
-  ...(await original<typeof import("./github/github-app.ts")>()),
-  deleteInstallation,
-}));
+// The installations GitHub was asked to uninstall the App from, and the grants it revoked (by the
+// request's body).
+const uninstalled: number[] = [];
+const revoked: unknown[] = [];
 
 let env: Env;
 const purge = vi.fn(async () => {});
 
 beforeAll(async () => {
   env = await testing.createTestEnv();
+  env.GITHUB_APP_PRIVATE_KEY = appPrivateKey;
   // Durable Objects, which the test env leaves out.
   env.MACHINE_LINK = testing.stub<Env["MACHINE_LINK"]>({ getByName: () => ({ purge }) });
   env.ROUTER = testing.stub<Env["ROUTER"]>({ getByName: () => ({ purge }) });
 });
 
+// Revoking the user's grant on the App's OAuth app: done, or GitHub unreachable.
+const revokesGrant = (answer: GitHubRoute["answer"]) => ({
+  method: "DELETE",
+  path: /^\/applications\/[^/]+\/grant$/,
+  answer,
+});
+
+beforeEach(() =>
+  fakeGitHub([
+    uninstalls(uninstalled),
+    revokesGrant(async (request) => {
+      revoked.push(await request.json());
+
+      return new Response(null, { status: 204 });
+    }),
+  ]),
+);
+
 afterEach(() => {
   vi.unstubAllGlobals();
-  deleteInstallation.mockClear();
+  uninstalled.length = 0;
+  revoked.length = 0;
   purge.mockClear();
 });
 
@@ -96,8 +114,6 @@ describe("DELETE /api/me", () => {
 
   test("deletes the user, their own and chosen workspaces and machines, and leaves the org's", async () => {
     const { me, cookie, personal, org, solo, teammate } = await setUp();
-    const github = vi.fn(async () => new Response(null, { status: 204 }));
-    vi.stubGlobal("fetch", github);
 
     const response = await testing.call(
       env,
@@ -122,9 +138,7 @@ describe("DELETE /api/me", () => {
 
     for (const workspace of [personal, solo])
       expect(await count("select count(*) as n from workspace where id = ?", workspace.id)).toBe(0);
-    expect(deleteInstallation.mock.calls.map(([, id]) => id).sort()).toEqual(
-      [personal.installationId, solo.installationId].sort(),
-    );
+    expect(uninstalled.toSorted()).toEqual([personal.installationId, solo.installationId].sort());
     expect(purge).toHaveBeenCalled();
 
     // The org workspace stays for the teammate, and its Activity no longer names them.
@@ -151,26 +165,16 @@ describe("DELETE /api/me", () => {
     });
 
     // The GitHub sign-in's grant is revoked with the user's token.
-    expect(github).toHaveBeenCalledWith(
-      "https://api.github.com/applications/id/grant",
-      expect.objectContaining({
-        method: "DELETE",
-        body: JSON.stringify({ access_token: me.githubToken }),
-      }),
-    );
+    expect(revoked).toEqual([{ access_token: me.githubToken }]);
 
     expect((await testing.call(env, "/me", me.cookie)).status).toBe(401);
   });
 
   test("keeps a last-member workspace they didn't choose to delete", async () => {
     const { cookie, solo } = await setUp();
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => new Response(null, { status: 204 })),
-    );
     expect((await testing.call(env, "/me", cookie, { confirm: true }, "DELETE")).status).toBe(200);
     expect(await count("select count(*) as n from workspace where id = ?", solo.id)).toBe(1);
-    expect(deleteInstallation).not.toHaveBeenCalledWith(expect.anything(), solo.installationId);
+    expect(uninstalled).not.toContain(solo.installationId);
   });
 
   test("refuses, changing nothing, for a last-member workspace they don't manage", async () => {
@@ -203,12 +207,12 @@ describe("DELETE /api/me", () => {
 
   test("still deletes the account when GitHub can't revoke the grant", async () => {
     const { me, cookie } = await setUp();
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => {
+    fakeGitHub([
+      uninstalls(uninstalled),
+      revokesGrant(() => {
         throw new Error("network down");
       }),
-    );
+    ]);
     expect((await testing.call(env, "/me", cookie, { confirm: true }, "DELETE")).status).toBe(200);
     expect(await count("select count(*) as n from user where id = ?", me.user.id)).toBe(0);
   });

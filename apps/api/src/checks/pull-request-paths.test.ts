@@ -1,21 +1,23 @@
-import { beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { eq } from "drizzle-orm";
 import { createDb, schema } from "../db/index.ts";
 import type { Env } from "../env.ts";
-import { GitHubAccessError, GitHubRateLimitError } from "../github/github-api.ts";
-import { pullRequestFiles } from "../github/repos-api.ts";
+import { clearListedPages } from "../github/github-api.ts";
 import { areaOf, isDocs, summarize, syncPullRequestPaths } from "./pull-request-paths.ts";
 import * as testing from "../testing.ts";
+import { fakeGitHub } from "../testing-github.ts";
 
-vi.mock("../github/repos-api.ts", async (original) => ({
-  ...(await original<typeof import("../github/repos-api.ts")>()),
-  pullRequestFiles: vi.fn(),
-}));
+// What GitHub answers for a pull request's changed files, by pull request number: the file names,
+// or a whole answer such as an error.
+const files = vi.fn<(pullRequest: number) => string[] | Response>();
 
-const files = vi.mocked(pullRequestFiles);
+const listing = (...names: string[]) => names;
 
-const listing = (...names: string[]) =>
-  names.map((filename) => ({ filename })) as Awaited<ReturnType<typeof pullRequestFiles>>;
+// GitHub lists at most 100 files a page; a pull request with more fills every page.
+const page = (names: string[], number: number) =>
+  Response.json(names.slice((number - 1) * 100, number * 100).map((filename) => ({ filename })));
+
+const TOO_MANY = Array.from({ length: 3000 }, (_, index) => `src/${index}.ts`);
 
 let env: Env;
 let installations = 0;
@@ -25,7 +27,25 @@ beforeAll(async () => {
   env = await testing.createTestEnv();
 });
 
-beforeEach(() => files.mockReset());
+beforeEach(() => {
+  files.mockReset();
+  fakeGitHub([
+    {
+      method: "GET",
+      path: /^\/repos\/[^/]+\/[^/]+\/pulls\/(\d+)\/files\?per_page=100&page=(\d+)$/,
+      answer: (_request, [, number, pageNumber]) => {
+        const answer = files(Number(number));
+
+        return answer instanceof Response ? answer : page(answer, Number(pageNumber));
+      },
+    },
+  ]);
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  clearListedPages();
+});
 
 async function installation() {
   installations += 1;
@@ -111,7 +131,7 @@ describe("syncPullRequestPaths", () => {
     await prRun(id, 2, "b");
     // A push with no pull request has nothing to read.
     await prRun(id, null, "c");
-    files.mockResolvedValue(listing("docs/a.md"));
+    files.mockReturnValue(listing("docs/a.md"));
     const db = createDb(env.DB);
 
     expect(await syncPullRequestPaths(env, db, id)).toBe(2);
@@ -120,7 +140,7 @@ describe("syncPullRequestPaths", () => {
 
     // A new commit on #1 reads it again.
     await prRun(id, 1, "a2", 1);
-    files.mockResolvedValue(listing("apps/web/a.ts"));
+    files.mockReturnValue(listing("apps/web/a.ts"));
     expect(await syncPullRequestPaths(env, db, id)).toBe(1);
     const one = (await stored(id)).find((row) => row.pullRequestNumber === 1);
     expect(one).toMatchObject({ headSha: "a2", areas: ["apps/web"], docsOnly: false });
@@ -131,10 +151,10 @@ describe("syncPullRequestPaths", () => {
     await prRun(id, 1, "a", 3);
     await prRun(id, 2, "b", 2);
     await prRun(id, 3, "c", 1);
-    files.mockImplementation(async (_token, _repo, number) => {
-      if (number === 3) throw new GitHubAccessError("gone", 404);
+    files.mockImplementation((number) => {
+      if (number === 3) return Response.json({ message: "Not Found" }, { status: 404 });
 
-      if (number === 2) throw new GitHubRateLimitError("slow down");
+      if (number === 2) return Response.json({ message: "slow down" }, { status: 429 });
 
       return listing("src/a.ts");
     });
@@ -148,7 +168,7 @@ describe("syncPullRequestPaths", () => {
   test("stores a pull request with too many files to list without areas", async () => {
     const id = await installation();
     await prRun(id, 1, "a");
-    files.mockResolvedValue(null);
+    files.mockReturnValue(TOO_MANY);
     await syncPullRequestPaths(env, createDb(env.DB), id);
     expect(await stored(id)).toMatchObject([{ areas: [], docsOnly: false }]);
   });

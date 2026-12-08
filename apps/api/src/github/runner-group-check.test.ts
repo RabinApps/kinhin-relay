@@ -1,23 +1,20 @@
-import { beforeAll, expect, test, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
+import { clearListedPages } from "./github-api.ts";
 import { createDb, schema } from "../db/index.ts";
 import type { Env } from "../env.ts";
-import type { GroupAccess } from "./github-runners.ts";
 import { runnerGroupCheck } from "./runner-group-check.ts";
 import * as testing from "../testing.ts";
+import { fakeGitHub, runnerGroup } from "../testing-github.ts";
 
-const access: GroupAccess = {
-  groupId: 1,
-  groupName: "Default",
-  visibility: "selected",
-  restrictedToWorkflows: false,
-  allowsPublicRepositories: false,
-  repositoryIds: [301],
-};
+// The org's Default runner group lets only repo 301 use its runners.
+beforeEach(() =>
+  fakeGitHub(runnerGroup({ id: 1, name: "Default", visibility: "selected", repositoryIds: [301] })),
+);
 
-vi.mock("./github-runners.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./github-runners.ts")>()),
-  fetchOneGroupAccess: async () => access,
-}));
+afterEach(() => {
+  vi.unstubAllGlobals();
+  clearListedPages();
+});
 
 let env: Env;
 
