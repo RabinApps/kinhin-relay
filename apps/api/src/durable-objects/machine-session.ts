@@ -160,11 +160,13 @@ function handleWireFrame(session: SessionState, frame: string, now: number): Fra
   // A refusal of the message itself answers the request instead.
   if (outcome.close) return outcome;
 
-  return {
-    ...outcome,
-    ...(read.declined ? { declined: true } : {}),
-    ...(read.answer ? { send: [read.answer] } : {}),
-  };
+  const answered: FrameOutcome = { ...outcome };
+
+  if (read.declined) answered.declined = true;
+
+  if (read.answer) answered.send = [read.answer];
+
+  return answered;
 }
 
 /**
@@ -286,14 +288,17 @@ export function statusOf(session: SessionState | null | undefined, now: number):
   if (!session?.hello || session.closedAt !== undefined || isStale(session, now)) return OFFLINE;
   const state = session.state ?? "idle";
 
-  return {
+  const status: MachineStatus = {
     online: true,
     state,
     connectedAt: session.connectedAt,
     slots: session.hello.slots ?? 1,
     running: session.running ?? (state === "busy" ? 1 : 0),
-    ...(session.disk ? { disk: session.disk } : {}),
   };
+
+  if (session.disk) status.disk = session.disk;
+
+  return status;
 }
 
 export function isStale(session: SessionState, now: number) {

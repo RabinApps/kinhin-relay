@@ -353,10 +353,10 @@ async function failedRoutedJobs(
 
   const date = (at: string | null) => (at ? new Date(at) : null);
 
-  return failed.map((job) => {
+  return failed.map((job): FailedJob => {
     const label = labels.get(job.id);
 
-    return {
+    const failedJob: FailedJob = {
       id: job.id,
       name: job.name,
       ranSteps: ranSteps(job.steps),
@@ -365,10 +365,13 @@ async function failedRoutedJobs(
         machines.find((row) => row.id === job.id)?.machineId ??
         added.find((row) => row.label === label)?.id ??
         null,
-      ...(label ? { added: true } : {}),
       startedAt: date(job.started_at),
       completedAt: date(job.completed_at),
     };
+
+    if (label) failedJob.added = true;
+
+    return failedJob;
   });
 }
 

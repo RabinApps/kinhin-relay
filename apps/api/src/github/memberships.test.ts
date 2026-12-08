@@ -64,12 +64,13 @@ async function webhook(event: string, payload: unknown) {
   await processWebhook(env, message!);
 }
 
-const installed = (github: GitHubInstallation, installerId?: number) =>
-  webhook("installation", {
-    action: "created",
-    installation: github,
-    ...(installerId === undefined ? {} : { sender: { id: installerId, login: "installer" } }),
-  });
+function installed(github: GitHubInstallation, installerId?: number) {
+  const payload: Record<string, unknown> = { action: "created", installation: github };
+
+  if (installerId !== undefined) payload.sender = { id: installerId, login: "installer" };
+
+  return webhook("installation", payload);
+}
 
 const sync = (userId: string, force = true) =>
   syncMembershipsFromGitHub(createAuth(env), createDb(env.DB), userId, { force });

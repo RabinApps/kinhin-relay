@@ -12,17 +12,22 @@ import {
 } from "./native-checks.ts";
 
 // A step as the job message carries it: the runner's ActionStep JSON.
-const checkStep = (path: string, inputs?: unknown) => ({
-  type: "action",
-  reference: {
-    type: "repository",
-    name: "RabinApps/kinhin-relay-actions",
-    ref: "v1",
-    repositoryType: "GitHub",
-    path,
-  },
-  ...(inputs === undefined ? {} : { inputs }),
-});
+function checkStep(path: string, inputs?: unknown) {
+  const step: Record<string, unknown> = {
+    type: "action",
+    reference: {
+      type: "repository",
+      name: "RabinApps/kinhin-relay-actions",
+      ref: "v1",
+      repositoryType: "GitHub",
+      path,
+    },
+  };
+
+  if (inputs !== undefined) step.inputs = inputs;
+
+  return step;
+}
 
 const runStep = {
   type: "action",

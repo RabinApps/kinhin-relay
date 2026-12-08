@@ -284,7 +284,7 @@ export function reservedRoute({
   const isolated = runsIsolated(machine, machineWant(job), job.github);
   const os = host?.[isolated ? "vm" : "host"];
 
-  return {
+  const route: StoredRoute = {
     id: routeId,
     machineId: machine.id,
     machineName: machine.name,
@@ -295,13 +295,22 @@ export function reservedRoute({
     createdAt: now,
     // A re-run's or claimed waiting job is already queued, so it claims the route here.
     state: jobId === undefined ? "reserved" : "dispatched",
-    ...(jobId !== undefined && { jobId }),
-    ...(attempt?.runAttempt !== undefined && { runAttempt: attempt.runAttempt }),
-    ...(routingLabel ? { routingLabel } : { job }),
-    ...(waitingNow?.requeues && { requeues: waitingNow.requeues }),
-    ...(os ? { os } : {}),
-    ...(isolated ? { isolated: true } : {}),
   };
+
+  if (jobId !== undefined) route.jobId = jobId;
+
+  if (attempt?.runAttempt !== undefined) route.runAttempt = attempt.runAttempt;
+
+  if (routingLabel) route.routingLabel = routingLabel;
+  else route.job = job;
+
+  if (waitingNow?.requeues) route.requeues = waitingNow.requeues;
+
+  if (os) route.os = os;
+
+  if (isolated) route.isolated = true;
+
+  return route;
 }
 
 /**

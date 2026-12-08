@@ -493,7 +493,7 @@ function presentEvent(
   const event = parsed.data;
   const snapshot = "machineName" in event.data ? event.data.machineName : null;
 
-  return {
+  const item: ActivityItem = {
     ...event,
     id: row.event.id,
     occurredAt: row.event.occurredAt.toISOString(),
@@ -506,6 +506,9 @@ function presentEvent(
         ? null
         : { id: row.event.machineId, name: row.eventMachineName ?? snapshot },
     job: row.job ? presentJob(row.job, row.private, row.jobMachineName, walk, starters) : null,
-    ...(event.type === "job.unroutable" ? { starters } : {}),
   };
+
+  if (event.type === "job.unroutable") item.starters = starters;
+
+  return item;
 }

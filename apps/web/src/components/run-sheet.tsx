@@ -70,12 +70,11 @@ export function RunLink({
     <Link
       from="/history"
       to="/history"
-      search={(prev) => ({
-        ...(onHistory ? prev : {}),
-        ...CLOSED_PANELS,
-        run: runParam(run),
-        job,
-      })}
+      search={(prev) => {
+        const panel = { ...CLOSED_PANELS, run: runParam(run), job };
+
+        return onHistory ? { ...prev, ...panel } : panel;
+      }}
       preload={false}
       {...props}
     />

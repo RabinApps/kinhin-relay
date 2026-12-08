@@ -59,16 +59,17 @@ export function jobStepLogs(
     const report =
       reports[index] ?? (failed ? { ok: false, lines: [`##[error]${reason}`, ...extra] } : null);
 
-    return [
-      {
-        id: step.id,
-        number: index + 1,
-        name: step.name,
-        ok: report ? report.ok : null,
-        lines: report?.lines ?? [],
-        ...(failed && summary ? { summary } : {}),
-      },
-    ];
+    const log: StepLog = {
+      id: step.id,
+      number: index + 1,
+      name: step.name,
+      ok: report ? report.ok : null,
+      lines: report?.lines ?? [],
+    };
+
+    if (failed && summary) log.summary = summary;
+
+    return [log];
   });
 }
 
@@ -133,15 +134,10 @@ export async function uploadJobLogs(
   const put = async (url: string | undefined, storage: string | undefined, body: string) => {
     if (!url) throw new Error("The results service returned no upload URL");
 
-    const response = await fetch(url, {
-      method: "PUT",
-      signal,
-      headers: {
-        "content-type": "text/plain",
-        ...(storage === "BLOB_STORAGE_TYPE_AZURE" ? { "x-ms-blob-type": "BlockBlob" } : {}),
-      },
-      body,
-    });
+    const headers = new Headers({ "content-type": "text/plain" });
+
+    if (storage === "BLOB_STORAGE_TYPE_AZURE") headers.set("x-ms-blob-type", "BlockBlob");
+    const response = await fetch(url, { method: "PUT", signal, headers, body });
 
     if (!response.ok) throw new Error(`Upload failed with status ${response.status}`);
   };

@@ -198,15 +198,18 @@ export class RunnerClient {
   ) {
     const { body, token = await this.token(), signal } = options;
 
+    const headers: Record<string, string> = {
+      authorization: `Bearer ${token}`,
+      accept: "application/json",
+      "user-agent": userAgent,
+    };
+
+    if (body !== undefined) headers["content-type"] = "application/json";
+
     const response = await fetch(url, {
       method,
       signal,
-      headers: {
-        authorization: `Bearer ${token}`,
-        accept: "application/json",
-        "user-agent": userAgent,
-        ...(body === undefined ? {} : { "content-type": "application/json" }),
-      },
+      headers,
       body: body === undefined ? undefined : JSON.stringify(body),
     });
 

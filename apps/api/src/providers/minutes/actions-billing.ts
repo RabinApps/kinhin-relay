@@ -465,16 +465,21 @@ export async function pollInstallation(
   const totals = cycleTotals(rows, privacy);
 
   // A plan or budget read failing keeps what the last poll found rather than blanking it.
-  const billing = {
+  const billing: Omit<typeof schema.actionsBilling.$inferInsert, "installationId"> = {
     checkedAt: now,
     readAt: now,
     failure: null,
     error: null,
-    ...(plan.status === "fulfilled" ? { plan: plan.value } : {}),
-    ...(budgets.status === "fulfilled" && budgets.value
-      ? actionsBudget(budgets.value, enterprise ? "enterprise" : "organization")
-      : {}),
   };
+
+  if (plan.status === "fulfilled") billing.plan = plan.value;
+
+  if (budgets.status === "fulfilled" && budgets.value) {
+    Object.assign(
+      billing,
+      actionsBudget(budgets.value, enterprise ? "enterprise" : "organization"),
+    );
+  }
 
   // GitHub sends the whole month on every poll, so nothing needs a backfill, and a day GitHub
   // revises later is picked up on the next poll. Only rows that changed since the last poll are
@@ -769,12 +774,13 @@ async function recordFailure(
   now: Date,
   fields: { plan?: string | null } = {},
 ) {
-  const values = {
+  const values: Omit<typeof schema.actionsBilling.$inferInsert, "installationId"> = {
     checkedAt: now,
     failure,
     error: (error instanceof Error ? error.message : String(error)).slice(0, 500),
-    ...(fields.plan !== undefined ? { plan: fields.plan } : {}),
   };
+
+  if (fields.plan !== undefined) values.plan = fields.plan;
 
   await db
     .insert(schema.actionsBilling)

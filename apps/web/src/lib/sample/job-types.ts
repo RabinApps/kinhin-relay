@@ -63,17 +63,22 @@ export function sampleJobTypeTimes(days: number): JobTypeTimes {
 function sampleParts(type: JobType | null, ms: number, random: () => number) {
   const work = type === "lint" || type === "other" ? 0.35 : type === "e2e" ? 0.45 : 0.55;
 
-  const setup = {
+  const setup: Partial<Record<SetupItem, number>> = {
     runner: 0.08,
     checkout: 0.06,
     tools: 0.12,
     packages: 0.3,
     cache: 0.08,
-    ...(type === "e2e" ? { browsers: 0.4, system: 0.2 } : {}),
-    ...(type === "build" || type === "deploy" ? { images: 0.25 } : {}),
   };
 
-  const rest = Object.values(setup).reduce((sum, each) => sum + each, 0);
+  if (type === "e2e") {
+    setup.browsers = 0.4;
+    setup.system = 0.2;
+  }
+
+  if (type === "build" || type === "deploy") setup.images = 0.25;
+
+  const rest = Object.values(setup).reduce((sum, each) => sum + (each ?? 0), 0);
 
   const parts: PartTimes = {
     [type === "build" ? "build" : type === "test" || type === "e2e" ? "test" : "other"]: Math.round(
@@ -82,7 +87,7 @@ function sampleParts(type: JobType | null, ms: number, random: () => number) {
   };
 
   for (const [item, share] of Object.entries(setup))
-    parts[item as keyof typeof setup] = Math.round(
+    parts[item as SetupItem] = Math.round(
       ((ms * (1 - work) * share) / rest) * (0.7 + random() * 0.6),
     );
   // Half the jobs cache their packages.

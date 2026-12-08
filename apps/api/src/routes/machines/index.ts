@@ -275,15 +275,7 @@ export const machineRoutes = {
       c.var.db,
       rows.flatMap((row, i) =>
         statuses[i].online && statuses[i].state === "busy"
-          ? [
-              {
-                id: row.machine.id,
-                running: Math.max(1, statuses[i].running),
-                ...(row.machine.userId === c.var.user!.id
-                  ? {}
-                  : { installationId: c.var.workspace.installationId ?? null }),
-              },
-            ]
+          ? [busyMachine(row.machine, statuses[i].running, c)]
           : [],
       ),
     );
@@ -841,4 +833,22 @@ async function controllableMachine(
   if (!canControlMachine(role, userId, machine)) throw new AppError("FORBIDDEN");
 
   return machine;
+}
+
+// A busy machine to read running jobs for. Someone else's machine reads only this workspace's
+// GitHub account, so it carries the account's installation.
+function busyMachine(
+  machine: { id: string; userId: string | null },
+  running: number,
+  c: RequestContext,
+) {
+  const busy: { id: string; running: number; installationId?: number | null } = {
+    id: machine.id,
+    running: Math.max(1, running),
+  };
+
+  if (machine.userId !== c.var.user!.id)
+    busy.installationId = c.var.workspace.installationId ?? null;
+
+  return busy;
 }

@@ -34,7 +34,11 @@ export async function jobName(
 
   if (!row) return undefined;
 
-  return { name: row.name, ...(row.workflow ? { workflow: row.workflow } : {}) };
+  const job: { name: string; workflow?: string } = { name: row.name };
+
+  if (row.workflow) job.workflow = row.workflow;
+
+  return job;
 }
 
 /** The job for a `run` message, or undefined when its row isn't stored yet. */

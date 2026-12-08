@@ -53,13 +53,10 @@ export async function releasesToken(
 
 /** Fetches the recent releases from GitHub and saves any that are new. */
 export async function syncRunnerReleases(db: Db, token?: string, fetcher: typeof fetch = fetch) {
-  const response = await fetcher(RELEASES_URL, {
-    headers: {
-      accept: "application/vnd.github+json",
-      "user-agent": userAgent,
-      ...(token ? { authorization: `Bearer ${token}` } : {}),
-    },
-  });
+  const headers = new Headers({ accept: "application/vnd.github+json", "user-agent": userAgent });
+
+  if (token) headers.set("authorization", `Bearer ${token}`);
+  const response = await fetcher(RELEASES_URL, { headers });
 
   if (!response.ok)
     throw new Error(`Could not list actions/runner releases. Status ${response.status}.`);

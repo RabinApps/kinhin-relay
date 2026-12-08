@@ -163,15 +163,21 @@ export function lintJobAnnotations(results: LintResult[]): JobAnnotation[] {
     .map(({ tool, problem }): JobAnnotation => {
       const columns = oneLineColumns(problem);
 
-      return {
+      const annotation: JobAnnotation = {
         level: JOB_LEVEL[problem.level],
         title: problem.title ?? tool,
         message: problem.message,
         path: problem.path,
         startLine: problem.line,
         endLine: problem.endLine ?? problem.line,
-        ...(columns ? { startColumn: columns.start, endColumn: columns.end } : {}),
       };
+
+      if (columns) {
+        annotation.startColumn = columns.start;
+        annotation.endColumn = columns.end;
+      }
+
+      return annotation;
     });
 
   return [...errored, ...problems];
@@ -397,15 +403,22 @@ export function lintUnavailableOutput(reason: string): CheckRunOutput {
 function annotation(problem: Problem): NonNullable<CheckRunOutput["annotations"]>[number] {
   const columns = oneLineColumns(problem);
 
-  return {
+  const annotation: NonNullable<CheckRunOutput["annotations"]>[number] = {
     path: problem.path,
     start_line: problem.line,
     end_line: problem.endLine ?? problem.line,
-    ...(columns ? { start_column: columns.start, end_column: columns.end } : {}),
     annotation_level: problem.level === "error" ? "failure" : problem.level,
-    ...(problem.title ? { title: problem.title } : {}),
     message: problem.message,
   };
+
+  if (columns) {
+    annotation.start_column = columns.start;
+    annotation.end_column = columns.end;
+  }
+
+  if (problem.title) annotation.title = problem.title;
+
+  return annotation;
 }
 
 function plural(count: number, noun: string) {

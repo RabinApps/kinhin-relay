@@ -65,7 +65,6 @@ export default defineConfig({
       files: inheritedFiles,
       rules: {
         "anti-slop/no-chained-type-assertions": "off",
-        "anti-slop/no-conditional-empty-object-spread": "off",
         "anti-slop/no-known-value-widening": "off",
         "anti-slop/no-module-mocking": "off",
         "anti-slop/no-object-parameters": "off",

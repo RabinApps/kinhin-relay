@@ -70,11 +70,12 @@ export function digestWeek(at: Date): Window | null {
 }
 
 const monthDay = (ms: number, withMonth: boolean) =>
-  new Date(ms).toLocaleDateString("en-US", {
-    timeZone: "UTC",
-    ...(withMonth ? { month: "short" } : {}),
-    day: "numeric",
-  });
+  new Date(ms).toLocaleDateString(
+    "en-US",
+    withMonth
+      ? { timeZone: "UTC", month: "short", day: "numeric" }
+      : { timeZone: "UTC", day: "numeric" },
+  );
 
 /** "Nov 23 – 29", or "Nov 30 – Dec 6" across a month. */
 export function periodLabel({ from, to }: Window) {

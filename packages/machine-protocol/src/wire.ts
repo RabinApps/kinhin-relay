@@ -184,18 +184,17 @@ function connect(id: RequestId, payload: unknown): ClientFrame {
 
   if (!hello.success) return refused(undefined, id, "invalid_message", hello.error.message);
 
-  return {
-    kind: "message",
-    message: hello.data,
-    wire: {
-      protocol: SOCKET_PROTOCOL,
-      stream: id,
-      client: { name: request.client.name, version: request.client.version },
-      capabilities,
-      hostPool: main.id,
-      ...(vm ? { vmPool: vm.id } : {}),
-    },
+  const wire: Wire = {
+    protocol: SOCKET_PROTOCOL,
+    stream: id,
+    client: { name: request.client.name, version: request.client.version },
+    capabilities,
+    hostPool: main.id,
   };
+
+  if (vm) wire.vmPool = vm.id;
+
+  return { kind: "message", message: hello.data, wire };
 }
 
 function status(wire: Wire, id: RequestId, payload: unknown): ClientFrame {
@@ -278,14 +277,17 @@ export const PONG = JSON.stringify(SocketPong.make({}));
 
 function itemFor(wire: Wire, message: GatewayMessage): SocketItem | null {
   switch (message.type) {
-    case "run":
-      return {
-        type: "run",
+    case "run": {
+      const run = {
+        type: "run" as const,
         routeId: message.routeId,
         poolId: message.isolated && wire.vmPool ? wire.vmPool : wire.hostPool,
         jitConfig: message.jitConfig,
-        ...(message.job ? { job: message.job } : {}),
       };
+
+      return message.job ? { ...run, job: message.job } : run;
+    }
+
     case "paused":
       return {
         type: "paused",

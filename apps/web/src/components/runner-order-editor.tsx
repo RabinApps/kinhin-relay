@@ -953,7 +953,9 @@ function capOf(step: RunnerStep): Cap {
 
 /** The step with `cap` in place of its own, keeping whether it's turned off. */
 function withCap(step: HostedStep | Extract<RunnerStep, { key: "github" }>, cap: Cap): RunnerStep {
-  const base = { key: step.key, ...(step.skipped ? { skipped: true as const } : {}) };
+  const base: { key: typeof step.key; skipped?: true } = { key: step.key };
+
+  if (step.skipped) base.skipped = true;
 
   if (cap.kind === "zero") return { ...base, limit: { percent: 100 } } as RunnerStep;
 

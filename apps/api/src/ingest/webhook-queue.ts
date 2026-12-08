@@ -50,6 +50,7 @@ import { retryFailedRun } from "../routing/retries.ts";
 import { routingLabelFromLabels } from "../github/github-runners.ts";
 import { routeIdFromLabels, routeLabel } from "../routing/routing.ts";
 import { pickedLabel, routedStep } from "../routing/route-decisions.ts";
+import type { PickWork } from "../routing/pick.ts";
 import { strandedJobName } from "../routing/stranded-jobs.ts";
 import { hostedProviderOf } from "@kinhin-relay/providers";
 import { takeoverName } from "../routing/provider-takeover.ts";
@@ -398,13 +399,18 @@ async function routeJob(
 
   // On `queued`, wake a PickRunner for the job, which answers it with the Router's route.
   if (message.action === "queued" && message.installationId) {
-    await env.PICK_RUNNER.getByName(String(message.job.id)).start({
+    const work: PickWork = {
       jobId: message.job.id,
       installationId: message.installationId,
       repo: message.repository.fullName,
-      ...queuedAtOf(message.job.createdAt),
-      ...(workspaceId ? { workspaceId } : {}),
-    });
+    };
+
+    const queuedAt = queuedAtOf(message.job.createdAt);
+
+    if (queuedAt !== undefined) work.queuedAt = queuedAt;
+
+    if (workspaceId) work.workspaceId = workspaceId;
+    await env.PICK_RUNNER.getByName(String(message.job.id)).start(work);
   }
 
   return { handler: "pick", labels: message.job.labels };
@@ -717,5 +723,5 @@ async function startContainerRunner(
 function queuedAtOf(createdAt: string | null | undefined) {
   const at = createdAt ? Date.parse(createdAt) : NaN;
 
-  return Number.isFinite(at) ? { queuedAt: at } : {};
+  return Number.isFinite(at) ? at : undefined;
 }

@@ -67,15 +67,18 @@ export const depot: BillingAdapter = {
     let pageToken: string | undefined;
 
     for (let page = 0; page < MAX_PAGES; page++) {
+      const request: Record<string, unknown> = {
+        timeRange: { startAt: window.start.toISOString(), endAt: window.end.toISOString() },
+        statuses: ["GITHUB_ACTIONS_JOB_STATUS_FINISHED"],
+        pageSize: 250,
+      };
+
+      if (pageToken) request.pageToken = pageToken;
+
       const response = await call<{ jobs?: DepotJob[]; nextPageToken?: string | null }>(
         ctx,
         "ListGithubActionsJobs",
-        {
-          timeRange: { startAt: window.start.toISOString(), endAt: window.end.toISOString() },
-          statuses: ["GITHUB_ACTIONS_JOB_STATUS_FINISHED"],
-          pageSize: 250,
-          ...(pageToken ? { pageToken } : {}),
-        },
+        request,
       );
 
       for (const job of response.jobs ?? []) {

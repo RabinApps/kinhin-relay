@@ -136,13 +136,17 @@ export async function verifyInstallState(
     const next = dashboardPath(n);
     const origin = httpOrigin(o);
 
-    return {
-      expiresAt: e,
-      ...(typeof u === "string" ? { userId: u } : {}),
-      ...(next ? { next } : {}),
-      ...(origin ? { origin } : {}),
-      ...(typeof s === "string" && s ? { signup: s } : {}),
-    };
+    const install: InstallState = { expiresAt: e };
+
+    if (typeof u === "string") install.userId = u;
+
+    if (next) install.next = next;
+
+    if (origin) install.origin = origin;
+
+    if (typeof s === "string" && s) install.signup = s;
+
+    return install;
   } catch {
     return null;
   }

@@ -972,23 +972,21 @@ describe("choosing a machine's workspaces (#363)", () => {
     method: string,
     path: string,
     init: { cookie?: string; token?: string; body?: unknown },
-  ) =>
-    app.request(
-      `/api${path}`,
-      {
-        method,
-        headers: {
-          ...(init.body === undefined ? {} : { "content-type": "application/json" }),
-          ...(init.token
-            ? { authorization: `Bearer ${init.token}` }
-            : init.cookie
-              ? { cookie: init.cookie, origin: env.BETTER_AUTH_URL }
-              : {}),
-        },
-        ...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
-      },
-      env,
-    );
+  ) => {
+    const headers = new Headers();
+
+    if (init.body !== undefined) headers.set("content-type", "application/json");
+
+    if (init.token) headers.set("authorization", `Bearer ${init.token}`);
+    else if (init.cookie) {
+      headers.set("cookie", init.cookie);
+      headers.set("origin", env.BETTER_AUTH_URL);
+    }
+
+    const body = init.body === undefined ? undefined : JSON.stringify(init.body);
+
+    return app.request(`/api${path}`, { method, headers, body }, env);
+  };
 
   test("/device lists your workspaces and which ones you only joined", async () => {
     const { team, own } = await ownAndJoined("device-list");

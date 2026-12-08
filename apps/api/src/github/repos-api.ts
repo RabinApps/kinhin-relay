@@ -26,18 +26,21 @@ export async function createCheckRun(
     externalId?: string;
   },
 ) {
+  const run: Record<string, unknown> = {
+    name: check.name,
+    head_sha: check.headSha,
+    status: "completed",
+    conclusion: check.conclusion,
+    output: { title: check.title, summary: check.summary },
+  };
+
+  if (check.externalId) run.external_id = check.externalId;
+
   const body = await sendJson<{ html_url?: string | null }>(
     token,
     "POST",
     `/repos/${repo}/check-runs`,
-    {
-      name: check.name,
-      head_sha: check.headSha,
-      status: "completed",
-      conclusion: check.conclusion,
-      output: { title: check.title, summary: check.summary },
-      ...(check.externalId ? { external_id: check.externalId } : {}),
-    },
+    run,
   );
 
   return { url: body.html_url ?? null };

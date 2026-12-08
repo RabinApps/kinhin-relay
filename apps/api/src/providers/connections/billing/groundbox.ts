@@ -197,7 +197,9 @@ export const groundbox: BillingAdapter = {
     let cursor: string | null = null;
 
     for (let page = 0; page < MAX_PAGES; page++) {
-      const query = new URLSearchParams({ limit: "200", ...(cursor ? { cursor } : {}) });
+      const query = new URLSearchParams({ limit: "200" });
+
+      if (cursor) query.set("cursor", cursor);
 
       const body = await requestJson<{ data?: LedgerEntry[]; next_cursor?: string | null }>(
         ctx,

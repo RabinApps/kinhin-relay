@@ -41,13 +41,11 @@ export class AppError extends Error {
   }
 
   toJSON(): ErrorBody {
-    return {
-      error: {
-        code: this.code,
-        message: this.message,
-        ...(this.details === undefined ? {} : { details: this.details }),
-      },
-    };
+    const error: ErrorBody["error"] = { code: this.code, message: this.message };
+
+    if (this.details !== undefined) error.details = this.details;
+
+    return { error };
   }
 }
 

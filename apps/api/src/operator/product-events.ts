@@ -50,10 +50,11 @@ const workspaceActor = (workspaceId: string) => `workspace:${workspaceId}`;
  * and discards a personless `$groupidentify` outright.
  */
 function base(workspaceId: string | null) {
-  return {
-    app: "api",
-    ...(workspaceId ? { $groups: { workspace: workspaceId } } : {}),
-  };
+  const properties: { app: "api"; $groups?: { workspace: string } } = { app: "api" };
+
+  if (workspaceId) properties.$groups = { workspace: workspaceId };
+
+  return properties;
 }
 
 /** The product events for what happened in [since, until), oldest first. */

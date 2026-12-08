@@ -554,7 +554,7 @@ export function helloColumns(
   },
   now: Date,
 ) {
-  return {
+  const columns = {
     os: hello.os,
     arch: hello.arch,
     isolatedOs: hello.isolated?.os ?? null,
@@ -568,8 +568,11 @@ export function helloColumns(
     clientName: hello.client?.name ?? null,
     clientVersion: hello.client?.version ?? null,
     runnerVersion: hello.runnerVersion ?? null,
-    ...(hello.device ? deviceColumns(hello.device, now) : {}),
   };
+
+  if (!hello.device) return columns;
+
+  return { ...columns, ...deviceColumns(hello.device, now) };
 }
 
 /**
@@ -635,12 +638,12 @@ export async function revokeMachines(env: Env, db: Db, where: SQL, actorUserId: 
     .returning();
 
   for (const machine of machines) {
+    const data: { machineName: string; source?: "github" } = { machineName: machine.name };
+
+    if (machine.source === "github") data.source = "github";
     await recordMachineEvents(db, machine, {
       type: "machine.revoked",
-      data: {
-        machineName: machine.name,
-        ...(machine.source === "github" ? { source: "github" as const } : {}),
-      },
+      data,
       machineId: machine.id,
       actorUserId,
     });

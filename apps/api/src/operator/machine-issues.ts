@@ -14,11 +14,13 @@ import type { HealthAlert, Outcome, WorkspaceAlert } from "./health-issues.ts";
 const PREFIX = "machine:";
 
 /** The machine's health issue: failing with why (`cause`), or cleared when `cause` is left out. */
-export const machineIssue = (workspaceId: string, machineId: string, cause?: string): Outcome => ({
-  key: `${PREFIX}${workspaceId}:${machineId}`,
-  kind: "machine",
-  ...(cause === undefined ? {} : { error: cause }),
-});
+export function machineIssue(workspaceId: string, machineId: string, cause?: string): Outcome {
+  const outcome: Outcome = { key: `${PREFIX}${workspaceId}:${machineId}`, kind: "machine" };
+
+  if (cause !== undefined) outcome.error = cause;
+
+  return outcome;
+}
 
 // The workspace and machine a machine issue's key names.
 function parseKey(key: string) {

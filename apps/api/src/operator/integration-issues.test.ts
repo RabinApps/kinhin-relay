@@ -85,7 +85,7 @@ test("emails a workspace's owners when its GitHub minutes limit can't be applied
       .update(schema.workspace)
       .set({
         runnerOrder: JSON.stringify({
-          steps: [{ key: "github", ...(limit ? { limit: { percent: 80 } } : {}) }],
+          steps: [limit ? { key: "github", limit: { percent: 80 } } : { key: "github" }],
         }),
       })
       .where(eq(schema.workspace.id, workspace.id));

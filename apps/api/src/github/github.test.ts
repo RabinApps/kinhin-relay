@@ -135,12 +135,13 @@ async function setup(
 }
 
 // GitHub's `installation.created`, sent as `installerId` (a GitHub user id) installed it.
-const installed = (github: GitHubInstallation, installerId?: number) =>
-  webhook("installation", {
-    action: "created",
-    installation: github,
-    ...(installerId === undefined ? {} : { sender: { id: installerId, login: "installer" } }),
-  });
+function installed(github: GitHubInstallation, installerId?: number) {
+  const payload: Record<string, unknown> = { action: "created", installation: github };
+
+  if (installerId !== undefined) payload.sender = { id: installerId, login: "installer" };
+
+  return webhook("installation", payload);
+}
 
 async function current(cookie: string) {
   const response = await call("/workspaces/current", cookie);

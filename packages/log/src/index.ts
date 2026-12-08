@@ -134,14 +134,15 @@ export interface SerializedError {
 export function serializeError(error: unknown, depth = 0, withStack = true): SerializedError {
   if (!(error instanceof Error)) return { name: "Error", message: String(error) };
 
-  return {
-    name: error.name,
-    message: error.message,
-    ...(withStack && error.stack ? { stack: error.stack } : {}),
-    ...(error.cause !== undefined && depth < 3
-      ? { cause: serializeError(error.cause, depth + 1, withStack) }
-      : {}),
-  };
+  const serialized: SerializedError = { name: error.name, message: error.message };
+
+  if (withStack && error.stack) serialized.stack = error.stack;
+
+  if (error.cause !== undefined && depth < 3) {
+    serialized.cause = serializeError(error.cause, depth + 1, withStack);
+  }
+
+  return serialized;
 }
 
 // One line for a terminal: `14:02:11 INFO routing.decision  job routed  result=routed …`.
