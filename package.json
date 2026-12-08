@@ -47,6 +47,7 @@
     "screenshots": "node scripts/screenshots.mjs",
     "tegami": "node scripts/tegami.mts",
     "tegami:lint": "node scripts/tegami-lint.mts",
+    "machine-contract": "node scripts/machine-contract.mts && oxfmt packages/machine-protocol/machine-contract.json",
     "plugin-skills:sync": "node scripts/sync-plugin-skills.mjs",
     "lint:fix": "oxlint --fix apps packages tests",
     "infra:dev": "nub run --filter @kinhin-relay/infra dev",

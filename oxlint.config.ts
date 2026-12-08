@@ -12,6 +12,7 @@ const effectFiles = [
   "apps/webhooks/src/index.ts",
   "apps/webhooks/src/ingress.ts",
   "apps/api/src/effect/**",
+  "packages/machine-protocol/src/contract/**",
 ];
 
 // Every directory written before the solzero rules applied.

@@ -26,6 +26,7 @@ import { FeedbackLive } from "./feedback.ts";
 import { FlagsLive } from "./flags.ts";
 import { HealthLive } from "./health.ts";
 import { StatusLive } from "./status.ts";
+import { ContractLive } from "./contract.ts";
 import { TelemetryLive } from "./telemetry.ts";
 import { AuthRoutesLive } from "./auth.ts";
 import { MiddlewareLive } from "./middleware.ts";
@@ -35,6 +36,7 @@ const ApiLayer = Layer.mergeAll(HttpApiBuilder.layer(KinhinRelayApi), AuthRoutes
   Layer.provide([
     HealthLive,
     StatusLive,
+    ContractLive,
     FlagsLive,
     TelemetryLive,
     FeedbackLive,

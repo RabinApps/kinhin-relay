@@ -42,6 +42,9 @@ export function sharedCookieDomain(env: Pick<Env, "SESSION_COOKIE_DOMAIN">, host
 // The client_id `kinhin-relay connect` sends with its device code requests.
 export const MACHINE_CLIENT_ID = "kinhin-relay-cli";
 
+// Every client that signs a machine in with a device code: the CLI, and Kinhin, the Mac app.
+export const MACHINE_CLIENT_IDS: readonly string[] = [MACHINE_CLIENT_ID, "kinhin"];
+
 // Organization endpoints that don't fit workspaces whose members come from GitHub (#317): email
 // invites, removing or leaving (GitHub would add the person back on their next sync), and
 // renaming or deleting a workspace (it's the installation; uninstall the App instead).
@@ -213,7 +216,7 @@ export function createAuth(
       // for its code at /api/auth/oauth2/token instead (src/auth/agent-auth.ts).
       oauthDeviceAuthorization({
         verificationUri: new URL("/device", env.BETTER_AUTH_URL).toString(),
-        validateClient: (clientId) => clientId === MACHINE_CLIENT_ID,
+        validateClient: (clientId) => MACHINE_CLIENT_IDS.includes(clientId),
         // Short: an approval link someone else started is only good for a few minutes.
         expiresIn: "15m",
         interval: "5s",

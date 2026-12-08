@@ -50,6 +50,14 @@ export class StatusGroup extends HttpApiGroup.make("status").add(
 ) {}
 
 /**
+ * GET /api/openapi.json: the machine contract (@kinhin-relay/machine-protocol/contract), with the
+ * client versions and socket protocols this Relay supports. Public, readable from any origin.
+ */
+export class ContractGroup extends HttpApiGroup.make("contract").add(
+  HttpApiEndpoint.get("get", "/api/openapi.json", { success: Schema.Unknown }),
+) {}
+
+/**
  * GET /api/flags: every flag's value for the signed-in user in their active workspace. UserMiddleware
  * and WorkspaceMiddleware run first.
  */
@@ -1285,6 +1293,7 @@ export class AdminProvidersGroup extends HttpApiGroup.make("adminProviders")
 export class KinhinRelayApi extends HttpApi.make("kinhin-relay")
   .add(HealthGroup)
   .add(StatusGroup)
+  .add(ContractGroup)
   .add(FlagsGroup)
   .add(TelemetryGroup)
   .add(FeedbackGroup)

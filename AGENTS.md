@@ -30,6 +30,10 @@ Format with oxfmt (`nub run format`) and lint with Oxlint (`nub run lint`), whic
 
 Test files share one module graph per Vitest worker (`vitest.config.ts`), so a test that changes module-level state, such as a cache or a stubbed global, must undo it. A file that calls `vi.mock` runs on its own graph instead.
 
+## Machine contract
+
+What machine clients (the CLI and Kinhin) call is a contract of its own in `packages/machine-protocol/src/contract`. When you change a route a machine calls, or what it answers, update the contract and run `nub run machine-contract`. See [docs/machine-contract.md](docs/machine-contract.md).
+
 ## API errors
 
 The API answers every failure with a code from `@kinhin-relay/errors`: `throw new AppError("CODE")` in a route, and add new codes to `packages/errors/src/codes.ts` rather than returning a string. See [packages/errors/README.md](packages/errors/README.md).

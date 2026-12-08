@@ -17,6 +17,7 @@ import {
   userWorkspaces,
 } from "../../machines/machines.ts";
 import { isBillingProvider } from "@kinhin-relay/providers";
+import type { MachineSharing } from "@kinhin-relay/activity";
 import {
   chooseWorkspace,
   connectProvider,
@@ -59,7 +60,10 @@ const MachineConnectBody = z.object({
 });
 
 /** The person who enrolled the machine, as a list of one, or none for a machine without an owner. */
-function machineOwner(db: Db, machine: { userId: string | null }) {
+function machineOwner(
+  db: Db,
+  machine: { userId: string | null },
+): Promise<{ id: string; name: string; email: string }[]> {
   if (!machine.userId) return Promise.resolve([]);
 
   return db
@@ -98,7 +102,7 @@ export const machineTokenRoutes = {
   me: async (c: RequestContext<MachineEnv>) => {
     const { machine, machineDb: db } = c.var;
 
-    const [{ workspace, workspaces }, [enrolledBy], status] = await Promise.all([
+    const [{ workspace, workspaces }, owners, status] = await Promise.all([
       presentMachineWorkspaces(db, machine),
       machineOwner(db, machine),
       c.env.MACHINE_LINK.getByName(machine.id).status(),
@@ -109,7 +113,7 @@ export const machineTokenRoutes = {
       // As in the claim: one workspace for CLI 0.5.0, and the full list.
       workspace,
       workspaces,
-      enrolledBy: enrolledBy ?? null,
+      enrolledBy: owners.at(0) ?? null,
     };
   },
   // `kinhin-relay feedback`, which Kinhin Relay for Mac uses to send a crash report the person saw and
@@ -313,7 +317,7 @@ export const machineTokenRoutes = {
 // their others.
 async function presentWorkspaceChoice(
   db: ReturnType<typeof createDb>,
-  machine: { id: string; name: string; sharing: string; userId: string | null },
+  machine: { id: string; name: string; sharing: MachineSharing; userId: string | null },
 ) {
   const [mine, rows] = await Promise.all([
     machine.userId ? userWorkspaces(db, machine.userId) : Promise.resolve([]),
