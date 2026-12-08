@@ -20,49 +20,16 @@ Times are epoch milliseconds (`*_ms`). Basin adds `__ingest_ts` and partitions b
 
 Streams, sinks and pipelines can't be changed once created. To change a schema, create `ci_jobs_v2` and the rest beside the old ones, then switch the binding.
 
-## Set up (once)
+## Set up
 
-Basin commands are in Wrangler:
-
-```sh
-cd apps/api
-# Bucket and catalog, with compaction and snapshot expiry handled by Cloudflare.
-npx wrangler r2 bucket create kinhin-relay-ci-archive
-npx wrangler basin catalog enable kinhin-relay-ci-archive
-npx wrangler basin catalog compaction enable kinhin-relay-ci-archive --target-size 256 --token "$CLOUDFLARE_API_TOKEN"
-npx wrangler basin catalog snapshot-expiration enable kinhin-relay-ci-archive --older-than-days 7 --retain-last 10 --token "$CLOUDFLARE_API_TOKEN"
-
-# Streams, from the schemas here. Only the Worker sends to them, so no HTTP endpoint.
-npx wrangler basin pipelines streams create ci_jobs --schema-file archive/ci_jobs.schema.json --http-enabled=false
-npx wrangler basin pipelines streams create ci_runs --schema-file archive/ci_runs.schema.json --http-enabled=false
-
-# Sinks write the Iceberg tables. CATALOG_TOKEN needs R2 Data Catalog and R2 storage write.
-npx wrangler basin pipelines sinks create ci_jobs_sink --type r2-data-catalog \
-  --bucket kinhin-relay-ci-archive --namespace ci --table jobs \
-  --catalog-token "$CATALOG_TOKEN" --compression zstd --roll-interval 300
-npx wrangler basin pipelines sinks create ci_runs_sink --type r2-data-catalog \
-  --bucket kinhin-relay-ci-archive --namespace ci --table runs \
-  --catalog-token "$CATALOG_TOKEN" --compression zstd --roll-interval 300
-
-npx wrangler basin pipelines create ci_jobs_pipeline --sql "INSERT INTO ci_jobs_sink SELECT * FROM ci_jobs"
-npx wrangler basin pipelines create ci_runs_pipeline --sql "INSERT INTO ci_runs_sink SELECT * FROM ci_runs"
-```
-
-Then add the stream ids (`npx wrangler basin pipelines streams list`) to `wrangler.jsonc` and deploy. Production's are already there:
-
-```jsonc
-"pipelines": [
-  { "stream": "<ci_jobs stream id>", "binding": "CI_JOBS_ARCHIVE" },
-  { "stream": "<ci_runs stream id>", "binding": "CI_RUNS_ARCHIVE" },
-],
-```
+`packages/infra/src/stack.ts` creates the R2 bucket, a stream per table, an R2 sink and a pipeline between them, and binds the streams as `CI_JOBS_ARCHIVE` and `CI_RUNS_ARCHIVE`. It does this only when `KINHIN_RELAY_ARCHIVE_R2_ACCESS_KEY_ID` and `KINHIN_RELAY_ARCHIVE_R2_SECRET_ACCESS_KEY` hold an R2 API token's credentials for the sink to write with; without them the archive is off.
 
 Files land 3 to 7 minutes after the first rows. After the first hourly run that archives anything, check the pipelines' metrics for dropped rows.
 
 ## Query
 
 ```sh
-npx wrangler basin sql query kinhin-relay-ci-archive \
+cf basin sql query <prefix>-ci-archive \
   "SELECT repository, count(*) AS jobs FROM ci.jobs GROUP BY repository ORDER BY jobs DESC LIMIT 20"
 ```
 

@@ -1,4 +1,4 @@
-// Runs first for /docs/* and / (run_worker_first in wrangler.jsonc), and for any path with no
+// Runs first for /docs/* and / (run_worker_first in packages/infra/src/stack.ts), and for any path with no
 // asset (not_found_handling is "none"); every other file is served straight from static assets.
 // - A page asked for with `Accept: text/markdown` gets its Markdown version instead of HTML, so
 //   agents don't have to know the .md URL: /docs/<slug>.md for docs pages, /index.md for /.

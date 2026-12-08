@@ -1,4 +1,4 @@
-// Wrangler bundles `.md` files as strings (the Text rule in wrangler.jsonc), and so do tests
+// Alchemy bundles `.md` files as strings (the Text rule in packages/infra/src/stack.ts), and so do tests
 // (vitest.config.ts).
 declare module "*.md" {
   const text: string;

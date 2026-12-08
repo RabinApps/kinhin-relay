@@ -27,7 +27,7 @@ import { log } from "./log.ts";
 import type { WeeklyDigest } from "./reports/weekly-digest.ts";
 
 // relay.kinhin.dev is the domain onboarded for Email Sending. Keep EMAIL_FROM inside the
-// binding's allowed_sender_addresses in wrangler.jsonc.
+// binding's allowed_sender_addresses in packages/infra/src/stack.ts.
 export const DEFAULT_FROM = "noreply@relay.kinhin.dev";
 
 /** A price the daily price check found, as the price-check email lists it. */

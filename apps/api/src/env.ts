@@ -16,7 +16,7 @@ import type { TelemetryMessage } from "./telemetry/export.ts";
 import type { JobLogMessage } from "./telemetry/logs.ts";
 import type { OperatorPingMessage } from "./operator/ping-queue.ts";
 
-// Bindings from wrangler.jsonc, plus Worker secrets (`cf workers secrets update`, or .dev.vars locally).
+// Bindings and settings from packages/infra/src/stack.ts, which `alchemy dev` and deploys both use.
 export interface Env extends AccessEnv {
   DB: D1Database;
   // Webhook dead letters (src/ingest/dead-letters.ts), and the queue a replay sends them back to.
@@ -39,10 +39,10 @@ export interface Env extends AccessEnv {
   // first machines, first machine runs and unroutable runs. A Worker secret.
   OPERATOR_SLACK_WEBHOOK_URL?: string;
   // Test accounts that aren't operators, left out of operator pings: GitHub user ids,
-  // comma-separated (wrangler.jsonc vars).
+  // comma-separated (packages/infra/src/stack.ts vars).
   OPERATOR_PINGS_IGNORE_GITHUB_IDS?: string;
   // PostHog project token for the server-side product events (src/operator/product-events.ts). Public, so
-  // it's a wrangler.jsonc var; unset, no events are sent.
+  // it's a packages/infra/src/stack.ts var; unset, no events are sent.
   POSTHOG_TOKEN?: string;
   // Loops (loops.so) API key, a Worker secret: new signups become Loops contacts for campaign email
   // (src/loops.ts). Unset, nothing is sent.

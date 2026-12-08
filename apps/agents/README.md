@@ -78,7 +78,7 @@ Emails are the person's own, not a workspace's, so `set_notification` changes on
 
 ## Run it locally
 
-Start the API (`pnpm --filter @kinhin-relay/api dev`), then `pnpm --filter @kinhin-relay/agents dev`. Wrangler connects the `API` binding to the local API. Tokens are only issued for the production URL, so local sign-in needs `AGENTS_MCP_URL` (API) and `MCP_URL` (here) pointed at the local server.
+`nub run dev` starts this Worker with the API and connects its `API` binding to the local API. Tokens are only issued for the production URL, so local sign-in needs `AGENTS_MCP_URL` (API) and `MCP_URL` (here) pointed at the local server.
 
 ## Deploy
 

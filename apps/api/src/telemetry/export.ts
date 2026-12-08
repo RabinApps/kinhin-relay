@@ -38,7 +38,7 @@ export interface TelemetryMessage {
   spans: Span[];
 }
 
-// The consumer's max_retries in wrangler.jsonc. With retryDelaySeconds that's about an hour.
+// The consumer's max_retries in packages/infra/src/stack.ts. With retryDelaySeconds that's about an hour.
 const MAX_ATTEMPTS = 8;
 
 type WorkflowJobMessage = Extract<WebhookMessage, { event: "workflow_job" }>;

@@ -4,13 +4,8 @@
   "license": "Apache-2.0",
   "type": "module",
   "scripts": {
-    "dev": "wrangler dev",
-    "deploy": "node scripts/deploy.ts",
-    "typecheck": "tsrs --noEmit && tsrs --noEmit -p tsconfig.test.json && tsrs --noEmit -p scripts",
-    "db:generate": "drizzle-kit generate",
-    "flags:pull": "wrangler flagship flags pull 95c8465d-fccc-4ab0-aca0-228994c84e52",
-    "db:migrate:local": "wrangler d1 execute kinhin-relay --local --file scripts/rename-legacy-migrations.sql && wrangler d1 migrations apply kinhin-relay --local",
-    "db:migrate:remote": "wrangler d1 execute kinhin-relay --remote --file scripts/rename-legacy-migrations.sql && wrangler d1 migrations apply kinhin-relay --remote"
+    "typecheck": "tsrs --noEmit && tsrs --noEmit -p tsconfig.test.json",
+    "db:generate": "drizzle-kit generate"
   },
   "dependencies": {
     "@better-auth/mcp": "catalog:",
@@ -40,7 +35,6 @@
   "devDependencies": {
     "@cloudflare/workers-types": "catalog:",
     "drizzle-kit": "1.0.0-rc.5-ab785fc",
-    "typescript": "catalog:",
-    "wrangler": "catalog:"
+    "typescript": "catalog:"
   }
 }

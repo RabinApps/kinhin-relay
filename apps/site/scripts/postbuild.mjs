@@ -1,7 +1,7 @@
 // Adds the files that belong at the asset root after `astro build`:
 // - _redirects: /docs goes to the first page, Overview, since there is no docs home page. Pages
 //   that moved keep their old URLs working, with or without a trailing slash. Other trailing
-//   slashes are dropped by the asset server (html_handling in wrangler.jsonc). /sitemap.xml, where
+//   slashes are dropped by the asset server (html_handling in packages/infra/src/stack.ts). /sitemap.xml, where
 //   crawlers look first, goes to the sitemap index. The older well-known MCP card paths go to the
 //   server's own card (apps/agents/src/server-card.ts); /.well-known/ai-catalog.json points there too.
 //   The OAuth discovery paths go to the dashboard's, the auth server the MCP server and API use

@@ -9,7 +9,7 @@
  * renders the ping and posts it. A failed post retries with backoff. Each ping is keyed by what it's
  * about (operator_ping_sent), so a repeated message, or a second machine arriving, posts nothing.
  *
- * Two pings are about a stretch of time, so the 15-minute cron (wrangler.jsonc `triggers`) still
+ * Two pings are about a stretch of time, so the 15-minute cron (packages/infra/src/stack.ts `triggers`) still
  * reads them from D1 for the window that just ended: runs that couldn't be routed, rolled up per
  * workspace, and a workspace that adopted the relay and then took it out (src/routing/stickiness.ts,
  * judged from default-branch runs).

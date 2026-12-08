@@ -16,7 +16,7 @@ export default defineConfig({
   compressHTML: false,
   // There is no base: Starlight serves docs from src/content/docs/docs/, so they land at /docs.
   // URLs have no trailing slash. Pages still build to <path>/index.html; the asset server serves
-  // them at <path> and redirects <path>/ there (html_handling in wrangler.jsonc).
+  // them at <path> and redirects <path>/ there (html_handling in packages/infra/src/stack.ts).
   trailingSlash: "never",
   // /docs has no page of its own: send it to the first one, so header and app links can say /docs.
   redirects: {

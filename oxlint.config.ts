@@ -49,7 +49,6 @@ export default defineConfig({
     "**/node_modules/**",
     "**/dist/**",
     "**/coverage/**",
-    "**/.wrangler/**",
     "**/.alchemy/**",
     "**/*.gen.ts",
     "**/*.d.ts",

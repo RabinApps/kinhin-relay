@@ -1,6 +1,6 @@
 # Observability
 
-All four Workers send logs and traces to Workers Observability in the Cloudflare dashboard (`observability` in each `wrangler.jsonc`). Each Worker can also export the same logs and traces over OpenTelemetry (OTLP) to an outside backend.
+All four Workers send logs and traces to Workers Observability in the Cloudflare dashboard (`OBSERVABILITY` in `packages/infra/src/stack.ts`). Each Worker can also export the same logs and traces over OpenTelemetry (OTLP) to an outside backend.
 
 ## What gets traced
 
@@ -63,7 +63,7 @@ The API logs through `@kinhin-relay/log` (`apps/api/src/log.ts`), never `console
 - Durations are milliseconds and end in `Ms` (`waitMs`, `lagMs`). Fields a chart groups by take a short, fixed set of snake_case values.
 - An `error` field takes anything thrown and is logged as `{ name, message, stack, cause }`. Only `error` lines keep the stack. Workers Issues alerts on any line with a stack trace, so use `warn` for a failure the code handles (a retry or a fallback) and `error` for one someone should look at.
 
-Each entry point sets the ids its lines share with `withLogContext`: a request (its Ray ID as `requestId`), a webhook delivery (its delivery id), a routing decision. `annotate` adds the ids it puts on the span (user, workspace, machine) to the log context too. Run `pnpm dev` with `LOG_FORMAT=pretty` (in `.dev.vars.example`) to read lines in the terminal.
+Each entry point sets the ids its lines share with `withLogContext`: a request (its Ray ID as `requestId`), a webhook delivery (its delivery id), a routing decision. `annotate` adds the ids it puts on the span (user, workspace, machine) to the log context too. Set `LOG_FORMAT=pretty` to read lines in the terminal.
 
 ### Wide events
 
@@ -114,7 +114,7 @@ The API exports its logs and traces to Kinhin Relay's Grafana Cloud stack over O
 ### Export
 
 1. In the Cloudflare dashboard, go to **Observability** > **Destinations** and add `grafana-logs` and `grafana-traces`, with the stack's OTLP endpoints (`<otlp gateway>/v1/logs` and `/v1/traces`) and an `Authorization: Basic <base64 of instanceId:token>` header. The token is a Grafana Cloud access policy token with `logs:write` and `traces:write`. Cloudflare sends OTLP over HTTP with JSON, not protobuf.
-2. `apps/api/wrangler.jsonc` names both destinations, so they have to exist before it deploys.
+2. Name both destinations in the API Worker's `observability` settings in `packages/infra/src/stack.ts` on your fork. They have to exist before it deploys.
 
 The token lives in the destination, never in the repo. Every request is traced today. If volume outgrows the plan, set `traces.head_sampling_rate` (for example `0.1`).
 

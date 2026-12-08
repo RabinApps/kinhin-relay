@@ -15,7 +15,7 @@ The API, webhooks, agents and site Workers set `"workers_dev": false` and `"prev
 
 ## Admin views
 
-Paths under `/admin` and `/api/admin` on the dashboard Worker are for Kinhin Relay operators. Operators see an Admin section in the dashboard sidebar. Operators are users whose `role` column in the D1 `user` table is `operator`, which Better Auth puts on `session.user.role`. A change shows up within five minutes, the session cookie cache's lifetime. Grant the first operator with SQL, for example `wrangler d1 execute kinhin-relay --remote --command "update user set role = 'operator' where email = '...'"`. After that, operators grant and revoke each other on `/admin/users`. That list only decides who sees the links and who may use the D1 admin routes. Access decides who gets in. The old `/dev/*` paths redirect to `/admin/*`.
+Paths under `/admin` and `/api/admin` on the dashboard Worker are for Kinhin Relay operators. Operators see an Admin section in the dashboard sidebar. Operators are users whose `role` column in the D1 `user` table is `operator`, which Better Auth puts on `session.user.role`. A change shows up within five minutes, the session cookie cache's lifetime. Grant the first operator with SQL, for example `cf d1 execute` with `update user set role = 'operator' where email = '...'`. After that, operators grant and revoke each other on `/admin/users`. That list only decides who sees the links and who may use the D1 admin routes. Access decides who gets in. The old `/dev/*` paths redirect to `/admin/*`.
 
 `packages/access` checks the `Cf-Access-Jwt-Assertion` JWT that Access adds to each request it lets through:
 
@@ -60,7 +60,7 @@ A user delete also removes their sessions, GitHub sign-in and device codes, so a
 | `POST /api/admin/prices/:id/dismiss` | Turns a found price down. The check won't raise the same price again. Logged.                                      |
 | `POST /api/admin/prices/check`       | Runs the price check now.                                                                                          |
 
-Once a day (06:30 UTC, its own cron in `wrangler.jsonc`) the API reads each provider's price page, listed with its parser in `packages/providers/src/price-sources.ts`. A price that differs from the one jobs are priced at is saved to D1 `price_finding`, which prices nothing until an operator approves it on `/admin/prices`. The check emails `OPERATOR_ALERT_EMAIL`, and any operator who turned on Price changes in Account settings, when it finds a change or when a page stops reading (a parser throws rather than guess when a page changes shape). Each page's last check and error are in D1 `price_check`.
+Once a day (06:30 UTC, its own cron in `packages/infra/src/stack.ts`) the API reads each provider's price page, listed with its parser in `packages/providers/src/price-sources.ts`. A price that differs from the one jobs are priced at is saved to D1 `price_finding`, which prices nothing until an operator approves it on `/admin/prices`. The check emails `OPERATOR_ALERT_EMAIL`, and any operator who turned on Price changes in Account settings, when it finds a change or when a page stops reading (a parser throws rather than guess when a page changes shape). Each page's last check and error are in D1 `price_check`.
 
 ## Webhook dead letters
 
@@ -77,19 +77,19 @@ Agents can call these routes on `relay.kinhin.dev` with the service token. The A
 
 Replaying acts on production. Fix the cause first, then replay what failed. An hourly cron logs `webhook dead letters rising` when `DEAD_LETTER_ALERT_THRESHOLD` (10) or more land in an hour, and posts to `DEAD_LETTER_ALERT_WEBHOOK_URL` if that secret is set.
 
-Every 15 minutes the API also posts operator pings to `OPERATOR_SLACK_WEBHOOK_URL` (a Slack incoming webhook, a Worker secret set with `cf workers secrets update`): new signups, App installs, a workspace's first machine, its first run routed to a machine, someone's first use of the Mac app (once per person, from `mac_app_first_use`), and runs that couldn't be routed (one ping per workspace per window). Workspaces an operator is a member of or installed, and operators' own signups, are left out (`apps/api/src/operator/operator-pings.ts`). Test accounts that aren't operators (like `ajwhitetest`) are left out by GitHub user id in `OPERATOR_PINGS_IGNORE_GITHUB_IDS` (wrangler.jsonc vars).
+Every 15 minutes the API also posts operator pings to `OPERATOR_SLACK_WEBHOOK_URL` (a Slack incoming webhook, a Worker secret set with `cf workers secrets update`): new signups, App installs, a workspace's first machine, its first run routed to a machine, someone's first use of the Mac app (once per person, from `mac_app_first_use`), and runs that couldn't be routed (one ping per workspace per window). Workspaces an operator is a member of or installed, and operators' own signups, are left out (`apps/api/src/operator/operator-pings.ts`). Test accounts that aren't operators (like `ajwhitetest`) are left out by GitHub user id in `OPERATOR_PINGS_IGNORE_GITHUB_IDS`.
 
 ## Account setup
 
 All of this is already set up in the Kinhin Relay Zero Trust organization (team domain `kinhin-relay.cloudflareaccess.com`). Look in Zero Trust > Access to find each item.
 
-- **Application** `kinhin-relay-app previews`: self-hosted, with the destinations `*-kinhin-relay-app.relayrun.workers.dev` and `*-kinhin-relay-site.relayrun.workers.dev` and 24-hour sessions. Its AUD tag is in `previews.vars.ACCESS_AUD` in `apps/web/wrangler.jsonc`.
-- **Application** `kinhin-relay-app admin views`: self-hosted, with the destinations `relay.kinhin.dev/admin` and `relay.kinhin.dev/api/admin`, 24-hour sessions, and the same login methods and policies. Its AUD is the second entry of `vars.ACCESS_AUD` in `apps/web/wrangler.jsonc`, and the only entry in `apps/api/wrangler.jsonc`.
+- **Application** `kinhin-relay-app previews`: self-hosted, with the destinations `*-kinhin-relay-app.relayrun.workers.dev` and `*-kinhin-relay-site.relayrun.workers.dev` and 24-hour sessions. Its AUD tag goes in `ACCESS_AUD` for preview deploys.
+- **Application** `kinhin-relay-app admin views`: self-hosted, with the destinations `relay.kinhin.dev/admin` and `relay.kinhin.dev/api/admin`, 24-hour sessions, and the same login methods and policies. Its AUD goes in `ACCESS_AUD`, which `packages/infra/src/stack.ts` gives the dashboard and API Workers.
 - **Login methods**: GitHub (the `Kinhin Relay Cloudflare` OAuth app in the kinhin-relay org), Cloudflare login (limited to members of the Kinhin Relay account), and One-time PIN.
 - **Policy** `Kinhin Relay team` (Allow): members of the `kinhin-relay` GitHub org, plus the team's email addresses as a fallback. Adding someone to the GitHub org gives them access.
 - **Policy** `Kinhin Relay agents` (Service Auth): the `kinhin-relay-agents` service token. The token expires after one year.
 
-To rebuild the setup, create the application with the same domain and attach both policies, then copy the new AUD into `wrangler.jsonc`. Copy the admin views AUD (never the previews one) into `vars.ACCESS_AUD` in `apps/api/wrangler.jsonc`, which checks the JWT on `/api/admin/*`. Deploy `api`, `webhooks`, `agents`, `site` and `web` so that the `preview_urls` settings apply.
+To rebuild the setup, create the application with the same domain and attach both policies, then set the admin views AUD (never the previews one) as `ACCESS_AUD`, which the API checks the JWT against on `/api/admin/*`, and run `nub run infra:deploy`.
 
 ## Agent access
 
@@ -114,4 +114,4 @@ To rotate the token, create a new one, add it to the Service Auth policy, update
 
 ## Custom domains
 
-The dashboard Worker serves `relay.kinhin.dev` and fronts every other Worker on it. `kinhin-relay-app admin views` covers its admin paths. For each new host, add a destination to that app, or add a self-hosted Access application for the paths `<host>/admin` and `<host>/api/admin`, with the same two policies. Add any new AUD to the top-level `vars.ACCESS_AUD` in both `apps/web/wrangler.jsonc` and `apps/api/wrangler.jsonc`, separated by a comma from the AUDs already there. Admin views then work in production for allowed people and agents.
+The dashboard Worker serves `relay.kinhin.dev` and fronts every other Worker on it. `kinhin-relay-app admin views` covers its admin paths. For each new host, add a destination to that app, or add a self-hosted Access application for the paths `<host>/admin` and `<host>/api/admin`, with the same two policies. Add any new AUD to `ACCESS_AUD`, separated by a comma from the AUDs already there, and deploy. Admin views then work in production for allowed people and agents.

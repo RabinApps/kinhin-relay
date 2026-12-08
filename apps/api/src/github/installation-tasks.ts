@@ -9,7 +9,7 @@
  * Most kinds record or log their own failures and the next cron run repeats them, so a message
  * that still throws is retried once and then dropped. A weekly digest or a new installation's run
  * history runs only once, so it gets ONE_OFF_ATTEMPTS tries with backoff (max_retries in
- * wrangler.jsonc), and one that uses them all opens a `lost` health issue for operators.
+ * packages/infra/src/stack.ts), and one that uses them all opens a `lost` health issue for operators.
  */
 import { pollAccount } from "../providers/minutes/actions-billing.ts";
 import type { Env } from "../env.ts";
@@ -112,7 +112,7 @@ export async function handleInstallationTaskBatch(
 const REPEATED_ATTEMPTS = 2;
 
 // Tries for one that runs only once: with retryDelaySeconds' backoff, about a quarter of an hour.
-// The queue's max_retries in wrangler.jsonc allows this many deliveries.
+// The queue's max_retries in packages/infra/src/stack.ts allows this many deliveries.
 export const ONE_OFF_ATTEMPTS = 6;
 
 // The health issue a task's failures count toward: one per kind and installation, or for a one-off

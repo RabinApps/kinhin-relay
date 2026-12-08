@@ -43,11 +43,10 @@ in the account.
 
 ## Next
 
-**Stage 2, rest.** Bind container applications to `ContainerRunner`, `LintRunner` and
-`BlacksmithSyncer` (`Cloudflare.ContainerPlatform`); add the CI archive streams (Pipelines), Email
-Sending and the Workflow binding; build `apps/web` before deploy; add the marketing site as a
-hosted-only Worker; deploy a `dev` stage and remove the `wrangler.jsonc` files once Alchemy deploys
-match them.
+**Stage 2, rest.** Done: container applications for `ContainerRunner`, `LintRunner` and
+`BlacksmithSyncer` (`Cloudflare.ContainerPlatform`), the CI archive (Pipelines), Email Sending,
+the Workflow binding, the dashboard and the site all come from `packages/infra/src/stack.ts`, and
+the `wrangler.jsonc` files are gone. `nub run dev` runs everything locally without credentials.
 
 **Stage 3: Effect v4 and HttpApi.** In progress.
 
@@ -145,7 +144,7 @@ registry name `dev.kinhin.relay/mcp`. The Homebrew tap is `rabinapps/tap`, the a
 `RabinApps/kinhin-relay-actions`, and the GitHub Apps `kinhin-relay` and `kinhin-relay-spend`.
 
 Still to set up outside the repo: the `kinhin.dev` zone records, the actions repo, the tap, the
-GitHub Apps and a Cloudflare account for the deploy (the Wrangler configs still name the old one).
+GitHub Apps and a Cloudflare account for the deploy .
 
 Next: a Kinhin provider for self-hosted CI alongside the existing providers; keep Stripe billing
 for the hosted offering, off when no Stripe key is set.

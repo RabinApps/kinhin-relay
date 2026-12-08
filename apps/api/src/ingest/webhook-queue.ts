@@ -61,7 +61,7 @@ import type { Fields } from "@kinhin-relay/log";
 import { advanceEvaluation, resumeWaitingEvaluations } from "../reports/evaluations.ts";
 import { forgetGitHubTokens } from "../github/user-tokens.ts";
 
-// The main consumer's max_retries in wrangler.jsonc. From this attempt on, a failure records its
+// The main consumer's max_retries in packages/infra/src/stack.ts. From this attempt on, a failure records its
 // error so the dead letter can say why it failed.
 export const MAX_RETRIES = 6;
 

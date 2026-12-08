@@ -20,17 +20,15 @@ Machine-readable files for agents:
 - `/.well-known/ai-catalog.json`: points agents at the MCP server's card, which the server serves itself at `https://relay.kinhin.dev/mcp/server-card`. `/.well-known/mcp.json` and `/.well-known/mcp/server-card.json`, where older clients look, redirect there.
 
 ```sh
-pnpm --filter @kinhin-relay/site dev          # local dev server
-pnpm --filter @kinhin-relay/site build:site   # production build into dist/
-pnpm run deploy:site                         # build and deploy (from the repo root)
-pnpm run deploy:site:preview                 # build and upload a preview of the current branch
+nub run --filter @kinhin-relay/site dev          # Astro dev server for the site alone
+nub run --filter @kinhin-relay/site build:site   # production build into dist/
 ```
 
 `site` in `astro.config.mjs` is the absolute origin used by the canonical link and the Open Graph and Twitter share image tags; set `SITE_URL` to override it. Docs search (Pagefind) only works in `build` output.
 
 ## Deploys
 
-Workers Builds deploys it on merge to `main`, like the other Workers, with root directory `/` and deploy command `pnpm run deploy:site`. Branch and PR builds run `pnpm run deploy:site:preview`, which uploads a preview version.
+`nub run dev` serves the site with the rest of the app on http://localhost:3000, and `nub run infra:deploy` builds and deploys it with the other Workers (`packages/infra/src/stack.ts`).
 
 ## Host
 

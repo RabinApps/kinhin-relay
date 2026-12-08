@@ -2,15 +2,18 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import { ALCHEMY_DEV, Stage } from "alchemy";
+import * as Output from "alchemy/Output";
+import { Self } from "alchemy/Self";
 import * as Effect from "effect/Effect";
+import * as Match from "effect/Match";
 import * as Option from "effect/Option";
-import type * as Redacted from "effect/Redacted";
-import { type DeployConfig, deployConfig, hostFor, missingForDeploy } from "./config.ts";
+import * as Redacted from "effect/Redacted";
+import { type DeployConfig, deployConfig, missingForDeploy } from "./config.ts";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const app = (path: string) => resolve(REPO_ROOT, path);
 
-const COMPATIBILITY = { date: "2026-11-03", flags: ["nodejs_compat"] };
+const COMPATIBILITY = { date: "2026-11-02", flags: ["nodejs_compat"] };
 
 const OBSERVABILITY = {
   enabled: true,
@@ -18,50 +21,7 @@ const OBSERVABILITY = {
   traces: { enabled: true },
 };
 
-/** A custom domain when the deploy has one, else the Worker's workers.dev URL. */
-const domainFor = (config: DeployConfig, prefix: string) =>
-  Option.match(hostFor(config, prefix), {
-    onNone: () => ({ workersDev: true }),
-    onSome: (host) => ({ domain: host, workersDev: false }),
-  });
-
-/** Secrets the API reads from the Secrets Store, created from the deploy's values. */
-const storeSecrets = (config: DeployConfig) =>
-  Effect.gen(function* () {
-    const store = yield* Cloudflare.SecretsStore.Store("secrets");
-
-    const secret = (name: string, value: Redacted.Redacted<string>) =>
-      Cloudflare.SecretsStore.Secret(name, { store, name, value });
-
-    const optional = (name: string, value: Option.Option<Redacted.Redacted<string>>) =>
-      Option.match(value, {
-        onNone: () => Effect.succeed({}),
-        onSome: (present) => Effect.map(secret(name, present), (bound) => ({ [name]: bound })),
-      });
-
-    const required = yield* Effect.all(
-      {
-        GITHUB_APP_PRIVATE_KEY: secret("GITHUB_APP_PRIVATE_KEY", config.githubAppPrivateKey),
-        GITHUB_WEBHOOK_SECRET: secret("GITHUB_WEBHOOK_SECRET", config.githubWebhookSecret),
-      },
-      { concurrency: "unbounded" },
-    );
-
-    const extra = yield* Effect.all(
-      [
-        optional("PROVIDER_TOKEN_KEY", config.providerTokenKey),
-        optional("STRIPE_SECRET_KEY", config.stripeSecretKey),
-        optional("STRIPE_WEBHOOK_SECRET", config.stripeWebhookSecret),
-        optional("GITHUB_CHECK_WEBHOOK_SECRET", config.githubCheckWebhookSecret),
-        optional("GITHUB_SPEND_WEBHOOK_SECRET", config.githubSpendWebhookSecret),
-      ],
-      { concurrency: "unbounded" },
-    );
-
-    return { required, optional: Object.assign({}, ...extra) };
-  });
-
-/** Every queue and its consumer settings, as Kinhin Relay's wrangler.jsonc had them. */
+/** Every queue and its consumer settings. */
 const QUEUES = {
   WEBHOOK_QUEUE: { name: "github-webhooks", batchSize: 10, maxRetries: 6, dlq: true },
   INSTALLATION_TASKS: { name: "installation-tasks", batchSize: 10, maxRetries: 5, dlq: false },
@@ -82,6 +42,164 @@ const DURABLE_OBJECTS = {
   BLACKSMITH_SYNCER: "BlacksmithSyncer",
 } as const;
 
+/** The Durable Object classes that run a container, and the Dockerfile each one builds. */
+const CONTAINERS = [
+  { className: "ContainerRunner", id: "container-runner", context: "apps/api/container" },
+  { className: "LintRunner", id: "lint-runner", context: "packages/lint-runner" },
+  { className: "BlacksmithSyncer", id: "blacksmith-cli", context: "packages/blacksmith-cli" },
+] as const;
+
+/** A Worker's env entry for a value that may be unset: the entry, or nothing. */
+const present = <A, B>(name: string, value: Option.Option<A>, as: (value: A) => B) =>
+  Option.match(value, { onNone: () => ({}), onSome: (found) => ({ [name]: as(found) }) });
+
+const same = <A>(value: A) => value;
+
+/** Secrets the API and webhooks Workers read from the Secrets Store. */
+const storeSecrets = (config: DeployConfig) =>
+  Effect.gen(function* () {
+    const store = yield* Cloudflare.SecretsStore.Store("secrets");
+
+    const secret = (name: string, value: Redacted.Redacted<string>) =>
+      Cloudflare.SecretsStore.Secret(name, { store, name, value });
+
+    // Every secret is bound, empty when unset, so the Workers read an empty value rather than a
+    // missing binding.
+    return yield* Effect.all(
+      {
+        GITHUB_APP_PRIVATE_KEY: secret("GITHUB_APP_PRIVATE_KEY", config.githubAppPrivateKey),
+        GITHUB_WEBHOOK_SECRET: secret("GITHUB_WEBHOOK_SECRET", config.githubWebhookSecret),
+        GITHUB_CHECKS_APP_PRIVATE_KEY: secret(
+          "GITHUB_CHECKS_APP_PRIVATE_KEY",
+          config.githubChecksAppPrivateKey,
+        ),
+        GITHUB_CHECK_WEBHOOK_SECRET: secret(
+          "GITHUB_CHECK_WEBHOOK_SECRET",
+          config.githubCheckWebhookSecret,
+        ),
+        GITHUB_SPEND_APP_PRIVATE_KEY: secret(
+          "GITHUB_SPEND_APP_PRIVATE_KEY",
+          config.githubSpendAppPrivateKey,
+        ),
+        GITHUB_SPEND_WEBHOOK_SECRET: secret(
+          "GITHUB_SPEND_WEBHOOK_SECRET",
+          config.githubSpendWebhookSecret,
+        ),
+        PROVIDER_TOKEN_KEY: secret("PROVIDER_TOKEN_KEY", config.providerTokenKey),
+        BOAT_OAUTH_CLIENT_SECRET: secret(
+          "BOAT_OAUTH_CLIENT_SECRET",
+          Option.getOrElse(config.boatOauthClientSecret, () => Redacted.make("")),
+        ),
+        STRIPE_SECRET_KEY: secret(
+          "STRIPE_SECRET_KEY",
+          Option.getOrElse(config.stripeSecretKey, () => Redacted.make("")),
+        ),
+        STRIPE_WEBHOOK_SECRET: secret(
+          "STRIPE_WEBHOOK_SECRET",
+          Option.getOrElse(config.stripeWebhookSecret, () => Redacted.make("")),
+        ),
+      },
+      { concurrency: "unbounded" },
+    );
+  });
+
+/**
+ * The archive of finished jobs and runs (CI_JOBS_ARCHIVE, CI_RUNS_ARCHIVE): a Pipelines stream per
+ * kind, written as JSON to an R2 bucket. Only with R2 credentials for the sink to write with.
+ */
+const archive = (prefix: string, config: DeployConfig) =>
+  Option.match(config.archiveCredentials, {
+    onNone: () => Effect.succeed({}),
+    onSome: (credentials) =>
+      Effect.gen(function* () {
+        const bucket = yield* Cloudflare.R2.Bucket("ci-archive", { name: `${prefix}-ci-archive` });
+
+        const stream = (kind: "jobs" | "runs") =>
+          Effect.gen(function* () {
+            const source = yield* Cloudflare.Basin.Stream(`ci-${kind}`, {});
+
+            const sink = yield* Cloudflare.Basin.Sink(`ci-${kind}-sink`, {
+              type: "r2",
+              config: { bucket, path: kind, credentials },
+            });
+
+            yield* Cloudflare.Basin.Pipeline(`ci-${kind}-pipeline`, {
+              sql: Output.interpolate`INSERT INTO ${sink.name} SELECT * FROM ${source.name}`,
+            });
+
+            return source;
+          });
+
+        return { CI_JOBS_ARCHIVE: yield* stream("jobs"), CI_RUNS_ARCHIVE: yield* stream("runs") };
+      }),
+  });
+
+/** Builds a container's image and attaches it to its Durable Object class on the API Worker. */
+const bindContainer = (
+  api: Cloudflare.Worker,
+  prefix: string,
+  container: (typeof CONTAINERS)[number],
+): Effect.Effect<void> =>
+  // SAFETY: Self and DurableObjectScope below provide the Worker and Durable Object that bind
+  // reads (as in SolZeroAI/platform's API stack); their tags' types don't match the services the
+  // bind names, so the requirements don't narrow on their own.
+  (bound(api, prefix, container) as Effect.Effect<unknown>).pipe(Effect.asVoid);
+
+const bound = (api: Cloudflare.Worker, prefix: string, container: (typeof CONTAINERS)[number]) =>
+  Cloudflare.ContainerPlatform(container.id, {
+    context: app(container.context),
+    dockerfile: app(`${container.context}/Dockerfile`),
+    instanceType: "standard",
+    name: `${prefix}-${container.id}`,
+  }).pipe(
+    Effect.flatMap((application) =>
+      Cloudflare.ContainerPlatform.bind(application).pipe(
+        Effect.provideService(Self(Cloudflare.WorkerTypeId), api),
+        Effect.provideService(
+          Cloudflare.DurableObjectScope,
+          durableObjectOf(api, container.id, container.className),
+        ),
+      ),
+    ),
+  );
+
+// The API Worker's namespace for a class, as ContainerPlatform.bind reads it.
+function durableObjectOf(api: Cloudflare.Worker, logicalId: string, className: string) {
+  const namespace = {
+    Type: "Cloudflare.DurableObject",
+    LogicalId: logicalId,
+    kind: "Cloudflare.DurableObject",
+    name: className,
+    namespaceId: api.durableObjectNamespaces.pipe(
+      Output.map((namespaces) => namespaces[className]),
+    ),
+  };
+
+  // SAFETY: ContainerPlatform.bind reads only Type, LogicalId, kind, name and namespaceId from the
+  // namespace, which this literal has (as in SolZeroAI/platform's API stack).
+  // oxlint-disable-next-line anti-slop/no-chained-type-assertions -- Cloudflare.DurableObject is an Alchemy resource type this literal can't satisfy, and the resource isn't Schema-decodable.
+  return namespace as unknown as Cloudflare.DurableObject;
+}
+
+// Sessions need a secret. `alchemy dev` signs local ones with a fixed value when none is set; a
+// deploy can't get this far without one (missingForDeploy).
+function authSecret(config: DeployConfig, dev: boolean) {
+  return Match.value({ dev, empty: Redacted.value(config.betterAuthSecret) === "" }).pipe(
+    Match.when({ dev: true, empty: true }, () =>
+      Redacted.make("kinhin-relay-local-dev-only-secret"),
+    ),
+    Match.orElse(() => config.betterAuthSecret),
+  );
+}
+
+// `alchemy dev` serves the dashboard, and so the whole app, on port 3000.
+function devServer(dev: boolean): Partial<Pick<Cloudflare.Website.ViteProps, "dev">> {
+  return Match.value(dev).pipe(
+    Match.when(true, () => ({ dev: { port: 3000, strictPort: true } })),
+    Match.orElse(() => ({})),
+  );
+}
+
 export const kinhinRelay = Effect.gen(function* () {
   const stage = yield* Stage;
   const config = yield* deployConfig;
@@ -94,7 +212,7 @@ export const kinhinRelay = Effect.gen(function* () {
   const prefix = `kinhin-relay-${stage}`;
 
   const db = yield* Cloudflare.D1.Database("db", {
-    name: `${prefix}`,
+    name: prefix,
     migrations: app("apps/api/migrations"),
   });
 
@@ -118,6 +236,7 @@ export const kinhinRelay = Effect.gen(function* () {
 
   const flags = yield* Cloudflare.Flagship.App("flags", { name: prefix });
   const secrets = yield* storeSecrets(config);
+  const archives = yield* archive(prefix, config);
 
   const durableObjects = Object.fromEntries(
     Object.entries(DURABLE_OBJECTS).map(([binding, className]) => [
@@ -126,16 +245,26 @@ export const kinhinRelay = Effect.gen(function* () {
     ]),
   );
 
+  const email = Option.match(config.emailFrom, {
+    onNone: () => Effect.succeed({}),
+    onSome: (from) =>
+      Effect.map(
+        Cloudflare.Email.SendEmail("EMAIL", { allowedSenderAddresses: [from] }),
+        (binding) => ({ EMAIL: binding, EMAIL_FROM: from }),
+      ),
+  });
+
   const webhooks = yield* Cloudflare.Worker("webhooks", {
     name: `${prefix}-webhooks`,
     main: app("apps/webhooks/src/index.ts"),
     compatibility: COMPATIBILITY,
     observability: OBSERVABILITY,
-    ...domainFor(config, "webhooks"),
+    workersDev: false,
     env: {
       WEBHOOK_QUEUE: queues.WEBHOOK_QUEUE,
-      GITHUB_WEBHOOK_SECRET: secrets.required.GITHUB_WEBHOOK_SECRET,
-      ...secrets.optional,
+      GITHUB_WEBHOOK_SECRET: secrets.GITHUB_WEBHOOK_SECRET,
+      GITHUB_CHECK_WEBHOOK_SECRET: secrets.GITHUB_CHECK_WEBHOOK_SECRET,
+      GITHUB_SPEND_WEBHOOK_SECRET: secrets.GITHUB_SPEND_WEBHOOK_SECRET,
     },
   });
 
@@ -144,17 +273,19 @@ export const kinhinRelay = Effect.gen(function* () {
     main: app("apps/api/src/index.ts"),
     compatibility: COMPATIBILITY,
     observability: OBSERVABILITY,
-    ...domainFor(config, "api"),
+    workersDev: false,
     // The 15-minute usage poll and relay sweep, the hourly dead-letter check, the daily price
-    // check, and the operator digest (apps/api/src/effect/scheduled.ts tells them apart by the cron string).
+    // check, and the operator digest (apps/api/src/effect/scheduled.ts tells them apart).
     crons: ["0 * * * *", "*/15 * * * *", "30 6 * * *", "0 13 * * *"],
     env: {
       DB: db,
       DEAD_LETTERS: deadLetters,
       ...queues,
       ...durableObjects,
-      GITHUB_APP_PRIVATE_KEY: secrets.required.GITHUB_APP_PRIVATE_KEY,
-      ...secrets.optional,
+      ...secrets,
+      ...archives,
+      ...(yield* email),
+      EVALUATIONS: Cloudflare.Workflow("evaluations", { className: "EvaluationWorkflow" }),
       FLAGS: flags,
       AI: Cloudflare.Workers.AI(),
       CF_VERSION_METADATA: Cloudflare.Workers.VersionMetadata(),
@@ -173,18 +304,31 @@ export const kinhinRelay = Effect.gen(function* () {
       AI_GATEWAY_ID: `${prefix}-ai-gateway`,
       BETTER_AUTH_URL: config.dashboardUrl,
       DASHBOARD_URL: config.dashboardUrl,
-      AGENTS_MCP_URL: Option.match(hostFor(config, "agents"), {
-        onNone: () => "",
-        onSome: (host) => `https://${host}/mcp`,
-      }),
-      BETTER_AUTH_SECRET: config.betterAuthSecret,
+      AGENTS_MCP_URL: config.dashboardUrl === "" ? "" : `${config.dashboardUrl}/mcp`,
+      BETTER_AUTH_SECRET: authSecret(config, dev),
       GITHUB_APP_ID: config.githubAppId,
       GITHUB_APP_SLUG: config.githubAppSlug,
       GITHUB_APP_CLIENT_ID: config.githubAppClientId,
       GITHUB_APP_CLIENT_SECRET: config.githubAppClientSecret,
+      GITHUB_CHECKS_APP_ID: config.githubChecksAppId,
+      GITHUB_SPEND_APP_ID: config.githubSpendAppId,
       DEAD_LETTER_ALERT_THRESHOLD: "10",
+      ...present("BOAT_OAUTH_CLIENT_ID", config.boatOauthClientId, same),
+      ...present("GROUNDBOX_OAUTH_CLIENT_ID", config.groundboxOauthClientId, same),
+      ...present("FEEDBACK_EMAIL", config.feedbackEmail, same),
+      ...present("ACCESS_TEAM_DOMAIN", config.accessTeamDomain, same),
+      ...present("ACCESS_AUD", config.accessAud, same),
+      ...present("POSTHOG_TOKEN", config.posthogToken, same),
+      ...present("LOOPS_API_KEY", config.loopsApiKey, same),
     },
   });
+
+  // Building the images needs Docker, which `alchemy dev` only uses when asked to.
+  if (config.containers)
+    yield* Effect.all(
+      CONTAINERS.map((container) => bindContainer(api, prefix, container)),
+      { concurrency: "unbounded" },
+    );
 
   yield* Effect.all(
     Object.entries(QUEUES).map(([binding, queue]) =>
@@ -209,9 +353,13 @@ export const kinhinRelay = Effect.gen(function* () {
     main: app("apps/agents/src/index.ts"),
     compatibility: COMPATIBILITY,
     observability: OBSERVABILITY,
-    ...domainFor(config, "agents"),
+    workersDev: false,
+    // The skills it serves are Markdown files, imported as text.
+    rules: [{ type: "Text", globs: ["**/*.md"] }],
     env: {
       API: api,
+      MCP_URL: `${config.dashboardUrl}/mcp`,
+      AUTH_ISSUER: `${config.dashboardUrl}/api/auth`,
       LIMITER: Cloudflare.RateLimit("LIMITER", {
         namespaceId: 4101,
         simple: { limit: 120, period: 60 },
@@ -219,34 +367,45 @@ export const kinhinRelay = Effect.gen(function* () {
     },
   });
 
-  const web = yield* Cloudflare.Worker("web", {
-    name: `${prefix}-app`,
-    main: app("apps/web/worker/index.ts"),
+  // The landing pages at / and the docs at /docs, built by Astro.
+  const site = yield* Cloudflare.Website.StaticSite("site", {
+    name: `${prefix}-site`,
+    command: "nub run build",
+    cwd: app("apps/site"),
+    outdir: app("apps/site/dist"),
+    main: app("apps/site/worker/index.ts"),
     compatibility: COMPATIBILITY,
-    observability: OBSERVABILITY,
-    ...domainFor(config, "app"),
+    workersDev: false,
     assets: {
-      directory: app("apps/web/dist"),
-      config: {
-        notFoundHandling: "single-page-application",
-        runWorkerFirst: [
-          "/api/*",
-          "/admin",
-          "/admin/*",
-          "/.well-known/*",
-          "/ingest/*",
-          "/evaluate/*",
-        ],
-      },
+      runWorkerFirst: ["/", "/docs/*", "/ingest/*"],
+      htmlHandling: "drop-trailing-slash",
+      notFoundHandling: "none",
     },
-    env: { API: api, WEBHOOKS: webhooks },
   });
 
-  return {
-    stage,
-    api: api.url,
-    webhooks: webhooks.url,
-    agents: agents.url,
-    dashboard: web.url,
-  };
+  // The front door: one host serves the site, the dashboard, the API, webhooks and the MCP server
+  // by path (apps/web/worker/index.ts).
+  const web = yield* Cloudflare.Website.Vite("web", {
+    name: `${prefix}-app`,
+    rootDir: app("apps/web"),
+    main: "worker/index.ts",
+    compatibility: COMPATIBILITY,
+    observability: OBSERVABILITY,
+    ...Option.match(config.domain, {
+      onNone: () => ({ workersDev: true }),
+      onSome: (host) => ({ domain: host, workersDev: false }),
+    }),
+    ...devServer(dev),
+    assets: { runWorkerFirst: true, notFoundHandling: "single-page-application" },
+    env: {
+      API: api,
+      WEBHOOKS: webhooks,
+      AGENTS: agents,
+      SITE: site,
+      ...present("ACCESS_TEAM_DOMAIN", config.accessTeamDomain, same),
+      ...present("ACCESS_AUD", config.accessAud, same),
+    },
+  });
+
+  return { stage, url: web.url };
 });

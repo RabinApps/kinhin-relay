@@ -15,7 +15,7 @@ const tests = {
 };
 
 export default defineConfig({
-  // `.md` imports as text, the way Wrangler bundles them (apps/agents/src/skills.ts).
+  // `.md` imports as text, the way the agents Worker's Text rule bundles them (apps/agents/src/skills.ts).
   plugins: [
     {
       name: "markdown-text",

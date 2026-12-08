@@ -64,9 +64,7 @@ Add components with `pnpm dlx shadcn@latest add <name>` from `apps/web`
 
 ## Deploy
 
-`wrangler.jsonc` pins the Kinhin Relay Cloudflare account (`account_id`); run
-`pnpm run deploy:web` from the repo root.
-Deploy `apps/api`, `apps/webhooks`, `apps/agents` and `apps/site` first: the service bindings need
-them to exist. In production `relay.kinhin.dev` is this Worker's custom domain, and it is the
+`nub run infra:deploy` deploys this Worker after `apps/api`, `apps/webhooks`, `apps/agents` and
+`apps/site`, since its service bindings need them to exist. In production `relay.kinhin.dev` is this Worker's custom domain, and it is the
 host's front door (`worker/index.ts`): `/api/*`, `/mcp`, webhooks and the site's pages reach their
 Workers through the bindings, so none of them needs a route.

@@ -6,7 +6,7 @@ Kinhin Relay account (app id `95c8465d-fccc-4ab0-aca0-228994c84e52`). You turn a
 yourself, for a workspace, for a percentage of people or for everyone in the Cloudflare dashboard,
 and the change reaches every Worker within about 30 seconds without a deploy.
 
-Only the API evaluates flags, through the `FLAGS` binding in `apps/api/wrangler.jsonc`. The
+Only the API evaluates flags, through the `FLAGS` binding that `packages/infra/src/stack.ts` gives the API Worker. The
 dashboard reads them from `GET /api/flags`, because reading Flagship from the browser would need a
 Cloudflare API token in the page.
 
@@ -85,16 +85,9 @@ Don't add personal data such as emails to the context.
 
 ## Local development
 
-`wrangler dev` evaluates flags against a local store that starts empty, so every flag is off.
-Copy the real flags down with:
-
-```sh
-pnpm --filter @kinhin-relay/api flags:pull
-```
-
-To change a flag only on your machine, use `npx wrangler flagship flags … --local` from
-`apps/api`. Tests run without the binding, so every flag is off unless a test passes a stub as
-`FLAGS` (see `apps/api/src/flags.test.ts`).
+`nub run dev` evaluates flags against a local store that starts empty, so every flag is off. Tests
+run without the binding too, so every flag is off unless a test passes a stub as `FLAGS` (see
+`apps/api/src/flags.test.ts`).
 
 ## Retire a flag
 

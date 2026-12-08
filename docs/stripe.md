@@ -20,7 +20,7 @@ The API talks to Stripe through one client (`apps/api/src/stripe/client.ts`) and
    - URL: `https://relay.kinhin.dev/api/stripe/webhook`
    - API version: the one `GET /api/admin/stripe` shows as `apiVersion`.
    - Events: pick any for now, such as `customer.created`. Billing will list the ones it handles.
-4. Save both secrets in the account's Secrets Store (`eac3493b9fef4234a832f5f3fdcc8a41`), where the GitHub App keys are. `apps/api/wrangler.jsonc` binds them to `kinhin-relay-api` by name:
+4. Set both secrets as `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` in the environment you deploy from. `packages/infra/src/stack.ts` stores them in the stage's Secrets Store and binds them to the API Worker, so the next `nub run infra:deploy` picks them up. To set them in an existing store by hand instead:
 
    ```sh
    set -a; source .env; set +a
@@ -38,11 +38,10 @@ Live mode is the same steps with a live restricted key and a live webhook endpoi
 
 ## Locally
 
-`wrangler dev` reads a local Secrets Store. Seed it once with a sandbox key, then forward events with the Stripe CLI:
+`nub run dev` passes `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` from your `.env` to the local API. Put a sandbox key in `.env`, start the app, then forward events with the Stripe CLI:
 
 ```sh
-npx wrangler secrets-store secret create eac3493b9fef4234a832f5f3fdcc8a41 --name STRIPE_SECRET_KEY --scopes workers -c apps/api/wrangler.jsonc
-stripe listen --forward-to http://localhost:8787/api/stripe/webhook
+stripe listen --forward-to http://localhost:3000/api/stripe/webhook
 ```
 
-`stripe listen` prints a `whsec_...` signing secret: store it locally the same way as `STRIPE_WEBHOOK_SECRET`. `stripe trigger customer.created` sends an event through it.
+`stripe listen` prints a `whsec_...` signing secret: put it in `.env` as `STRIPE_WEBHOOK_SECRET` and restart `nub run dev`. `stripe trigger customer.created` sends an event through it.

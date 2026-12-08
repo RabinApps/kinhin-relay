@@ -66,7 +66,7 @@ Either way, the `LintRunner` opens a `Lint / <tool>` check run per tool, boots t
 
 Jobs with `runs-on: kinhin-relay-container` run on a real runner in a Cloudflare Container (`src/routing/container-runner.ts`, `src/durable-objects/container-runner.ts`). On `queued`, a `ContainerRunner` Durable Object keyed by job id mints a one-job JIT runner on that label and starts a `standard-1` container (½ vCPU, 4 GiB) from GitHub's runner image with Node 24, pnpm, oxlint and oxfmt preinstalled (`container/Dockerfile`). Node sits in the tool cache, so `actions/setup-node` with `node-version: 24` needs no download. The runner takes one job and exits, which stops the container. A one-minute alarm stops a container whose runner got no job within 10 minutes or ran past an hour, and deletes its runner.
 
-Only orgs in `CONTAINER_RUNNER_ORGS` get containers, since each one is billed to this account. Runners join the org's runner group named **Default Public** when it exists, and Default otherwise. Container runners are one-job and disposable, so that group can safely allow public repositories. `pnpm run deploy` builds and pushes the image only when `container/` changed (see [Deploy](#deploy)).
+Only orgs in `CONTAINER_RUNNER_ORGS` get containers, since each one is billed to this account. Runners join the org's runner group named **Default Public** when it exists, and Default otherwise. Container runners are one-job and disposable, so that group can safely allow public repositories. Alchemy builds and pushes the image on deploy when `KINHIN_RELAY_CONTAINERS=true` (see [Deploy](#deploy)).
 
 ## Actions usage
 
@@ -80,51 +80,31 @@ The same cron sweeps stale pick runners (`src/routing/pick-sweep.ts`). The hourl
 
 - `src/effect/api.ts` declares every endpoint as an Effect `HttpApi`, with the middleware each one runs (`src/effect/middleware.ts`, over the guards in `src/middleware`). Endpoints behind `SessionMiddleware` get `c.var.auth`, `c.var.user`, `c.var.session` and `c.var.db`. The auth instance is made per request because Workers only hand out bindings per request. `src/app.ts` sets the log context and hands every request to the Effect handler (`src/effect/handler.ts`). Better Auth's cookie cache is on, so most session checks skip D1.
 - Workspaces are Better Auth organizations stored under gateway names: `workspace`, `workspace_member`, `workspace_invitation` and `session.active_workspace_id` (mapped in `workspaces()` in `src/auth/auth.ts`). `github_installation` is keyed by the installation id with one nullable `workspace_id`, so a workspace connects many installations and each installation belongs to at most one workspace (null while unclaimed). Routes that act on a workspace go behind `WorkspaceMiddleware` (`requireWorkspace` in `src/middleware/workspace.ts`), which checks membership in D1.
-- `src/db/schema.ts` is the Drizzle schema for D1. `pnpm db:generate` writes migrations into `migrations/`, and Wrangler applies them. See [Migrations](#migrations).
+- `src/db/schema.ts` is the Drizzle schema for D1. `nub run db:generate` writes migrations into `migrations/`, and Alchemy applies them. See [Migrations](#migrations).
 - `src/durable-objects/` holds the Durable Objects: `PickRunner` (one per pick job), `Router` (one per workspace, holding machine reservations and routes), `MachineLink` (one per machine, holding its WebSocket), `LintRunner` (one per commit or lint job), `ContainerRunner` (one per container job) and `BlacksmithSyncer` (one per workspace, running Blacksmith's CLI in [`packages/blacksmith-cli`](../../packages/blacksmith-cli) to read the workspace's Blacksmith usage with its connected org token). Logic that doesn't need Durable Object APIs, such as `src/routing/routing.ts` and `durable-objects/machine-session.ts`, lives beside them so it can be tested on its own.
 
 ## Migrations
 
-Change `src/db/schema.ts`, then run `pnpm db:generate`. Drizzle names the file with a UTC timestamp prefix (`20261104160202_workspaces.sql`), so two branches that each add a migration don't both claim `0002`. Don't use `wrangler d1 migrations create`, which numbers files and skips the Drizzle snapshot. `src/migrations.test.ts` fails on any file that isn't timestamp-prefixed or isn't in `migrations/meta/_journal.json`.
+Change `src/db/schema.ts`, then run `nub run db:generate` from `apps/api`. Drizzle writes a folder named with a UTC timestamp (`migrations/20261104160202_workspaces/migration.sql`) beside a schema snapshot, so two branches that each add a migration don't clash.
 
-Merging to `main` applies new migrations to the production database: the `Apply D1 migrations` workflow runs `pnpm db:migrate:remote` with the `CLOUDFLARE_API_TOKEN` secret. It is the only thing that migrates production: the Workers Builds deploy (`pnpm run deploy:api`) does not. Migrations must be safe to run against the Worker that's already deployed, since the workflow can land before the new Worker does.
-
-The first four migrations were renamed from `0000_init.sql`, `0001_workspaces.sql`, `0002_installation_repository_selection.sql` and `0003_installation_github_state_at.sql`. Wrangler tracks applied migrations by filename, so `db:migrate:local` and `db:migrate:remote` first run `scripts/rename-legacy-migrations.sql`, which renames those rows in `d1_migrations` and does nothing on a fresh database or once they're renamed. It can go once every database (including your local `.wrangler` state) has been migrated with it.
+Alchemy applies new migrations to the stage's D1 database on `nub run dev` and on every deploy, before the Workers update. Migrations must be safe to run against the Worker that's already deployed.
 
 ## Run it locally
 
-```sh
-cp .dev.vars.example .dev.vars   # fill in the GitHub App's OAuth client and a secret
-pnpm db:migrate:local
-pnpm dev                          # http://localhost:8787/api/health
-```
+Run `nub run dev` from the repo root. It starts this Worker with the rest of the app on http://localhost:3000 (try `/api/health`), with local D1 and migrations applied. It needs no credentials.
 
 ## Deploy
 
-Deploys still go through Wrangler (`wrangler.jsonc` pins the Kinhin Relay account). The one-time setup below uses the [cf CLI](https://developers.cloudflare.com/cf/), which reads the account from `CLOUDFLARE_ACCOUNT_ID`, so load the repo's `.env` first (`set -a; source .env; set +a`). Then:
+`packages/infra/src/stack.ts` defines this Worker, its bindings, queues, crons, R2 buckets and containers, and `nub run infra:deploy` deploys them with Alchemy. Deploy from your own fork with your own Cloudflare account, never from this repository. Container images build with Docker on deploy when `KINHIN_RELAY_CONTAINERS=true`.
+
+Alchemy stores `GITHUB_APP_PRIVATE_KEY` and the other secrets in the stage's Secrets Store from your environment. Give the key as PKCS#8 PEM, since GitHub downloads PKCS#1, which WebCrypto can't import:
 
 ```sh
-pnpm db:migrate:remote      # the D1 Migrations workflow does this on merge to main; only needed by hand for a new database
-cf workers secrets update BETTER_AUTH_SECRET --worker kinhin-relay-api --type secret_text --text "$(openssl rand -base64 32)"
-                            # and GITHUB_APP_CLIENT_ID, GITHUB_APP_CLIENT_SECRET the same way
-cf r2 buckets create --name kinhin-relay-webhook-dead-letters   # once; a deploy fails until it exists
-cf r2 buckets lifecycle update kinhin-relay-webhook-dead-letters \
-  --rules '[{"id":"expire-30d","enabled":true,"conditions":{"prefix":""},"deleteObjectsTransition":{"condition":{"type":"Age","maxAge":2592000}}}]'
-pnpm run deploy:api         # from the repo root; deploys only, no migrations
+export GITHUB_APP_PRIVATE_KEY="$(openssl pkcs8 -topk8 -nocrypt -in kinhin-relay.*.private-key.pem)"
 ```
 
-`pnpm run deploy` (`scripts/deploy.ts`) runs `wrangler deploy` without rebuilding container images that haven't changed. It tags each image (`container/`, `packages/lint-runner/`) by a hash of its folder. When the Cloudflare registry already has that tag, it reuses the image. Otherwise it builds and pushes it with `wrangler containers build --push`, which needs Docker. It then deploys from `wrangler.deploy.jsonc`, a generated copy of `wrangler.jsonc` that points each container at its digest-pinned image. Plain `wrangler deploy` still works but rebuilds both images every time. Pass `--dry-run` to see which images would be built.
-
-`GITHUB_APP_PRIVATE_KEY` comes from the account's Secrets Store, not a Worker secret, and a deploy fails until it exists there. Store it once as PKCS#8 PEM (GitHub downloads PKCS#1, which WebCrypto can't import):
-
-```sh
-cf secrets-store secrets create eac3493b9fef4234a832f5f3fdcc8a41 --body "$(jq -n \
-  --arg v "$(openssl pkcs8 -topk8 -nocrypt -in kinhin-relay.*.private-key.pem)" \
-  '[{name: "GITHUB_APP_PRIVATE_KEY", value: $v, scopes: ["workers"]}]')"
-```
-
-The browser never talks to this Worker directly: the dashboard Worker (`apps/web`) forwards `/api/*` here over a service binding, so `BETTER_AUTH_URL` (in `wrangler.jsonc` vars) is the shared host's origin, `https://relay.kinhin.dev`. `.dev.vars` overrides it for local dev. Deploy this Worker before `apps/web`, since the binding needs it to exist. The GitHub App's callback URL is `<BETTER_AUTH_URL>/api/auth/callback/github`. Its webhook URL, `https://relay.kinhin.dev/api/webhooks/github`, reaches the webhooks Worker (`apps/webhooks`), not this one.
+The browser never talks to this Worker directly: the dashboard Worker (`apps/web`) forwards `/api/*` here over a service binding, so `BETTER_AUTH_URL` (set in `packages/infra/src/stack.ts`) is the shared host's origin, `https://relay.kinhin.dev`. Deploy this Worker before `apps/web`, since the binding needs it to exist. The GitHub App's callback URL is `<BETTER_AUTH_URL>/api/auth/callback/github`. Its webhook URL, `https://relay.kinhin.dev/api/webhooks/github`, reaches the webhooks Worker (`apps/webhooks`), not this one.
 
 ### Sign-in on dashboard previews
 
-Workers Builds previews of the dashboard (`<alias>-kinhin-relay-app.relayrun.workers.dev`) forward `/api/*` to this production Worker too, so a signed-in preview acts on production data. Better Auth's `oAuthProxy` plugin makes sign-in work there without another GitHub callback URL: GitHub always returns to `<BETTER_AUTH_URL>/api/auth/callback/github`, production exchanges the code and redirects to `<preview>/api/auth/callback/github/oauth-proxy` with the profile encrypted under `BETTER_AUTH_SECRET` (valid for 60 seconds), and the preview sets the session cookie. On `relayrun.workers.dev` hosts that cookie is shared across the whole domain (`SESSION_COOKIE_DOMAIN`), so signing in once on production workers.dev or any preview signs you in on every preview URL, per-branch and per-commit alike; signing out anywhere there signs you out everywhere there. Other hosts keep host-only cookies. Only origins matching `PREVIEW_ORIGINS` (wrangler vars) can start a proxied sign-in; any other host gets handed back to production. The old dashboard host `kinhin-relay-app.relayrun.workers.dev`, which older CLIs still open, is in `PREVIEW_ORIGINS` too, so it signs in the same way. When the dashboard moves to its own custom domain for good, point `BETTER_AUTH_URL` there, add its callback URL to the GitHub App, and update `PREVIEW_ORIGINS` together.
+Workers Builds previews of the dashboard (`<alias>-kinhin-relay-app.relayrun.workers.dev`) forward `/api/*` to this production Worker too, so a signed-in preview acts on production data. Better Auth's `oAuthProxy` plugin makes sign-in work there without another GitHub callback URL: GitHub always returns to `<BETTER_AUTH_URL>/api/auth/callback/github`, production exchanges the code and redirects to `<preview>/api/auth/callback/github/oauth-proxy` with the profile encrypted under `BETTER_AUTH_SECRET` (valid for 60 seconds), and the preview sets the session cookie. On `relayrun.workers.dev` hosts that cookie is shared across the whole domain (`SESSION_COOKIE_DOMAIN`), so signing in once on production workers.dev or any preview signs you in on every preview URL, per-branch and per-commit alike; signing out anywhere there signs you out everywhere there. Other hosts keep host-only cookies. Only origins matching `PREVIEW_ORIGINS` can start a proxied sign-in; any other host gets handed back to production. The old dashboard host `kinhin-relay-app.relayrun.workers.dev`, which older CLIs still open, is in `PREVIEW_ORIGINS` too, so it signs in the same way. When the dashboard moves to its own custom domain for good, point `BETTER_AUTH_URL` there, add its callback URL to the GitHub App, and update `PREVIEW_ORIGINS` together.

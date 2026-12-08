@@ -5,12 +5,12 @@ import type { Env } from "./env.ts";
 import { createTestEnv } from "./testing.ts";
 
 // Sign-in from a dashboard preview, end to end through the oAuthProxy plugin, with GitHub's OAuth
-// endpoints stubbed. Uses the production BETTER_AUTH_URL and the PREVIEW_ORIGINS from wrangler.jsonc.
-const production = "https://relay.kinhin.dev";
-const preview = "https://feature-x-kinhin-relay-app.relayrun.workers.dev";
+// endpoints stubbed. Uses the BETTER_AUTH_URL and PREVIEW_ORIGINS test values from testing.ts.
+const production = "https://relay.example.com";
+const preview = "https://feature-x-kinhin-relay-app.example.workers.dev";
 
 // The old workers.dev dashboard, which older CLIs still open, signs in the same way.
-const oldDashboard = "https://kinhin-relay-app.relayrun.workers.dev";
+const oldDashboard = "https://kinhin-relay-app.example.workers.dev";
 
 let env: Env;
 
@@ -125,12 +125,12 @@ describe("preview sign-in", () => {
       const cookie = cookiesFrom(completed);
       expect(cookie).toContain("session_token");
 
-      // Both share the cookie across relayrun.workers.dev, so one sign-in covers every preview URL.
+      // Both share the cookie across example.workers.dev, so one sign-in covers every preview URL.
       const sessionCookie = completed.headers
         .getSetCookie()
         .find((set) => set.includes("session_token"))!;
 
-      expect(/domain=([^;]+)/i.exec(sessionCookie)?.[1]).toBe("relayrun.workers.dev");
+      expect(/domain=([^;]+)/i.exec(sessionCookie)?.[1]).toBe("example.workers.dev");
 
       const session = await app.request(
         `${preview}/api/auth/get-session`,
@@ -198,13 +198,13 @@ describe("preview sign-in", () => {
 });
 
 describe("sharedCookieDomain", () => {
-  const env = { SESSION_COOKIE_DOMAIN: "relayrun.workers.dev" };
+  const env = { SESSION_COOKIE_DOMAIN: "example.workers.dev" };
   test.each([
-    ["kinhin-relay-app.relayrun.workers.dev", "relayrun.workers.dev"],
-    ["feature-x-kinhin-relay-app.relayrun.workers.dev", "relayrun.workers.dev"],
-    ["relayrun.workers.dev", undefined],
-    ["evilrelayrun.workers.dev", undefined],
-    ["relayrun.workers.dev.evil.com", undefined],
+    ["kinhin-relay-app.example.workers.dev", "example.workers.dev"],
+    ["feature-x-kinhin-relay-app.example.workers.dev", "example.workers.dev"],
+    ["example.workers.dev", undefined],
+    ["evilexample.workers.dev", undefined],
+    ["example.workers.dev.evil.com", undefined],
     ["relay.kinhin.dev", undefined],
     ["localhost", undefined],
   ])("%s -> %s", (host, expected) => {
@@ -212,6 +212,6 @@ describe("sharedCookieDomain", () => {
   });
 
   test("is off without SESSION_COOKIE_DOMAIN", () => {
-    expect(sharedCookieDomain({}, "kinhin-relay-app.relayrun.workers.dev")).toBeUndefined();
+    expect(sharedCookieDomain({}, "kinhin-relay-app.example.workers.dev")).toBeUndefined();
   });
 });

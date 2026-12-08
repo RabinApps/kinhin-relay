@@ -25,4 +25,4 @@ The API's adapter (`apps/api/src/providers/connections/billing/blacksmith.ts`) r
 - `src/protocol.ts` (exported as `@kinhin-relay/blacksmith-cli/protocol`): the port and the request and response types.
 - `src/commands.ts`: the CLI arguments, how far back `jobs list` reaches, when paging stops, and how errors are classified and scrubbed.
 - `src/server.ts`: the HTTP server the container runs. Node runs it as TypeScript directly (type stripping), so it uses no TypeScript-only syntax.
-- `Dockerfile`: the image. `apps/api/wrangler.jsonc` points at it, and deploying the API builds and pushes it when anything in this folder changed (and then needs Docker).
+- `Dockerfile`: the image. `packages/infra/src/stack.ts` points at it, and Alchemy builds and pushes it on deploy when `KINHIN_RELAY_CONTAINERS=true` (and then needs Docker).

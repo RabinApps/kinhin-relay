@@ -17,7 +17,7 @@
  *   (public/_redirects).
  * - Every other path, the landing page and /docs included, goes to the site Worker (apps/site).
  *
- * `run_worker_first` in wrangler.jsonc is on for every path, so this runs before the assets layer.
+ * `run_worker_first` in packages/infra/src/stack.ts is on for every path, so this runs before the assets layer.
  */
 import { gateAdmin, isAdminPath, type AccessEnv } from "@kinhin-relay/access";
 import { isPostHogPath, proxyPostHog } from "@kinhin-relay/posthog-proxy";

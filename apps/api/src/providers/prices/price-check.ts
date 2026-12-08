@@ -1,5 +1,5 @@
 /**
- * The daily price check (a cron in wrangler.jsonc). Reads each provider's price page
+ * The daily price check (a cron in packages/infra/src/stack.ts). Reads each provider's price page
  * (PRICE_SOURCES in @kinhin-relay/providers), or the price file the provider publishes when an
  * operator set one in Admin › Providers, and finds each price that differs from the one jobs are
  * priced at. A change from a provider's own file applies at once when it passes autoApplies; any

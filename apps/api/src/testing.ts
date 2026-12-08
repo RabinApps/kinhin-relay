@@ -2,14 +2,13 @@ import { fileURLToPath } from "node:url";
 import { readdirSync, readFileSync } from "node:fs";
 import { makeSignature } from "better-auth/crypto";
 import { expect } from "vitest";
-import { parseJsonc } from "../scripts/container-images.ts";
 import { app } from "./app.ts";
 import { createAuth } from "./auth/auth.ts";
 import type { Env } from "./env.ts";
 import { createTestD1 } from "./testing-d1.ts";
 import { createTestR2 } from "./testing-r2.ts";
 
-// Test helpers for running the app against the vars in wrangler.jsonc, an in-memory D1
+// Test helpers for running the app against the vars below, an in-memory D1
 // (testing-d1.ts) with the committed migrations, and an in-memory R2 for dead letters. Durable
 // Objects, queues and email are left out: a test that needs one stubs it. `before` stops short of
 // the migration with that file name, for testing a migration on data; `env` replaces bindings.
@@ -45,12 +44,30 @@ export async function createTestEnv({
 
 const migrations = new URL("../migrations/", import.meta.url);
 
-const wrangler = readFileSync(
-  fileURLToPath(new URL("../wrangler.jsonc", import.meta.url).href),
-  "utf8",
-);
-
-const { vars } = parseJsonc(wrangler) as { vars: Env };
+// The plain-text settings a deploy gives the API (packages/infra/src/stack.ts), with test values.
+// Typed as the whole Env, as the bindings tests need come from createTestEnv and its overrides.
+const vars = {
+  BETTER_AUTH_URL: "https://relay.example.com",
+  DASHBOARD_URL: "https://relay.example.com",
+  AGENTS_MCP_URL: "https://relay.example.com/mcp",
+  EMAIL_FROM: "noreply@relay.example.com",
+  FEEDBACK_EMAIL: "feedback@example.com",
+  PREVIEW_ORIGINS:
+    "https://*-kinhin-relay-app.example.workers.dev, https://kinhin-relay-app.example.workers.dev",
+  SESSION_COOKIE_DOMAIN: "example.workers.dev",
+  GITHUB_APP_SLUG: "kinhin-relay",
+  GITHUB_APP_ID: "1001",
+  GITHUB_CHECKS_APP_ID: "1002",
+  GITHUB_SPEND_APP_ID: "1003",
+  BOAT_OAUTH_CLIENT_ID: "boatapp_test",
+  GROUNDBOX_OAUTH_CLIENT_ID: "gbc_test",
+  ACCESS_TEAM_DOMAIN: "kinhin-relay-test.cloudflareaccess.com",
+  ACCESS_AUD: "test-access-aud",
+  DEAD_LETTER_ALERT_THRESHOLD: "10",
+  CONTAINER_RUNNER_ORGS: "kinhin-relay",
+  OPERATOR_PINGS_IGNORE_GITHUB_IDS: "8841125",
+  AI_GATEWAY_ID: "kinhin-relay-ai-gateway",
+} as unknown as Env;
 
 export async function applyMigration(env: Env, name: string) {
   const file = new URL(`${name}/migration.sql`, migrations);

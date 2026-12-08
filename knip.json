@@ -14,6 +14,21 @@
     },
     "packages/infra": {
       "entry": ["alchemy.run.ts"]
+    },
+    "apps/web": {
+      "entry": ["worker/index.ts"]
+    },
+    "apps/site": {
+      "entry": ["worker/index.ts"]
+    },
+    "apps/api": {
+      "entry": ["src/index.ts"]
+    },
+    "apps/agents": {
+      "entry": ["src/index.ts"]
+    },
+    "apps/webhooks": {
+      "entry": ["src/index.ts"]
     }
   }
 }

@@ -48,19 +48,7 @@ Write code in TypeScript and put tests next to the code they cover, as `*.test.t
 
 The CLI (`apps/cli`) needs Rust (rustup); `cargo test` there runs its tests, and `nub run kinhin-relay` runs it.
 
-To run the stack locally, start the API and the dashboard (see [`apps/api`](apps/api#run-it-locally) and [`apps/web`](apps/web#develop)).
-
-### Environment files
-
-Each place that reads local settings has an example to copy. The copies are gitignored.
-
-| Example                                                    | Copy to     | For                                                                         |
-| ---------------------------------------------------------- | ----------- | --------------------------------------------------------------------------- |
-| [`.env.example`](.env.example)                             | `.env`      | Cloudflare API credentials and the Access service token for admin commands. |
-| [`apps/api/.dev.vars.example`](apps/api/.dev.vars.example) | `.dev.vars` | The API's local secrets: Better Auth and the GitHub App's OAuth client.     |
-| [`apps/web/.env.example`](apps/web/.env.example)           | `.env`      | Where the dashboard's dev server proxies `/api`.                            |
-
-The webhooks Worker has none: its secrets live in the Secrets Store (see [`apps/webhooks`](apps/webhooks#run-it-locally)). The CLI reads `KINHIN_RELAY_URL` and `KINHIN_RELAY_HOME` from the shell (see [`apps/cli`](apps/cli)).
+To run the whole app locally, run `nub run dev`. It starts the dashboard, site, API, webhooks and MCP server with `alchemy dev` on http://localhost:3000, with local D1, queues, Durable Objects and Workflows, and it needs no Cloudflare account. Copy [`.env.example`](.env.example) to `.env` only to add optional values, such as your own GitHub App for signing in with GitHub. The CLI reads `KINHIN_RELAY_URL` and `KINHIN_RELAY_HOME` from the shell (see [`apps/cli`](apps/cli)).
 
 ## Commits and pull requests
 

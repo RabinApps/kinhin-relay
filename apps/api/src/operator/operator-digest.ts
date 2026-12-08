@@ -1,7 +1,7 @@
 /**
  * A daily and a weekly summary for operators in Slack, next to the one-off pings
  * (operator-pings.ts): who arrived, how many workspaces routed jobs, where the jobs went and how
- * much the machines ran, each against the period before. The daily cron (wrangler.jsonc
+ * much the machines ran, each against the period before. The daily cron (packages/infra/src/stack.ts
  * `triggers`) posts yesterday's digest, and on Mondays also last week's. Days run midnight to
  * midnight US Eastern, so the morning digest covers the day operators just had.
  *

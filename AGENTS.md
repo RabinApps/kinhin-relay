@@ -46,11 +46,17 @@ Ship unreleased user-facing work behind a Cloudflare Flagship flag, so it can me
 
 The `kinhin-relay` npm package (the Rust CLI in `apps/cli`, shipped as a launcher plus one binary package per platform) is released with [Tegami](https://github.com/fuma-nama/tegami) (`scripts/tegami.mts`). A PR that changes what the CLI does for people who install it adds a `.tegami/*.md` entry (`nub run tegami`) naming `"npm:kinhin-relay"`, with a heading over its text. A PR that changes the Mac app (`apps/mac`) names `"npm:@kinhin-relay/mac"`, which has its own version; those are the only two names an entry may use (`nub run tegami:lint`). Merging it makes the Release workflow open a `tegami/version-packages` PR, and merging that one publishes the CLI to npm (the Mac app ships with `nub run release:mac` (`apps/mac/scripts/release.sh` in a clean worktree), run on a Mac that holds the signing certificate; it publishes a GitHub release, the Homebrew cask and an appcast PR, so run it only on a maintainer's explicit go). Don't bump either `package.json` version by hand. See [.tegami/README.md](.tegami/README.md).
 
+## Local development and deploys
+
+[Alchemy](https://alchemy.run) defines every Cloudflare resource in `packages/infra/src/stack.ts`, and it is the only way the app runs or deploys; there are no `wrangler.jsonc` files. `nub run dev` runs the whole app with `alchemy dev` on http://localhost:3000 (dashboard, site, API, webhooks and MCP server, with local D1, queues, Durable Objects and Workflows). It needs no Cloudflare account or credentials, so contributors can run and test everything locally. Copy `.env.example` to `.env` only to add optional values, such as a GitHub App for signing in.
+
+Change a binding, a queue, a cron or a Worker's settings in `stack.ts`, never in an app. Alchemy applies the D1 migrations in `apps/api/migrations` (create one with `nub run --filter @kinhin-relay/api db:generate`). This repository is the public source that forks and alchemy.new deploy from: never deploy from it, and never commit keys or live-deployment settings.
+
 ## Cloudflare CLI
 
-Use the [cf CLI](https://developers.cloudflare.com/cf/) for Cloudflare account and resource work: D1, R2, queues, Worker secrets, the Secrets Store, DNS, Access and anything else in the Cloudflare API. Find a command with `cf cli search "<task>"` and check it with `--dry-run` before running it, rather than translating a Wrangler command from memory. `cf` reads the account from `CLOUDFLARE_ACCOUNT_ID`, not from `wrangler.jsonc`, so load the repo's `.env` first.
+Use the [cf CLI](https://developers.cloudflare.com/cf/) for Cloudflare account and resource work: D1, R2, queues, Worker secrets, the Secrets Store, DNS, Access and anything else in the Cloudflare API. Find a command with `cf cli search "<task>"` and check it with `--dry-run` before running it, rather than translating a Wrangler command from memory. `cf` reads the account from `CLOUDFLARE_ACCOUNT_ID`, so load the repo's `.env` first.
 
-Keep Wrangler for what reads `wrangler.jsonc`: `wrangler dev`, `wrangler deploy`, `wrangler preview` (Workers Builds), `wrangler containers build`, D1 migrations (`nub run db:migrate:*`, until `cf` 1.0 is stable) and the local Secrets Store that `wrangler dev` uses. Never run `cf dev`, `cf build` or `cf deploy` here: until the Workers move to `cloudflare.config.ts` with `cf migrate`, they ignore `wrangler.jsonc` and can rewrite `package.json`.
+Never run `cf dev`, `cf build` or `cf deploy` here: Alchemy owns the Workers and their bindings.
 
 ## Agent skills
 

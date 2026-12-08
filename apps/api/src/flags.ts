@@ -6,7 +6,7 @@ import type { RequestContext } from "./request-context.ts";
 import { isOperator } from "./auth/roles.ts";
 import { log } from "./log.ts";
 
-// Feature flags from Cloudflare Flagship, through the FLAGS binding (wrangler.jsonc). The keys
+// Feature flags from Cloudflare Flagship, through the FLAGS binding (packages/infra/src/stack.ts). The keys
 // live in @kinhin-relay/api-types (FLAG_KEYS), and docs/feature-flags.md covers adding and retiring
 // one. Every check goes through this file, so the dashboard and the API agree on a flag's value.
 //

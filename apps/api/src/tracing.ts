@@ -1,5 +1,5 @@
 /**
- * Custom trace spans (Workers tracing, `observability.traces` in wrangler.jsonc). The platform
+ * Custom trace spans (Workers tracing, `observability.traces` in packages/infra/src/stack.ts). The platform
  * already traces every fetch, D1 query, queue send and Durable Object call; these name the work
  * around them, such as one webhook delivery or one routing decision, and tag it with ids to search
  * by. Traces go to the Workers dashboard and to any OpenTelemetry destination the config lists

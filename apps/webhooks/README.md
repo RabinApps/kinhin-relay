@@ -32,30 +32,10 @@ Queue messages carry only the fields the consumer uses, never the raw payload, b
 
 ## Run it locally
 
-Run it in the same `wrangler dev` as the API so the local queue connects producer and consumer:
-
-```sh
-# once: seed the local Secrets Store (prompts for the value)
-npx wrangler secrets-store secret create eac3493b9fef4234a832f5f3fdcc8a41 --name GITHUB_WEBHOOK_SECRET --scopes workers -c apps/webhooks/wrangler.jsonc
-npx wrangler secrets-store secret create eac3493b9fef4234a832f5f3fdcc8a41 --name GITHUB_CHECK_WEBHOOK_SECRET --scopes workers -c apps/webhooks/wrangler.jsonc
-npx wrangler dev -c apps/webhooks/wrangler.jsonc -c apps/api/wrangler.jsonc
-```
+`nub run dev` runs this Worker beside the API, joined by a local queue. Set `GITHUB_WEBHOOK_SECRET` in `.env` to accept signed deliveries, for example ones forwarded with `gh webhook forward --url http://localhost:3000/api/webhooks/github`.
 
 ## Deploy
 
-Once per account, create the queues:
-
-```sh
-cf queues create --queue-name kinhin-relay-github-webhooks
-cf queues create --queue-name kinhin-relay-github-webhooks-dlq
-```
-
-`GITHUB_WEBHOOK_SECRET` and `GITHUB_CHECK_WEBHOOK_SECRET` already live in the account's Secrets Store, so there's nothing to set. Then deploy in this order, since each step binds to the one before it:
-
-```sh
-pnpm run deploy:webhooks
-pnpm run deploy:api    # attaches the queue consumers
-pnpm run deploy:web    # forwards /api/webhooks/* here
-```
+`nub run infra:deploy` creates the queues, stores `GITHUB_WEBHOOK_SECRET` and `GITHUB_CHECK_WEBHOOK_SECRET` from your environment, and deploys this Worker before the API (which consumes the queue) and the dashboard (which forwards `/api/webhooks/*` here).
 
 The GitHub App's webhook URL is `https://relay.kinhin.dev/api/webhooks/github`, this Worker's custom domain, so deliveries reach it directly. Its workers.dev hostname is off, so the zone's firewall rules cover every way in. The dashboard also forwards `/api/webhooks/*` here, so `<dashboard origin>/api/webhooks/github` works too. The Checks App posts to `https://relay.kinhin.dev/api/webhooks/github-checks`.

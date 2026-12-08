@@ -18,7 +18,7 @@ import { log } from "../log.ts";
 import { addLoopsContact } from "../loops.ts";
 import { enqueueOperatorPing } from "../operator/ping-queue.ts";
 
-// Preview dashboards (Workers Builds `wrangler preview`) reach this Worker through their own API
+// Preview dashboards (Workers preview URLs) reach this Worker through their own API
 // service binding, so requests arrive with the preview host. PREVIEW_ORIGINS lists their origin
 // patterns, comma-separated, e.g. https://*-kinhin-relay-app.relayrun.workers.dev.
 export function previewOrigins(env: Pick<Env, "PREVIEW_ORIGINS">) {

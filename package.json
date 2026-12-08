@@ -36,12 +36,6 @@
     "prepare": "lefthook install",
     "check": "nub run lint && nub run knip && nub run format:check && nub run typecheck && nub run test",
     "test:watch": "vitest watch",
-    "deploy:webhooks": "nub run --filter @kinhin-relay/webhooks deploy",
-    "deploy:agents": "nub run --filter @kinhin-relay/agents deploy",
-    "deploy:api": "nub run --filter @kinhin-relay/api deploy",
-    "deploy:web": "nub run --filter @kinhin-relay/web deploy",
-    "deploy:site": "nub run --filter @kinhin-relay/site deploy",
-    "deploy:site:preview": "nub run --filter @kinhin-relay/site deploy:preview",
     "release:mac": "apps/mac/scripts/release-worktree.sh",
     "release:mac:dry-run": "apps/mac/scripts/release-worktree.sh --dry-run",
     "screenshots": "node scripts/screenshots.mjs",
@@ -53,7 +47,8 @@
     "infra:dev": "nub run --filter @kinhin-relay/infra dev",
     "infra:plan": "nub run --filter @kinhin-relay/infra plan",
     "infra:deploy": "nub run --filter @kinhin-relay/infra deploy",
-    "effect:diagnostics": "nub run --filter @kinhin-relay/webhooks effect:diagnostics"
+    "effect:diagnostics": "nub run --filter @kinhin-relay/webhooks effect:diagnostics",
+    "dev": "nub run --filter @kinhin-relay/infra dev"
   },
   "type": "module",
   "devEngines": {
@@ -75,7 +70,6 @@
     "catalog": {
       "typescript": "^7.0.2",
       "vite": "^8.3.7",
-      "wrangler": "^4.157.0",
       "@cloudflare/workers-types": "^5.20261104.1",
       "@types/node": "^22.20.5",
       "better-auth": "^1.7.16",

@@ -2,7 +2,7 @@
  * The agent skills in skills/ at the repo root, served over MCP with the Skills extension
  * (SEP-2640): clients that support it list them with skills/list and read each file at
  * skill://<skill>/<file>. The same files install with `npx skills add RabinApps/kinhin-relay`.
- * Wrangler bundles each file as text (the Text rule in wrangler.jsonc), so a skill change ships
+ * Alchemy bundles each file as text (the Text rule in packages/infra/src/stack.ts), so a skill change ships
  * with the next deploy of this Worker.
  */
 import {
