@@ -27,9 +27,14 @@ export default defineConfig({
   ],
   resolve: {
     // Only workerd has `cloudflare:workers`; tests get a stand-in with no-op tracing.
-    alias: {
-      "cloudflare:workers": fileURLToPath(new URL("tests/cloudflare-workers.ts", import.meta.url)),
-    },
+    alias: [
+      {
+        find: "cloudflare:workers",
+        replacement: fileURLToPath(new URL("tests/cloudflare-workers.ts", import.meta.url)),
+      },
+      // The dashboard's `@/` imports, as apps/web/vite.config.ts resolves them.
+      { find: /^@\//, replacement: fileURLToPath(new URL("apps/web/src/", import.meta.url)) },
+    ],
   },
   test: {
     // Generous for slow CI runners: an API test that enrolls a machine makes dozens of requests.

@@ -1,10 +1,5 @@
-import { describe, expect, test, vi } from "vitest";
-
-vi.mock("@/lib/api", () => ({ api: {} }));
-
-vi.mock("@/lib/utils", () => ({ count: String }));
-
-const { isSlow, progressOf, progressText } = await import("./job-times.ts");
+import { describe, expect, test } from "vitest";
+import { isSlow, progressOf, progressText } from "./job-times.ts";
 
 const typical = (medianMs: number, p90Ms: number) => ({ medianMs, p90Ms, samples: 20 });
 

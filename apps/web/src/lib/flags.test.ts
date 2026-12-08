@@ -1,19 +1,20 @@
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { FLAG_KEYS } from "@kinhin-relay/api-types";
+import { forgetFlags, loadFlags } from "./flags.tsx";
 
-const api = vi.fn();
-
-vi.mock("@/lib/api", () => ({ api: (path: string) => api(path) }));
-
-vi.mock("@/lib/auth-client", () => ({ authDisabled: false }));
-
-const { forgetFlags, loadFlags } = await import("./flags.tsx");
+// What the API answers for a path under /api.
+const api = vi.fn<(path: string) => Promise<Record<string, boolean>>>();
 
 beforeEach(() => {
   forgetFlags();
   api.mockReset();
   vi.useRealTimers();
+  vi.stubGlobal("fetch", async (input: string) =>
+    Response.json(await api(input.replace(/^\/api/, ""))),
+  );
 });
+
+afterEach(() => vi.unstubAllGlobals());
 
 describe("loadFlags", () => {
   test("reads GET /api/flags once per workspace", async () => {
@@ -36,9 +37,8 @@ describe("loadFlags", () => {
     await loadFlags("w1");
     vi.advanceTimersByTime(61_000);
     expect(await loadFlags("w1")).toEqual({ beta: false });
-    await vi.waitFor(() => expect(api).toHaveBeenCalledTimes(2));
-    await Promise.resolve();
-    expect(await loadFlags("w1")).toEqual({ beta: true });
+    await vi.waitFor(async () => expect(await loadFlags("w1")).toEqual({ beta: true }));
+    expect(api).toHaveBeenCalledTimes(2);
   });
 
   test("a failed read turns every flag off rather than blocking the page", async () => {

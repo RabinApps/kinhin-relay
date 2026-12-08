@@ -1,41 +1,78 @@
 import { parseError } from "@kinhin-relay/errors";
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { CurrentWorkspace } from "@/lib/workspace";
 import type { JsonObject } from "@kinhin-relay/api-types";
 
-const readSession = vi.fn();
-const getCurrentWorkspace = vi.fn();
-const signOutCall = vi.fn();
-let apiErrorListener: ((error: unknown, path: string) => void) | undefined;
+import { AppError } from "@kinhin-relay/errors";
+import { api } from "./api.ts";
+import * as session from "./session.ts";
+
+// What the API answers, by route. A rejection with an API error answers with its status and code;
+// undefined from readSession means the session couldn't be read.
+const readSession = vi.fn<() => Promise<object | null | undefined>>();
+const getCurrentWorkspace = vi.fn<() => Promise<object>>();
+const listWorkspaces = vi.fn<() => Promise<object[]>>();
+const setActive = vi.fn<(body: JsonObject) => void>();
+
+// What the API answers to any other call the dashboard makes.
+let otherAnswer = new AppError("INTERNAL_ERROR");
 
 // What the API answers: an error with this status and, when given, this code.
 const apiError = (status: number, code?: string) =>
   parseError(code ? { error: { code, message: code } } : null, status);
 
-vi.mock("@/lib/api", () => ({
-  onApiError: (listener: typeof apiErrorListener) => {
-    apiErrorListener = listener;
-  },
-}));
+const errorResponse = (error: AppError) =>
+  Response.json({ error: { code: error.code, message: error.message } }, { status: error.status });
 
-vi.mock("@/lib/auth-client", () => ({
-  authClient: { signOut: () => signOutCall() },
-  organization: { list: vi.fn(), setActive: vi.fn() },
-  readSession: () => readSession(),
-}));
+async function answer(path: string, init?: RequestInit): Promise<Response> {
+  if (path === "/api/auth/get-session") {
+    const read = await readSession();
 
-vi.mock("@/lib/workspace", () => ({ getCurrentWorkspace: () => getCurrentWorkspace() }));
+    return read === undefined ? Response.json(null, { status: 500 }) : Response.json(read);
+  }
 
-vi.mock("@/lib/analytics", () => ({ resetAnalytics: vi.fn() }));
+  if (path === "/api/auth/organization/list") return Response.json(await listWorkspaces());
 
-vi.mock("@/lib/flags", () => ({ forgetFlags: vi.fn() }));
+  if (path === "/api/auth/organization/set-active") {
+    setActive(JSON.parse(String(init?.body)));
 
-const session = await import("./session.ts");
+    return Response.json(null);
+  }
+
+  if (path === "/api/auth/sign-out") return Response.json({ success: true });
+
+  if (path === "/api/workspaces/current") {
+    try {
+      return Response.json(await getCurrentWorkspace());
+    } catch (error) {
+      if (error instanceof AppError) return errorResponse(error);
+      throw error;
+    }
+  }
+
+  return errorResponse(otherAnswer);
+}
+
+// Any other call the dashboard makes, answered with this error.
+const hear = async (error: AppError) => {
+  otherAnswer = error;
+  await api("/machines").catch(() => undefined);
+};
 
 const user = (over: JsonObject = {}) => ({
   session: { id: "s1", activeOrganizationId: "w1", updatedAt: "2026-11-12T00:00:00.000Z" },
   user: { id: "u1", name: "Ada", email: "a@x", termsVersion: "1", privacyVersion: "1", ...over },
 });
+
+// The session the dashboard holds once the API answers with this one.
+async function signedInAs(read: JsonObject) {
+  readSession.mockResolvedValue(read);
+  const current = await session.cachedSession();
+
+  if (!current) throw new Error("not signed in");
+
+  return current;
+}
 
 const workspace = (name = "Acme") => ({ workspace: { id: "w1", name }, role: "owner" });
 
@@ -46,7 +83,11 @@ beforeEach(() => {
   readSession.mockReset();
   getCurrentWorkspace.mockReset();
   session.forgetSession();
+  vi.stubGlobal("window", { location: { hostname: "localhost" } });
+  vi.stubGlobal("fetch", (input: string, init?: RequestInit) => answer(input, init));
 });
+
+afterEach(() => vi.unstubAllGlobals());
 
 describe("the session the route guards read", () => {
   test("is read from the API once, then reused on every navigation", async () => {
@@ -60,7 +101,7 @@ describe("the session the route guards read", () => {
   test("isn't kept when it couldn't be read, so the next navigation asks again", async () => {
     readSession.mockResolvedValueOnce(undefined).mockResolvedValueOnce(user());
     expect(await session.cachedSession()).toBeNull();
-    expect(await session.cachedSession()).toEqual(user());
+    expect((await session.cachedSession())?.user.id).toBe("u1");
   });
 
   test("is checked again in the background once stale, re-running the guards when it changed", async () => {
@@ -96,9 +137,7 @@ describe("the session the route guards read", () => {
   test("keeps the copy when a background check can't reach the API", async () => {
     const onChange = vi.fn();
     session.setOnSessionChange(onChange);
-    const signedIn = user();
-    readSession.mockResolvedValue(signedIn);
-    await session.cachedSession();
+    const signedIn = await signedInAs(user());
     readSession.mockResolvedValue(undefined);
     await session.revalidateSession();
     expect(onChange).not.toHaveBeenCalled();
@@ -111,7 +150,7 @@ describe("the session the route guards read", () => {
     readSession.mockResolvedValue(user());
     await session.cachedSession();
     readSession.mockResolvedValue(null);
-    apiErrorListener?.(apiError(401), "/machines");
+    await hear(apiError(401));
     await settle();
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(await session.cachedSession()).toBeNull();
@@ -142,7 +181,7 @@ describe("the workspace the route guards read", () => {
     getCurrentWorkspace.mockResolvedValue(workspace());
     await session.cachedWorkspace("w1");
     getCurrentWorkspace.mockRejectedValue(apiError(409, "NO_ACTIVE_WORKSPACE"));
-    apiErrorListener?.(apiError(409, "NO_ACTIVE_WORKSPACE"), "/machines");
+    await hear(apiError(409, "NO_ACTIVE_WORKSPACE"));
     await settle();
     expect(onChange).toHaveBeenCalledTimes(1);
     // The guard reads it again, which fails and sends them to /welcome.
@@ -215,17 +254,12 @@ describe("waiting for GitHub to name the installer", () => {
 
 describe("a link that names its workspace", () => {
   test("switches to it by id or slug, and leaves the active one alone otherwise", async () => {
-    const { organization } = await import("@/lib/auth-client");
-    const list = vi.mocked(organization.list);
-    const setActive = vi.mocked(organization.setActive);
-    list.mockResolvedValue({
-      data: [
-        { id: "w1", slug: "acme" },
-        { id: "w2", slug: "studio" },
-      ],
-    } as never);
+    listWorkspaces.mockResolvedValue([
+      { id: "w1", slug: "acme" },
+      { id: "w2", slug: "studio" },
+    ]);
     setActive.mockClear();
-    const current = user() as never;
+    const current = await signedInAs(user());
 
     expect(await session.activateNamedWorkspace(current, "Studio")).toBe("w2");
     expect(setActive).toHaveBeenCalledWith({ organizationId: "w2" });

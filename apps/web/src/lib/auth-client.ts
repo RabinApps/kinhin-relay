@@ -6,6 +6,8 @@ import { createAuthClient } from "better-auth/react";
 // origin as the dashboard, so session cookies need no CORS setup.
 export const authClient = createAuthClient({
   basePath: "/api/auth",
+  // Reads fetch at call time rather than once at startup, so a test can answer for the API.
+  fetchOptions: { customFetchImpl: (input, init) => fetch(input, init) },
   // Workspaces are Better Auth organizations (see apps/api/src/auth/auth.ts).
   plugins: [
     organizationClient(),

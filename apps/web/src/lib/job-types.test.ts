@@ -1,11 +1,6 @@
-import { describe, expect, test, vi } from "vitest";
+import { describe, expect, test } from "vitest";
 import type { JobTypeTimes } from "./job-types.ts";
-
-vi.mock("@/lib/api", () => ({ api: {} }));
-
-vi.mock("@/lib/utils", () => ({ count: String }));
-
-const { change, summarize } = await import("./job-types.ts");
+import { change, summarize } from "./job-types.ts";
 
 const MIN = 60_000;
 const DAY_MS = 86_400_000;
