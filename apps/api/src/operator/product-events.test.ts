@@ -354,11 +354,11 @@ describe("product events", () => {
     expect(uninstall).toMatchObject({ workspaceId: ws.id, accountType: "organization", days: 0 });
     const sent: { batch: ProductEvent[] }[] = [];
 
-    const fetcher = (async (_url: string, init: RequestInit) => {
+    const fetcher = testing.stub<typeof fetch>(async (_url: string, init: RequestInit) => {
       sent.push(JSON.parse(String(init.body)));
 
       return new Response("{}");
-    }) as unknown as typeof fetch;
+    });
 
     expect(
       await sendUninstallEvent({ ...env, POSTHOG_TOKEN: "phc_test" }, uninstall!, fetcher),
@@ -393,11 +393,11 @@ describe("product events", () => {
     await workspace("Batch Events");
     const sent: { url: string; body: { api_key: string; batch: ProductEvent[] } }[] = [];
 
-    const fetcher = (async (url: string, init: RequestInit) => {
+    const fetcher = testing.stub<typeof fetch>(async (url: string, init: RequestInit) => {
       sent.push({ url, body: JSON.parse(String(init.body)) });
 
       return new Response("{}");
-    }) as unknown as typeof fetch;
+    });
 
     const at = new Date(Date.now() + 1_000);
 

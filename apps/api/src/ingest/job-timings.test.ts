@@ -46,10 +46,10 @@ describe("runnerClass", () => {
 let env: Env;
 
 beforeAll(async () => {
-  env = {
+  env = testing.stub<Env>({
     ...(await testing.createTestEnv()),
     PICK_RUNNER: { getByName: () => ({ start: vi.fn() }) },
-  } as unknown as Env;
+  });
 });
 
 let ids = 0;

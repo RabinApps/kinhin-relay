@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { Env } from "../env.ts";
 import { GitHubError } from "../github/github-api.ts";
 import { MAX_ATTEMPTS, RECHECK_AFTER_MS } from "../routing/pick-attempts.ts";
-import { createTestEnv } from "../testing.ts";
+import { createTestEnv, stub } from "../testing.ts";
 
 const fakes = vi.hoisted(() => ({
   token: vi.fn(async () => "ghs_test"),
@@ -203,7 +203,7 @@ describe("PickRunner", () => {
     runner.request = { messageId: 1 };
     runner.message = relayMessage;
     state = memoryState();
-    const env = { ...(await createTestEnv()), ...fakeBindings } as unknown as Env;
+    const env = stub<Env>({ ...(await createTestEnv()), ...fakeBindings });
     pick = new PickRunner(state.ctx as never, env);
   });
 

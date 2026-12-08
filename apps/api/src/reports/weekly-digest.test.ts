@@ -273,11 +273,11 @@ describe("weekly digest email", () => {
       messageId: "m",
     }));
 
-    const mailEnv = {
+    const mailEnv = testing.stub<Env>({
       ...env,
       DASHBOARD_URL: "https://app.example",
       EMAIL: { send },
-    } as unknown as Env;
+    });
 
     await sendWeeklyDigest(mailEnv, workspace.id, WEEK);
 

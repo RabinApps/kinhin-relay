@@ -24,12 +24,12 @@ beforeAll(async () => {
     ...(await testing.createTestEnv()),
     ...accessEnv,
     // Durable Objects aren't in the test env.
-    MACHINE_LINK: {
+    MACHINE_LINK: testing.stub<Env["MACHINE_LINK"]>({
       getByName: (id: string) => ({ purge: async () => void purgedMachines.push(id) }),
-    } as unknown as Env["MACHINE_LINK"],
-    ROUTER: {
+    }),
+    ROUTER: testing.stub<Env["ROUTER"]>({
       getByName: (id: string) => ({ purge: async () => void purgedRouters.push(id) }),
-    } as unknown as Env["ROUTER"],
+    }),
   };
   vi.spyOn(console, "log").mockImplementation(() => {});
 });

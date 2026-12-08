@@ -42,7 +42,7 @@ function link(machineId: string) {
 
 beforeAll(async () => {
   env = await testing.createTestEnv();
-  env.MACHINE_LINK = { getByName: link } as unknown as Env["MACHINE_LINK"];
+  env.MACHINE_LINK = testing.stub<Env["MACHINE_LINK"]>({ getByName: link });
 });
 
 beforeEach(() => links.clear());
@@ -907,7 +907,7 @@ describe("machines belong to their user (#318)", () => {
     // The Router is a Durable Object too; forgetting a workspace only purges it.
     const purge = vi.fn(async () => {});
     await forgetInstallation(
-      { ...env, ROUTER: { getByName: () => ({ purge }) } as unknown as Env["ROUTER"] },
+      { ...env, ROUTER: testing.stub<Env["ROUTER"]>({ getByName: () => ({ purge }) }) },
       createDb(env.DB),
       own.workspace.installationId,
     );
@@ -1205,7 +1205,7 @@ describe("choosing a machine's workspaces (#363)", () => {
     const runs: { workspaceId: string; organization: string }[] = [];
     const key = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))));
 
-    const withBlacksmith = {
+    const withBlacksmith = testing.stub<Env>({
       ...env,
       PROVIDER_TOKEN_KEY: { get: async () => key },
       INSTALLATION_TASKS: { sendBatch: async () => {} },
@@ -1223,7 +1223,7 @@ describe("choosing a machine's workspaces (#363)", () => {
           },
         }),
       },
-    } as unknown as Env;
+    });
 
     const put = (body: unknown, bearer = token) =>
       app.request(
@@ -1800,7 +1800,7 @@ describe("feedback from the machine's own CLI", () => {
   test("stores it as the owner's, redacted, and emails it naming the machine", async () => {
     const { token, machine } = await enroll("cli-feedback", "studio");
     const send = vi.fn(async () => ({ messageId: "m1" }));
-    const withEmail = { ...env, EMAIL: { send } as unknown as SendEmail };
+    const withEmail = { ...env, EMAIL: testing.stub<SendEmail>({ send }) };
 
     const response = await feedback(
       token,
@@ -1846,7 +1846,7 @@ describe("feedback from the machine's own CLI", () => {
   test("an anonymous report keeps only the machine, and its email has no contact details", async () => {
     const { token, machine } = await enroll("cli-feedback-anon", "studio");
     const send = vi.fn(async () => ({ messageId: "m1" }));
-    const withEmail = { ...env, EMAIL: { send } as unknown as SendEmail };
+    const withEmail = { ...env, EMAIL: testing.stub<SendEmail>({ send }) };
 
     const response = await feedback(
       token,

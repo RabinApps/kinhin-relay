@@ -100,10 +100,10 @@ function github(runs: unknown[]) {
 test("a new installation queues one import", async () => {
   const sent: unknown[] = [];
 
-  const queued = {
+  const queued = testing.stub<Env>({
     ...env,
     INSTALLATION_TASKS: { sendBatch: async (messages: unknown[]) => void sent.push(...messages) },
-  } as unknown as Env;
+  });
 
   await queueRunHistory(queued, db, 8);
   await queueRunHistory(queued, db, 8);

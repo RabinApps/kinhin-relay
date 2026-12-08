@@ -35,11 +35,11 @@ describe("posthog proxy", () => {
   test("drops our cookies and passes on the visitor's IP and the body", async () => {
     let sent: { url: string; init: RequestInit } | undefined;
 
-    const fetcher = (async (url: URL, init: RequestInit) => {
-      sent = { url: url.href, init };
+    const fetcher: typeof fetch = async (input, init) => {
+      sent = { url: String(input), init: init ?? {} };
 
       return new Response("ok");
-    }) as unknown as typeof fetch;
+    };
 
     const request = new Request("https://relay.kinhin.dev/ingest/flags/?v=2", {
       method: "POST",

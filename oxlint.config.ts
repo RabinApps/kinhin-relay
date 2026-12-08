@@ -64,7 +64,6 @@ export default defineConfig({
       // gets every rule.
       files: inheritedFiles,
       rules: {
-        "anti-slop/no-chained-type-assertions": "off",
         "anti-slop/no-module-mocking": "off",
         "anti-slop/no-runtime-typeof": "off",
         "anti-slop/no-shape-in-symbol-names": "off",
@@ -78,6 +77,12 @@ export default defineConfig({
       // for Match would grow the dashboard's first load past its budget (scripts/web-entry-size.mjs).
       files: ["apps/web/**", "apps/site/**", "packages/runner-order/**", "packages/providers/**"],
       rules: { "anti-slop-effect/prefer-effect-match": "off" },
+    },
+    {
+      // A test double names the members it gives and leaves their types to the test, so its
+      // values are unknown on purpose. stub() checks the names against the real type.
+      files: ["apps/*/src/test-stub.ts"],
+      rules: { "anti-slop/no-unsafe-dictionary-type": "off" },
     },
     {
       // Log through apps/api/src/log.ts, so every line has the same shape (docs/observability.md#logs).

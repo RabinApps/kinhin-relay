@@ -27,7 +27,7 @@ const failure = (log: string[]) => ({
 
 beforeEach(async () => {
   run = vi.fn(async () => answers("flaky", 0.8, 0.7));
-  env = await testing.createTestEnv({ env: { AI: { run } as unknown as Ai } });
+  env = await testing.createTestEnv({ env: { AI: testing.stub<Ai>({ run }) } });
   const op = await testing.signInOperator(env);
   ({
     workspace: { id: workspaceId },

@@ -31,6 +31,7 @@ import { workflowRunValues } from "../reports/runs.ts";
 import { DAY_MS } from "../time.ts";
 import { jobTimingValues } from "./job-timings.ts";
 import { log } from "../log.ts";
+import type { BatchItem } from "drizzle-orm/batch";
 
 const table = schema.runHistoryImport;
 
@@ -286,11 +287,13 @@ export function baselineRuns(runs: RunMessage[]) {
   return [...byWorkflow.values()].flatMap((each) => each.slice(0, BASELINE_RUNS));
 }
 
-async function writeInBatches(db: Db, statements: { run: () => void }[]) {
+async function writeInBatches(db: Db, statements: BatchItem<"sqlite">[]) {
   for (let i = 0; i < statements.length; i += WRITE_BATCH) {
     const chunk = statements.slice(i, i + WRITE_BATCH);
 
-    if (chunk.length) await db.batch(chunk as unknown as Parameters<Db["batch"]>[0]);
+    const [first, ...rest] = chunk;
+
+    if (first) await db.batch([first, ...rest]);
   }
 }
 

@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import type { WebhookMessage } from "@kinhin-relay/github-webhooks";
 import { handleRequest, type Env } from "./ingress.ts";
+import { stub } from "./test-stub.ts";
 
 const secret = "test-secret";
 const checksSecret = "checks-secret";
@@ -45,13 +46,13 @@ async function sign(body: string, signingSecret = secret) {
 function setup(envOverrides: Partial<Env> = {}, path = "/api/webhooks/github") {
   const queue = new FakeQueue();
 
-  const env = {
+  const env = stub<Env>({
     GITHUB_WEBHOOK_SECRET: storeSecret(secret),
     GITHUB_CHECK_WEBHOOK_SECRET: storeSecret(checksSecret),
     GITHUB_SPEND_WEBHOOK_SECRET: storeSecret(spendSecret),
     WEBHOOK_QUEUE: queue,
     ...envOverrides,
-  } as unknown as Env;
+  });
 
   const post = (body: string, headers: Record<string, string>) =>
     handleRequest(new Request(`https://hooks.test${path}`, { method: "POST", body, headers }), env);
@@ -190,10 +191,7 @@ describe("webhook ingress", () => {
   test("only answers POST on the webhook path", async () => {
     const { queue } = setup();
 
-    const env = {
-      GITHUB_WEBHOOK_SECRET: storeSecret(secret),
-      WEBHOOK_QUEUE: queue,
-    } as unknown as Env;
+    const env = stub<Env>({ GITHUB_WEBHOOK_SECRET: storeSecret(secret), WEBHOOK_QUEUE: queue });
 
     const get = await handleRequest(new Request("https://hooks.test/api/webhooks/github"), env);
     expect(get.status).toBe(405);

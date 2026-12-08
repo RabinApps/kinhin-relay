@@ -626,11 +626,11 @@ describe("enqueueSignalRollups", () => {
     const idle = await connectedWorkspace();
     const queued: InstallationTask[] = [];
 
-    const queue = {
+    const queue = testing.stub<Queue<InstallationTask>>({
       sendBatch: async (messages: { body: InstallationTask }[]) => {
         queued.push(...messages.map((message) => message.body));
       },
-    } as unknown as Queue<InstallationTask>;
+    });
 
     await enqueueSignalRollups({ ...env, INSTALLATION_TASKS: queue }, NOW);
     expect(queued).toContainEqual({ kind: "signals", installationId: active.installationId });

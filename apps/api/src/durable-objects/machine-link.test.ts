@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { SessionState } from "./machine-session.ts";
 import type { Env } from "../env.ts";
-import { createTestEnv } from "../testing.ts";
+import { createTestEnv, stub } from "../testing.ts";
 
 // GitHub as the machine's runner sees it: tests set the answers.
 const github = vi.hoisted(() => ({
@@ -92,10 +92,10 @@ describe("MachineLink: jobs that never reach their runner", () => {
     github.deleteRunner.mockReset().mockResolvedValue(undefined);
     requeueSent.mockReset();
 
-    const env = {
+    const env = stub<Env>({
       ...(await createTestEnv()),
       ROUTER: { getByName: () => ({ requeueSent }) },
-    } as unknown as Env;
+    });
 
     state = memoryCtx();
     link = new MachineLink(state.ctx as never, env);

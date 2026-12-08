@@ -25,8 +25,8 @@ beforeAll(async () => {
       PROVIDER_TOKEN_KEY: { get: async () => KEY },
       GITHUB_APP_ID: "1",
       GITHUB_APP_PRIVATE_KEY: { get: async () => pem },
-      TELEMETRY_QUEUE: { send: async () => {} } as unknown as Env["TELEMETRY_QUEUE"],
-      JOB_LOG_QUEUE: {
+      TELEMETRY_QUEUE: testing.stub<Env["TELEMETRY_QUEUE"]>({ send: async () => {} }),
+      JOB_LOG_QUEUE: testing.stub<Env["JOB_LOG_QUEUE"]>({
         send: async (body: JobLogMessage, options?: { delaySeconds?: number }) => {
           queued.push({ body, delaySeconds: options?.delaySeconds });
         },
@@ -37,7 +37,7 @@ beforeAll(async () => {
           for (const { body } of messages)
             queued.push({ body, delaySeconds: options?.delaySeconds });
         },
-      } as unknown as Env["JOB_LOG_QUEUE"],
+      }),
     },
   });
 });
@@ -172,7 +172,7 @@ function stubFetch({
 function batchOf(messages: JobLogMessage[]) {
   const acked: number[] = [];
 
-  const batch = {
+  const batch = testing.stub<MessageBatch<JobLogMessage>>({
     queue: "kinhin-relay-job-logs",
     messages: messages.map((body, i) => ({
       body,
@@ -180,7 +180,7 @@ function batchOf(messages: JobLogMessage[]) {
       ack: () => acked.push(i),
       retry: () => {},
     })),
-  } as unknown as MessageBatch<JobLogMessage>;
+  });
 
   return { batch, acked };
 }

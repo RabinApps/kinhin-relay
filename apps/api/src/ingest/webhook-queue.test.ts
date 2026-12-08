@@ -3,7 +3,7 @@ import { WEBHOOK_DLQ, WEBHOOK_QUEUE, type WebhookMessage } from "@kinhin-relay/g
 import type { Env } from "../env.ts";
 import { recordJobTiming } from "./job-timings.ts";
 import { recordWorkflowJob, setJobMachine } from "./jobs.ts";
-import { createTestEnv } from "../testing.ts";
+import { createTestEnv, stub } from "../testing.ts";
 import { retryDelaySeconds } from "../queue-retry.ts";
 import * as consumer from "./webhook-queue.ts";
 
@@ -20,7 +20,7 @@ vi.mock("./job-timings.ts", () => ({
 
 const start = vi.fn();
 const getByName = vi.fn(() => ({ start }));
-const env = { PICK_RUNNER: { getByName } } as unknown as Env;
+const env = stub<Env>({ PICK_RUNNER: { getByName } });
 
 // An empty database: the consumer reads the installation before handing the job to storage.
 beforeAll(async () => {
@@ -32,7 +32,7 @@ function message(body: WebhookMessage, attempts = 1) {
 }
 
 function batch(queue: string, messages: ReturnType<typeof message>[]) {
-  return { queue, messages } as unknown as MessageBatch<WebhookMessage>;
+  return stub<MessageBatch<WebhookMessage>>({ queue, messages });
 }
 
 const installation: WebhookMessage = {
@@ -45,11 +45,11 @@ const installation: WebhookMessage = {
   repositories: [],
 };
 
-const malformed = {
+const malformed = stub<WebhookMessage>({
   ...installation,
   event: "workflow_job",
   deliveryId: "d-2",
-} as unknown as WebhookMessage; // no repository/job
+}); // no repository/job
 
 function workflowJob(labels: string[], action = "queued", runAttempt = 1): WebhookMessage {
   return {
@@ -113,10 +113,10 @@ describe("webhook queue consumer", () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     const put = vi.fn(async () => null);
 
-    const dlqEnv = {
+    const dlqEnv = stub<Env>({
       ...env,
       DEAD_LETTERS: { get: vi.fn(async () => null), put },
-    } as unknown as Env;
+    });
 
     const msg = message(malformed, 7);
     await consumer.handleWebhookBatch(batch(WEBHOOK_DLQ, [msg]), dlqEnv);
@@ -197,11 +197,11 @@ describe("webhook queue consumer", () => {
     const containers = vi.fn(() => ({ start: startContainer }));
 
     const withContainers = (orgs?: string) =>
-      ({
+      stub<Env>({
         ...env,
         CONTAINER_RUNNER: { getByName: containers },
         CONTAINER_RUNNER_ORGS: orgs,
-      }) as unknown as Env;
+      });
 
     await consumer.processWebhook(
       withContainers("Kinhin-Relay"),
@@ -244,7 +244,7 @@ describe("webhook queue consumer", () => {
     const takeoverName = vi.fn((_name: string) => ({ start: watch }));
 
     const routeEnv = () =>
-      ({
+      stub<Env>({
         DB: db,
         ROUTER: {
           getByName: vi.fn(() => ({
@@ -261,7 +261,7 @@ describe("webhook queue consumer", () => {
         MACHINE_LINK: { getByName: vi.fn(() => ({ run })) },
         STRANDED_JOB: { getByName: strandedName },
         PROVIDER_TAKEOVER: { getByName: takeoverName },
-      }) as unknown as Env;
+      });
 
     beforeAll(async () => {
       const env = await createTestEnv();

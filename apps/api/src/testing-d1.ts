@@ -1,4 +1,5 @@
 import { DatabaseSync, type SQLInputValue, type StatementSync } from "node:sqlite";
+import { stub } from "./test-stub.ts";
 
 // An in-memory D1 for tests, on Node's built-in SQLite, so a query costs microseconds instead of a
 // round trip to workerd. It covers the D1 API the app and Drizzle use: prepare/bind/first/all/
@@ -65,8 +66,10 @@ export function createTestD1(): D1Database {
       statement.setReturnArrays(true);
 
       try {
-        const rows = statement.all(...this.params) as unknown as unknown[][];
-        const values = rows.map((row) => row.map(fromValue));
+        // With setReturnArrays, each row is an array of its values.
+        const values = statement
+          .all(...this.params)
+          .map((row) => (Array.isArray(row) ? row.map(fromValue) : []));
 
         return columnNames ? [statement.columns().map((c) => c.name), ...values] : values;
       } finally {
@@ -105,7 +108,7 @@ export function createTestD1(): D1Database {
     },
   };
 
-  return d1 as unknown as D1Database;
+  return stub<D1Database>(d1);
 }
 
 function toSql(value: unknown): SQLInputValue {

@@ -9,6 +9,7 @@ import { groundbox, groundboxAccount, parseAccount } from "./groundbox.ts";
 import { connectStream, envelope, namespace } from "./namespace.ts";
 import { type AdapterContext, ProviderApiError, ProviderAuthError } from "./types.ts";
 import { warpbuild } from "./warpbuild.ts";
+import { stub } from "../../../testing.ts";
 
 // The fixtures follow each provider's published schema (Depot's OpenAPI spec, Namespace's protos,
 // WarpBuild's API reference). None is a captured response yet: check them against a real account.
@@ -257,9 +258,9 @@ describe("Blacksmith", () => {
       return answer;
     };
 
-    const noFetch = (async () => {
+    const noFetch = stub<typeof fetch>(async () => {
       throw new Error("Blacksmith reads go through its CLI");
-    }) as unknown as typeof fetch;
+    });
 
     return {
       requests,
@@ -506,7 +507,7 @@ describe("calling fetch", () => {
   }
 
   test("every adapter calls it unbound, as Workers needs", async () => {
-    const context = ctx(strictFetch as unknown as typeof fetch);
+    const context = ctx(stub<typeof fetch>(strictFetch));
     expect(await groundbox.verify(context)).toEqual({ accountName: "acme" });
     // Namespace's streaming calls make their own request; the fixture isn't a stream, so the call
     // fails, but not on how fetch was called.

@@ -21,12 +21,12 @@ const machineFor = vi.fn();
 const run = vi.fn(async () => "sent");
 
 beforeAll(async () => {
-  env = {
+  env = testing.stub<Env>({
     ...(await testing.createTestEnv()),
     PICK_RUNNER: { getByName: () => ({ start }) },
     ROUTER: { getByName: () => ({ claim, machineFor, reroute: async () => null }) },
     MACHINE_LINK: { getByName: () => ({ run }) },
-  } as unknown as Env;
+  });
 });
 
 let ids = 0;

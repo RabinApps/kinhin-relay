@@ -58,7 +58,7 @@ const state = () => db.select().from(schema.evaluation).where(eq(schema.evaluati
 async function run(events: FinishedAttempt[], onSleep: () => Promise<void> = async () => {}) {
   const sleeps: number[] = [];
 
-  const step = {
+  const step = testing.stub<WorkflowStep>({
     do: async <T>(_name: string, ...args: unknown[]) => {
       const fn = args.at(-1) as () => Promise<T>;
 
@@ -84,11 +84,11 @@ async function run(events: FinishedAttempt[], onSleep: () => Promise<void> = asy
 
       return { payload: next, type: "attempt_finished", timestamp: new Date() };
     },
-  } as unknown as WorkflowStep;
+  });
 
   const workflow = new EvaluationWorkflow({} as never, env);
   await workflow.run(
-    { payload: { evaluationId: "e1" } } as unknown as WorkflowEvent<EvaluationParams>,
+    testing.stub<WorkflowEvent<EvaluationParams>>({ payload: { evaluationId: "e1" } }),
     step,
   );
 

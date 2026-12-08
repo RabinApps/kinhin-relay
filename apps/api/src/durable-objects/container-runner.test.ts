@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { Env } from "../env.ts";
 import { IDLE_LIMIT_MS, WATCH_INTERVAL_MS } from "../routing/container-runner.ts";
+import { stub } from "../testing.ts";
 
 const github = vi.hoisted(() => ({
   generateJitConfig: vi.fn(),
@@ -75,7 +76,7 @@ describe("ContainerRunner", () => {
     github.generateJitConfig.mockResolvedValue({ runnerId: 5, encodedJitConfig: "jit" });
     container = fakeContainer();
     state = memoryState(container);
-    runner = new ContainerRunner(state.ctx as never, { DB: {} } as unknown as Env);
+    runner = new ContainerRunner(state.ctx as never, stub<Env>({ DB: {} }));
   });
 
   test("launches a container that runs a one-job runner, then checks on it every minute", async () => {

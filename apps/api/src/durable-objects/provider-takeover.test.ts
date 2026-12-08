@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { Env } from "../env.ts";
-import { createTestEnv } from "../testing.ts";
+import { createTestEnv, stub } from "../testing.ts";
 
 const github = vi.hoisted(() => ({
   workflowJobRunner: vi.fn(),
@@ -120,10 +120,10 @@ describe("ProviderTakeover", () => {
       "insert into route_decision (workspace_id, repository_id, run_id, run_attempt, pick_job_id, step, runner, skipped, not_in_order, machine, github, hosted, created_at) values ('w1', 1, 9, 1, 'relay-a', 'groundbox', 'groundbox-2vcpu', '[]', '[]', '[]', '[]', '{}', ?1)",
     ])
       await testEnv.DB.prepare(sql).bind(now).run();
-    env = {
+    env = stub<Env>({
       ...testEnv,
       ROUTER: { getByName: () => ({ providerMissed, providerPicked, providerSeen }) },
-    } as unknown as Env;
+    });
     state = memoryState();
     takeover = new ProviderTakeover(state.ctx as never, env);
   });

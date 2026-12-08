@@ -17,8 +17,8 @@ const purge = vi.fn(async () => {});
 beforeAll(async () => {
   env = await testing.createTestEnv();
   // Durable Objects, which the test env leaves out.
-  env.MACHINE_LINK = { getByName: () => ({ purge }) } as unknown as Env["MACHINE_LINK"];
-  env.ROUTER = { getByName: () => ({ purge }) } as unknown as Env["ROUTER"];
+  env.MACHINE_LINK = testing.stub<Env["MACHINE_LINK"]>({ getByName: () => ({ purge }) });
+  env.ROUTER = testing.stub<Env["ROUTER"]>({ getByName: () => ({ purge }) });
 });
 
 afterEach(() => {

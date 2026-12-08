@@ -146,7 +146,7 @@ describe("POST /api/stripe/webhook", () => {
 describe("handleStripeEvent", () => {
   test("a failing handler leaves the event unprocessed so the retry runs it", async () => {
     const db = createDb(env.DB);
-    const body = event("checkout.session.completed", { id: "cs_1" }) as unknown as Stripe.Event;
+    const body = testing.stub<Stripe.Event>(event("checkout.session.completed", { id: "cs_1" }));
     let calls = 0;
 
     const handler: StripeHandler = async () => {

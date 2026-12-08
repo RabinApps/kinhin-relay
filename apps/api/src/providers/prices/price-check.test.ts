@@ -235,7 +235,7 @@ describe("checkPrices", () => {
     env = {
       ...(await testing.createTestEnv()),
       OPERATOR_ALERT_EMAIL: "ops@example.com",
-      EMAIL: { send } as unknown as SendEmail,
+      EMAIL: testing.stub<SendEmail>({ send }),
     };
   });
 

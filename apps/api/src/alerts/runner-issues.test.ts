@@ -23,14 +23,14 @@ async function setup() {
     checkedAt: 0,
   }));
 
-  const env = {
+  const env = testing.stub<Env>({
     ...base,
-    EMAIL: { send } as unknown as SendEmail,
+    EMAIL: testing.stub<SendEmail>({ send }),
     MACHINE_LINK: {
       getByName: (id: string) => ({ status: async () => status.get(id) ?? { online: false } }),
     },
     ROUTER: { getByName: () => ({ githubRunners }) },
-  } as unknown as Env;
+  });
 
   const { cookie, user } = await testing.signIn(env);
 

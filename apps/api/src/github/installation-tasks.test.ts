@@ -6,6 +6,7 @@ import {
   type InstallationTask,
 } from "./installation-queue.ts";
 import { handleInstallationTaskBatch, ONE_OFF_ATTEMPTS } from "./installation-tasks.ts";
+import { stub } from "../testing.ts";
 
 const sweep = (installationId: number): InstallationTask => ({
   kind: "pick-sweep",
@@ -17,11 +18,11 @@ describe("enqueueInstallationTasks", () => {
   test("sends at most 100 messages per batch", async () => {
     const sizes: number[] = [];
 
-    const env = {
+    const env = stub<Env>({
       INSTALLATION_TASKS: {
         sendBatch: async (messages: unknown[]) => void sizes.push(messages.length),
       },
-    } as unknown as Env;
+    });
 
     await enqueueInstallationTasks(
       env,
@@ -35,28 +36,28 @@ describe("handleInstallationTaskBatch", () => {
   test("acks a task that logged its own failure, so the next cron run repeats it", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
 
-    const env = {
+    const env = stub<Env>({
       GITHUB_APP_ID: "1",
       GITHUB_APP_PRIVATE_KEY: { get: async () => Promise.reject(new Error("no key")) },
-    } as unknown as Env;
+    });
 
     const ack = vi.fn();
     const retry = vi.fn();
     await handleInstallationTaskBatch(
-      {
+      stub<MessageBatch<InstallationTask>>({
         queue: INSTALLATION_TASK_QUEUE,
         messages: [{ body: sweep(1), attempts: 1, ack, retry }],
-      } as unknown as MessageBatch<InstallationTask>,
+      }),
       env,
     );
     expect(ack).toHaveBeenCalledOnce();
     expect(retry).not.toHaveBeenCalled();
   });
 
-  const failingEnv = {
+  const failingEnv = stub<Env>({
     GITHUB_APP_ID: "1",
     GITHUB_APP_PRIVATE_KEY: { get: async () => Promise.reject(new Error("no key")) },
-  } as unknown as Env;
+  });
 
   const digest: InstallationTask = { kind: "weekly-digest", workspaceId: "w1", from: 0 };
 
@@ -66,10 +67,10 @@ describe("handleInstallationTaskBatch", () => {
     const ack = vi.fn();
     const retry = vi.fn();
     await handleInstallationTaskBatch(
-      {
+      stub<MessageBatch<InstallationTask>>({
         queue: INSTALLATION_TASK_QUEUE,
         messages: [{ body: task, attempts, ack, retry }],
-      } as unknown as MessageBatch<InstallationTask>,
+      }),
       failingEnv,
     );
 

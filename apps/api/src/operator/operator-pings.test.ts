@@ -221,12 +221,12 @@ function batchOf(...bodies: OperatorPingMessage[]) {
     retry: () => retried.push(body),
   }));
 
-  const batch = {
+  const batch = testing.stub<MessageBatch<OperatorPingMessage>>({
     queue: "kinhin-relay-operator-pings",
     messages,
     ackAll: () => acked.push(...bodies),
     retryAll: () => retried.push(...bodies),
-  } as unknown as MessageBatch<OperatorPingMessage>;
+  });
 
   return { batch, acked, retried };
 }
@@ -567,7 +567,7 @@ describe("operator pings", () => {
   });
 
   test("posts each ping to the Slack webhook, and does nothing without one", async () => {
-    const fetcher = vi.fn(async () => new Response("ok"));
+    const fetcher = vi.fn<typeof fetch>(async () => new Response("ok"));
     const { workspace: ws } = await workspace("Posted");
     await unroutable(ws.id, new Date(), "nope");
     const at = new Date(Date.now() + 1_000);
@@ -580,12 +580,10 @@ describe("operator pings", () => {
     expect(sent).toBeGreaterThan(0);
     expect(fetcher).toHaveBeenCalledTimes(sent);
 
-    const bodies = fetcher.mock.calls.map(
-      (call) => JSON.parse((call as unknown as [string, RequestInit])[1].body as string).text,
-    );
+    const bodies = fetcher.mock.calls.map(([, init]) => JSON.parse(String(init?.body)).text);
 
     expect(bodies.some((text: string) => text.includes("*Posted*"))).toBe(true);
-    expect((fetcher.mock.calls[0] as unknown as [string])[0]).toBe(url);
+    expect(fetcher.mock.calls[0]![0]).toBe(url);
   });
 
   test("a failed post is logged and the rest still go out", async () => {
@@ -607,7 +605,7 @@ describe("operator pings", () => {
       await collectOperatorPings(createDb(env.DB), new Date(at.getTime() - PING_WINDOW_MS), at)
     ).length;
 
-    const sent = await sendOperatorPings(env2, at, fetcher as unknown as typeof fetch);
+    const sent = await sendOperatorPings(env2, at, testing.stub<typeof fetch>(fetcher));
     expect(sent).toBe(total - 1);
     expect(error).toHaveBeenCalledWith(expect.stringContaining("operator ping not sent"));
     error.mockRestore();

@@ -122,7 +122,7 @@ test("only an App's run waits, and not past the deadline", async () => {
 });
 
 const completed = (runAttempt: number, conclusion = "success") =>
-  ({
+  testing.stub<Extract<WebhookMessage, { event: "workflow_run" }>>({
     event: "workflow_run",
     deliveryId: "d",
     action: "completed",
@@ -130,7 +130,7 @@ const completed = (runAttempt: number, conclusion = "success") =>
     receivedAt: new Date().toISOString(),
     repository: { id: 5, fullName: "acme/web" },
     run: { id: 100, runAttempt, conclusion },
-  }) as unknown as Extract<WebhookMessage, { event: "workflow_run" }>;
+  });
 
 const state = () => db.select().from(schema.evaluation).where(eq(schema.evaluation.id, "e1")).get();
 
@@ -153,12 +153,12 @@ test("an evaluation with a running Workflow hands it the finished attempt", asyn
   vi.stubGlobal("fetch", fetch);
   const sendEvent = vi.fn(async () => {});
 
-  const withWorkflow = {
+  const withWorkflow = testing.stub<Env>({
     ...env,
     EVALUATIONS: {
       get: async () => ({ status: async () => ({ status: "waiting" }), sendEvent }),
     },
-  } as unknown as Env;
+  });
 
   await advanceEvaluation(withWorkflow, db, completed(1));
   expect(sendEvent).toHaveBeenCalledWith({
@@ -174,12 +174,12 @@ test("an evaluation started before its Workflow existed moves on from the webhoo
   const fetch = vi.fn(async () => new Response(null, { status: 201 }));
   vi.stubGlobal("fetch", fetch);
 
-  const withoutInstance = {
+  const withoutInstance = testing.stub<Env>({
     ...env,
     EVALUATIONS: {
       get: async () => Promise.reject(new Error("instance.not_found")),
     },
-  } as unknown as Env;
+  });
 
   await advanceEvaluation(withoutInstance, db, completed(1));
   expect(fetch).toHaveBeenCalledTimes(1);
@@ -510,12 +510,12 @@ test("a workflow without workflow_dispatch waits, and a push that runs it tries 
 
   // A pull request's run, or another branch's push, doesn't count.
   const push = (headBranch: string, event = "push") =>
-    ({
+    testing.stub<Extract<WebhookMessage, { event: "workflow_run" }>>({
       event: "workflow_run",
       action: "requested",
       repository: { id: 5, fullName: "acme/web" },
       run: { id: 9, runAttempt: 1, event, headBranch, workflowPath: ".github/workflows/ci.yml" },
-    }) as unknown as Extract<WebhookMessage, { event: "workflow_run" }>;
+    });
 
   const fetch = github(Response.json({ workflow_run_id: 555 }));
   await resumeWaitingEvaluations(env, db, push("main", "pull_request"));
@@ -584,7 +584,7 @@ const sha = "0123456789abcdef0123456789abcdef01234567";
 const onBranch = { ...start, push: { branch: "kinhin-relay/benchmark-namespace", sha } };
 
 const pushRun = (headSha: string, id = 777, event = "push") =>
-  ({
+  testing.stub<Extract<WebhookMessage, { event: "workflow_run" }>>({
     event: "workflow_run",
     action: "requested",
     repository: { id: 5, fullName: "acme/web" },
@@ -596,7 +596,7 @@ const pushRun = (headSha: string, id = 777, event = "push") =>
       headSha,
       workflowPath: ".github/workflows/ci.yml",
     },
-  }) as unknown as Extract<WebhookMessage, { event: "workflow_run" }>;
+  });
 
 test("a branch evaluation waits for its push instead of dispatching, and its run event adopts it", async () => {
   await repo();

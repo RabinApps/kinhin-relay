@@ -1,3 +1,5 @@
+import { stub } from "./test-stub.ts";
+
 // An in-memory R2 bucket for tests: the calls src/ingest/dead-letters.ts makes (put, get, head, list
 // with prefix and cursor, delete), with text bodies and custom metadata.
 export function createTestR2(): R2Bucket {
@@ -55,5 +57,5 @@ export function createTestR2(): R2Bucket {
     },
   };
 
-  return bucket as unknown as R2Bucket;
+  return stub<R2Bucket>(bucket);
 }

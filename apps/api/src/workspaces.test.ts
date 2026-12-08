@@ -496,7 +496,7 @@ describe("skipping runners that stop picking up jobs", () => {
   const unhealthy = [{ key: "depot", label: "depot-ubuntu-24.04", misses: 3, retryAt: 1 }];
 
   const withRouter = () =>
-    ({
+    testing.stub<Env>({
       ...env,
       ROUTER: {
         getByName: () => ({
@@ -504,7 +504,7 @@ describe("skipping runners that stop picking up jobs", () => {
           clearHealth: async (_key: string, label: string) => void cleared.push(label),
         }),
       },
-    }) as unknown as Env;
+    });
 
   const request = (path: string, cookie: string, method = "GET", body?: unknown) =>
     app.request(

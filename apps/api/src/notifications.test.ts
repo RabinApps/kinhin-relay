@@ -121,21 +121,19 @@ describe("/api/me/notifications", () => {
     expect(await operatorRecipients(createDb(env.DB), "price-check")).toEqual([b.user.email]);
     expect(await operatorRecipients(createDb(env.DB), "feedback")).toEqual([]);
 
-    const send = vi.fn(async () => ({ messageId: "m" }));
+    const send = vi.fn(async (_message: { to: string }) => ({ messageId: "m" }));
     await emailOperators(
-      { ...env, OPERATOR_ALERT_EMAIL: "ops@example.com", EMAIL: { send } as unknown as SendEmail },
+      { ...env, OPERATOR_ALERT_EMAIL: "ops@example.com", EMAIL: testing.stub<SendEmail>({ send }) },
       { template: "dead-letter-alert", context: { count: 12, threshold: 10 } },
     );
-    expect(send.mock.calls.map((call) => (call as unknown[] as [{ to: string }])[0].to)).toEqual([
-      "ops@example.com",
-    ]);
+    expect(send.mock.calls.map(([message]) => message.to)).toEqual(["ops@example.com"]);
     await set(a.cookie, "dead-letter-alert", true);
     send.mockClear();
     await emailOperators(
-      { ...env, OPERATOR_ALERT_EMAIL: "ops@example.com", EMAIL: { send } as unknown as SendEmail },
+      { ...env, OPERATOR_ALERT_EMAIL: "ops@example.com", EMAIL: testing.stub<SendEmail>({ send }) },
       { template: "dead-letter-alert", context: { count: 12, threshold: 10 } },
     );
-    expect(send.mock.calls.map((call) => (call as unknown[] as [{ to: string }])[0].to)).toEqual([
+    expect(send.mock.calls.map(([message]) => message.to)).toEqual([
       "ops@example.com",
       a.user.email,
     ]);
@@ -144,7 +142,7 @@ describe("/api/me/notifications", () => {
   test("skips a user's email once they turn that type off", async () => {
     const { user, cookie } = await testing.signIn(env);
     const send = vi.fn(async () => ({ messageId: "m" }));
-    const withEmail = { ...env, EMAIL: { send } as unknown as SendEmail };
+    const withEmail = { ...env, EMAIL: testing.stub<SendEmail>({ send }) };
 
     const notice: EmailArgs = {
       to: user.email,

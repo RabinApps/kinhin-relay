@@ -152,12 +152,12 @@ describe("adding GitHub runners", () => {
 
   beforeAll(async () => {
     env = await testing.createTestEnv();
-    env.MACHINE_LINK = {
+    env.MACHINE_LINK = testing.stub<Env["MACHINE_LINK"]>({
       getByName: () => ({
         status: async () => ({ online: false, state: null, connectedAt: null }),
         revoke: async () => {},
       }),
-    } as unknown as Env["MACHINE_LINK"];
+    });
 
     // The Router's cached runner list, read fresh here so each test sees its own runners.
     const githubRunners = async (_installationId: number, scope: RunnerScope) => {
@@ -167,7 +167,7 @@ describe("adding GitHub runners", () => {
       return runners ? { runners, checkedAt: Date.now() } : null;
     };
 
-    env.ROUTER = {
+    env.ROUTER = testing.stub<Env["ROUTER"]>({
       getByName: () => ({
         githubRunners,
         githubRunnerLists: (
@@ -184,7 +184,7 @@ describe("adding GitHub runners", () => {
           );
         },
       }),
-    } as unknown as Env["ROUTER"];
+    });
   });
 
   // The org's runners and groups as GitHub would answer, and the label calls made.

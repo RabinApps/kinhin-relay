@@ -21,12 +21,12 @@ const purgedRouters: string[] = [];
 beforeAll(async () => {
   env = {
     ...(await testing.createTestEnv()),
-    MACHINE_LINK: {
+    MACHINE_LINK: testing.stub<Env["MACHINE_LINK"]>({
       getByName: () => ({ purge: async () => {} }),
-    } as unknown as Env["MACHINE_LINK"],
-    ROUTER: {
+    }),
+    ROUTER: testing.stub<Env["ROUTER"]>({
       getByName: (id: string) => ({ purge: async () => void purgedRouters.push(id) }),
-    } as unknown as Env["ROUTER"],
+    }),
   };
 });
 

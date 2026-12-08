@@ -11,13 +11,13 @@ const BETA = "beta" as FlagKey;
 
 // A stand-in for the Flagship binding: `on` lists the flags that are on, for everyone.
 function stubFlags(on: string[] = [], fail = false) {
-  return {
+  return testing.stub<Flagship & { getBooleanValue: ReturnType<typeof vi.fn> }>({
     getBooleanValue: vi.fn(async (key: string, fallback: boolean) => {
       if (fail) throw new Error("flagship is down");
 
       return on.includes(key) ? true : fallback;
     }),
-  } as unknown as Flagship & { getBooleanValue: ReturnType<typeof vi.fn> };
+  });
 }
 
 let env: Env;
@@ -43,7 +43,7 @@ function contextFor(
 
   return {
     // SAFETY: flag targeting reads only the user's id and role and the workspace's id and slug.
-    var: variables as unknown as RequestContext["var"],
+    var: testing.stub<RequestContext["var"]>(variables),
     env: { ...env, FLAGS: flags },
     executionCtx: {} as ExecutionContext,
   };

@@ -7,6 +7,7 @@ import { createAuth } from "./auth/auth.ts";
 import type { Env } from "./env.ts";
 import { createTestD1 } from "./testing-d1.ts";
 import { createTestR2 } from "./testing-r2.ts";
+import { stub } from "./test-stub.ts";
 
 // Test helpers for running the app against the vars below, an in-memory D1
 // (testing-d1.ts) with the committed migrations, and an in-memory R2 for dead letters. Durable
@@ -26,10 +27,10 @@ export async function createTestEnv({
     GITHUB_APP_CLIENT_SECRET: "secret",
     GITHUB_APP_SLUG: "kinhin-relay-test",
     // Messages sent to it go nowhere; a test that reads them passes its own.
-    INSTALLATION_TASKS: {
+    INSTALLATION_TASKS: stub<Env["INSTALLATION_TASKS"]>({
       send: async () => {},
       sendBatch: async () => {},
-    } as unknown as Env["INSTALLATION_TASKS"],
+    }),
     ...overrides,
   };
 
@@ -46,7 +47,7 @@ const migrations = new URL("../migrations/", import.meta.url);
 
 // The plain-text settings a deploy gives the API (packages/infra/src/stack.ts), with test values.
 // Typed as the whole Env, as the bindings tests need come from createTestEnv and its overrides.
-const vars = {
+const vars = stub<Env>({
   BETTER_AUTH_URL: "https://relay.example.com",
   DASHBOARD_URL: "https://relay.example.com",
   AGENTS_MCP_URL: "https://relay.example.com/mcp",
@@ -67,7 +68,7 @@ const vars = {
   CONTAINER_RUNNER_ORGS: "kinhin-relay",
   OPERATOR_PINGS_IGNORE_GITHUB_IDS: "8841125",
   AI_GATEWAY_ID: "kinhin-relay-ai-gateway",
-} as unknown as Env;
+});
 
 export async function applyMigration(env: Env, name: string) {
   const file = new URL(`${name}/migration.sql`, migrations);
@@ -231,3 +232,5 @@ export function archiveFields(name: "ci_jobs" | "ci_runs"): string[] {
 
   return fields.map((field) => field.name);
 }
+
+export { stub };

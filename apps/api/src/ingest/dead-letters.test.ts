@@ -4,7 +4,7 @@ import { app } from "../app.ts";
 import { checkDeadLetterGrowth } from "./dead-letter-alert.ts";
 import { archiveDeadLetter, listDeadLetters, recordLastError } from "./dead-letters.ts";
 import type { Env } from "../env.ts";
-import { createTestEnv } from "../testing.ts";
+import { createTestEnv, stub } from "../testing.ts";
 import { accessEnv, accessJwt } from "../testing-access.ts";
 import { handleWebhookBatch, MAX_RETRIES } from "./webhook-queue.ts";
 
@@ -25,7 +25,7 @@ function queued(body: WebhookMessage, attempts: number) {
 }
 
 function batch(queue: string, messages: ReturnType<typeof queued>[]) {
-  return { queue, messages } as unknown as MessageBatch<WebhookMessage>;
+  return stub<MessageBatch<WebhookMessage>>({ queue, messages });
 }
 
 let base: Env;
@@ -38,7 +38,7 @@ beforeAll(async () => {
   base = {
     ...env,
     ...accessEnv,
-    WEBHOOK_QUEUE: { send } as unknown as Queue<WebhookMessage>,
+    WEBHOOK_QUEUE: stub<Queue<WebhookMessage>>({ send }),
   };
 });
 
@@ -74,12 +74,12 @@ describe("DLQ consumer", () => {
   test("leaves the message unacked when the R2 write fails", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
 
-    const failing = {
+    const failing = stub<R2Bucket>({
       get: vi.fn(async () => null),
       put: vi.fn(async () => {
         throw new Error("R2 unavailable");
       }),
-    } as unknown as R2Bucket;
+    });
 
     const msg = queued(message("d-2"), 1);
     await handleWebhookBatch(batch(WEBHOOK_DLQ, [msg]), { ...base, DEAD_LETTERS: failing });
@@ -91,7 +91,7 @@ describe("DLQ consumer", () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     vi.spyOn(console, "error").mockImplementation(() => {});
     // No repository or job, so processing throws.
-    const bad = { ...message("d-3"), event: "workflow_job" } as unknown as WebhookMessage;
+    const bad = stub<WebhookMessage>({ ...message("d-3"), event: "workflow_job" });
     const early = queued(bad, 1);
     await handleWebhookBatch(batch(WEBHOOK_QUEUE, [early]), base);
     expect((await bucket.list({ prefix: "errors/" })).objects).toHaveLength(0);
@@ -138,7 +138,7 @@ describe("webhook consumer", () => {
 
   test("a failed delivery logs result retrying with the error", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    const bad = { ...message("d-5"), event: "workflow_job" } as unknown as WebhookMessage;
+    const bad = stub<WebhookMessage>({ ...message("d-5"), event: "workflow_job" });
     await handleWebhookBatch(batch(WEBHOOK_QUEUE, [queued(bad, 2)]), base);
     expect(lines(warn)).toMatchObject([
       {

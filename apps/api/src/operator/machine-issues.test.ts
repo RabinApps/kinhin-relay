@@ -17,11 +17,11 @@ test("emails a workspace's owners while the Router skips one of its machines, an
     m1: { cause: "disk_full", failures: 1, retryAt: 0 },
   }));
 
-  const env = {
+  const env = testing.stub<Env>({
     ...base,
-    EMAIL: { send } as unknown as SendEmail,
+    EMAIL: testing.stub<SendEmail>({ send }),
     ROUTER: { getByName: () => ({ unhealthyMachines }) },
-  } as unknown as Env;
+  });
 
   const { cookie } = await testing.signIn(env);
   const { workspace } = await testing.createWorkspace(env, cookie, "Acme", "acme-machine");

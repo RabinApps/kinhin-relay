@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { createDb, schema } from "../db/index.ts";
 import type { Env } from "../env.ts";
 import { MAX_ORPHANED, sweepOrphanedJobs } from "./orphaned-jobs.ts";
-import { createTestEnv } from "../testing.ts";
+import { createTestEnv, stub } from "../testing.ts";
 
 const MIN = 60_000;
 const HOUR = 60 * MIN;
@@ -34,7 +34,7 @@ beforeEach(async () => {
     "insert into workspace (id, installation_id, name, slug, created_at) values ('w1', 7, 'W', 'w', ?1)",
   ])
     await testEnv.DB.prepare(query).bind(now).run();
-  env = {
+  env = stub<Env>({
     ...testEnv,
     ROUTER: { getByName: routerFor },
     STRANDED_JOB: {
@@ -49,7 +49,7 @@ beforeEach(async () => {
         },
       }),
     },
-  } as unknown as Env;
+  });
 });
 
 const db = () => createDb(env.DB);

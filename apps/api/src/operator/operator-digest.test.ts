@@ -353,14 +353,12 @@ describe("formatDigest", () => {
 
 describe("sendOperatorDigests", () => {
   test("posts the daily digest, and the weekly one on Mondays", async () => {
-    const fetcher = vi.fn(async () => new Response("ok"));
+    const fetcher = vi.fn<typeof fetch>(async () => new Response("ok"));
     const withSlack = { ...env, OPERATOR_SLACK_WEBHOOK_URL: "https://hooks.example.com/x" };
     expect(await sendOperatorDigests(withSlack, new Date("2026-11-25T13:00:00Z"), fetcher)).toBe(1);
     expect(await sendOperatorDigests(withSlack, new Date("2026-11-30T13:00:00Z"), fetcher)).toBe(2);
 
-    const texts = fetcher.mock.calls.map(
-      (call) => JSON.parse((call as unknown as [string, RequestInit])[1].body as string).text,
-    );
+    const texts = fetcher.mock.calls.map(([, init]) => JSON.parse(String(init?.body)).text);
 
     expect(texts.map((text: string) => text.split("\n")[0])).toEqual([
       ":sunrise: *Daily digest* · Tue, Nov 24",

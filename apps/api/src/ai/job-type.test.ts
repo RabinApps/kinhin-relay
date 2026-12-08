@@ -76,7 +76,7 @@ beforeEach(async () => {
       usage: { input_tokens: 150, output_tokens: 10 },
     };
   });
-  env = await testing.createTestEnv({ env: { AI: { run } as unknown as Ai } });
+  env = await testing.createTestEnv({ env: { AI: testing.stub<Ai>({ run }) } });
   const { cookie } = await testing.signIn(env);
   const { workspace } = await testing.createWorkspace(env, cookie, "Acme", "acme");
   workspaceId = workspace.id;

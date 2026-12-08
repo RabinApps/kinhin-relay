@@ -3,6 +3,7 @@ import type { Env } from "../env.ts";
 import { GitHubRateLimitError } from "./github-api.ts";
 import { clearInstallationTokens, keepInstallationToken } from "./github-app.ts";
 import { type SharedTokenAnswer, workspaceInstallationToken } from "./workspace-token.ts";
+import { stub } from "../testing.ts";
 
 vi.mock("./github-app.ts", async (original) => ({
   ...(await original<typeof import("./github-app.ts")>()),
@@ -12,7 +13,7 @@ vi.mock("./github-app.ts", async (original) => ({
 function envWith(installationToken: (installationId: number) => Promise<SharedTokenAnswer>) {
   const asked: string[] = [];
 
-  const env = {
+  const env = stub<Env>({
     ROUTER: {
       getByName: (workspaceId: string) => {
         asked.push(workspaceId);
@@ -20,7 +21,7 @@ function envWith(installationToken: (installationId: number) => Promise<SharedTo
         return { installationToken };
       },
     },
-  } as unknown as Env;
+  });
 
   return { env, asked };
 }

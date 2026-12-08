@@ -462,7 +462,7 @@ describe("retryFailedRun", () => {
     // Turns AI on, with the model answering `cause` at `confidence` and a
     // `noul` chance that a re-run passes.
     async function aiOn(choice: string, confidence: number, noul: number) {
-      const run = vi.fn(async () => ({
+      const run = vi.fn(async (_model: string, _input: { state: object }) => ({
         answers: {
           cause: { type: "choice", choice, confidence, probabilities: { [choice]: confidence } },
           rerun: { type: "noul", noul },
@@ -470,7 +470,7 @@ describe("retryFailedRun", () => {
         usage: { input_tokens: 300, output_tokens: 20 },
       }));
 
-      env.AI = { run } as unknown as Ai;
+      env.AI = testing.stub<Ai>({ run });
       const op = await testing.signInOperator(env);
       await saveAiSettings(
         createDb(env.DB),
@@ -488,7 +488,7 @@ describe("retryFailedRun", () => {
       stubGithub({ annotations: ["Process completed with exit code 1."] });
       await retryFailedRun(env, completed(ws, runId));
       expect((await retries(runId))[0]).toMatchObject({ kind: "flaky", status: "requested" });
-      const [, input] = run.mock.calls[0] as unknown as [string, { state: object }];
+      const [, input] = run.mock.calls[0]!;
       expect(input.state).toMatchObject({ failed_step: "2. Run tests" });
     });
 
@@ -591,7 +591,7 @@ describe("retryFailedRun", () => {
 
       const skipping = { ...env, ROUTER: { getByName: () => ({ unhealthyMachines }) } };
       stubGithub();
-      await retryFailedRun(skipping as unknown as Env, completed(ws, runId, { runAttempt: 2 }));
+      await retryFailedRun(testing.stub<Env>(skipping), completed(ws, runId, { runAttempt: 2 }));
       expect((await retries(runId))[0]).toMatchObject({ kind: "runner_start", runner: "other" });
     });
 
@@ -600,10 +600,10 @@ describe("retryFailedRun", () => {
       const healthy = await rerunOnAddedRunner(ws);
       const calls = stubGithub();
 
-      const noneSkipped = {
+      const noneSkipped = testing.stub<Env>({
         ...env,
         ROUTER: { getByName: () => ({ unhealthyMachines: async () => ({}) }) },
-      } as unknown as Env;
+      });
 
       await retryFailedRun(noneSkipped, completed(ws, healthy.runId, { runAttempt: 2 }));
       expect(calls.filter((call) => call.startsWith("POST"))).toEqual([]);

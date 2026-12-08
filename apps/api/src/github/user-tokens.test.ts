@@ -53,13 +53,12 @@ describe("refreshGitHubToken", () => {
     // D1 turns the first write away.
     const update = db.update.bind(db);
 
-    const spy = vi.spyOn(db, "update").mockImplementationOnce(
-      () =>
-        ({
-          set: () => ({
-            where: () => Promise.reject(new Error("D1_ERROR: internal error; reference = abc")),
-          }),
-        }) as unknown as ReturnType<typeof update>,
+    const spy = vi.spyOn(db, "update").mockImplementationOnce(() =>
+      testing.stub<ReturnType<typeof update>>({
+        set: () => ({
+          where: () => Promise.reject(new Error("D1_ERROR: internal error; reference = abc")),
+        }),
+      }),
     );
 
     await refreshGitHubToken({ ...options, db }, fetcher as typeof fetch)("ghr_mine");

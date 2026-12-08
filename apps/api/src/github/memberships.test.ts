@@ -318,11 +318,11 @@ describe("membership from GitHub (#317)", () => {
       .run();
     const pending: Promise<unknown>[] = [];
 
-    const ctx = {
+    const ctx = testing.stub<ExecutionContext>({
       waitUntil: (promise: Promise<unknown>) => void pending.push(promise),
       passThroughOnException: () => undefined,
       props: {},
-    } as unknown as ExecutionContext;
+    });
 
     const list = async () => {
       const response = await app.request(

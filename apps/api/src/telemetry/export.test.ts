@@ -15,11 +15,11 @@ beforeAll(async () => {
   env = await testing.createTestEnv({
     env: {
       PROVIDER_TOKEN_KEY: { get: async () => KEY },
-      TELEMETRY_QUEUE: {
+      TELEMETRY_QUEUE: testing.stub<Env["TELEMETRY_QUEUE"]>({
         send: async (body: TelemetryMessage) => {
           queued.push(body);
         },
-      } as unknown as Env["TELEMETRY_QUEUE"],
+      }),
     },
   });
 });
@@ -95,7 +95,7 @@ function batchOf(messages: TelemetryMessage[]) {
   const acked: number[] = [];
   const retried: number[] = [];
 
-  const batch = {
+  const batch = testing.stub<MessageBatch<TelemetryMessage>>({
     queue: "kinhin-relay-telemetry",
     messages: messages.map((body, i) => ({
       body,
@@ -103,7 +103,7 @@ function batchOf(messages: TelemetryMessage[]) {
       ack: () => acked.push(i),
       retry: () => retried.push(i),
     })),
-  } as unknown as MessageBatch<TelemetryMessage>;
+  });
 
   return { batch, acked, retried };
 }

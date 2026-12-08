@@ -16,7 +16,7 @@ beforeAll(async () => {
   // Settings are cached per isolate, and other test files in it turn AI on in their own databases.
   forgetAiSettings();
   env = {
-    ...(await testing.createTestEnv({ env: { AI: { run } as unknown as Ai } })),
+    ...(await testing.createTestEnv({ env: { AI: testing.stub<Ai>({ run }) } })),
     ...accessEnv,
   };
 });

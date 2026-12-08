@@ -641,11 +641,11 @@ function keyedEnv(): Env {
 async function runActionsUsagePoll(target: Env, now: Date) {
   const queued: InstallationTask[] = [];
 
-  const queue = {
+  const queue = testing.stub<Queue<InstallationTask>>({
     sendBatch: async (messages: { body: InstallationTask }[]) => {
       queued.push(...messages.map((message) => message.body));
     },
-  } as unknown as Queue<InstallationTask>;
+  });
 
   await pollActionsUsage({ ...target, INSTALLATION_TASKS: queue }, now);
   expect(queued.every((task) => task.kind === "actions-usage")).toBe(true);
@@ -662,12 +662,12 @@ describe("pollActionsUsage", () => {
     const queuedAt = async (at: Date) => {
       const queued: number[] = [];
 
-      const queue = {
+      const queue = testing.stub<Queue<InstallationTask>>({
         sendBatch: async (messages: { body: InstallationTask }[]) => {
           for (const { body } of messages)
             if (body.kind === "actions-usage") queued.push(body.account.id);
         },
-      } as unknown as Queue<InstallationTask>;
+      });
 
       await pollActionsUsage({ ...env, INSTALLATION_TASKS: queue }, at);
 

@@ -5,6 +5,7 @@ import worker from "./index.ts";
 import registryEntry from "../server.json" with { type: "json" };
 import { serverCard } from "./server-card.ts";
 import type { Env } from "./env.ts";
+import { stub } from "./test-stub.ts";
 
 const MCP_URL = "https://relay.kinhin.dev/mcp";
 
@@ -21,7 +22,7 @@ function fakeEnv(
   const asked: string[] = [];
   const posted: unknown[] = [];
 
-  const env = {
+  const env = stub<Env>({
     MCP_URL,
     AUTH_ISSUER: "https://relay.kinhin.dev/api/auth",
     LIMITER: { limit: async () => ({ success: !limited }) },
@@ -57,7 +58,7 @@ function fakeEnv(
           : Response.json(answer);
       },
     },
-  } as unknown as Env;
+  });
 
   return { env, asked, posted };
 }

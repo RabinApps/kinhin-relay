@@ -502,7 +502,7 @@ describe("agent feedback", () => {
 
     const { access_token, client_id } = await signInAgent(jar);
     const send = vi.fn(async () => ({ messageId: "m1" }));
-    const withEmail = { ...env, EMAIL: { send } as unknown as SendEmail };
+    const withEmail = { ...env, EMAIL: testing.stub<SendEmail>({ send }) };
 
     const response = await sendFeedback(
       access_token,
@@ -619,7 +619,7 @@ describe("agent feedback", () => {
     );
 
     const send = vi.fn(async () => ({ messageId: "m2" }));
-    const withEmail = { ...env, EMAIL: { send } as unknown as SendEmail };
+    const withEmail = { ...env, EMAIL: testing.stub<SendEmail>({ send }) };
 
     const response = await testing.call(withEmail, "/feedback", jar, {
       message: "Love the router page.\nCould it show cost too? password=hunter22",

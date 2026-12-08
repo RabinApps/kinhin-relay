@@ -24,11 +24,11 @@ beforeAll(async () => {
   env = await testing.createTestEnv({
     env: {
       PROVIDER_TOKEN_KEY: { get: async () => KEY },
-      INSTALLATION_TASKS: {
+      INSTALLATION_TASKS: testing.stub<Env["INSTALLATION_TASKS"]>({
         sendBatch: async (messages: { body: unknown }[]) => {
           sent.push(...messages.map((m) => m.body));
         },
-      } as unknown as Env["INSTALLATION_TASKS"],
+      }),
     },
   });
 });
@@ -314,7 +314,7 @@ describe("Blacksmith", () => {
     };
 
     return {
-      env: { ...env, BLACKSMITH_SYNCER: namespace as unknown as Env["BLACKSMITH_SYNCER"] },
+      env: { ...env, BLACKSMITH_SYNCER: testing.stub<Env["BLACKSMITH_SYNCER"]>(namespace) },
       requests,
       ran,
     };

@@ -1,7 +1,7 @@
 import { relayInputs } from "@kinhin-relay/runner-order";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { Env } from "../env.ts";
-import { createTestEnv } from "../testing.ts";
+import { createTestEnv, stub } from "../testing.ts";
 
 // GitHub reads the Router makes itself: tests that need them set the answers.
 const github = vi.hoisted(() => ({
@@ -122,7 +122,7 @@ describe("Router: jobs wait for a full machine", () => {
       "insert into machine (id, workspace_id, user_id, name, os, arch, token_hash, source, sharing, created_at, updated_at) values ('m1', 'w1', 'u1', 'ci-runner', 'linux', 'x64', 'hash', 'connect', 'only_me', ?1, ?1)",
     ])
       await testEnv.DB.prepare(sql).bind(now).run();
-    env = {
+    env = stub<Env>({
       ...testEnv,
       MACHINE_LINK: {
         getByName: () => ({
@@ -139,7 +139,7 @@ describe("Router: jobs wait for a full machine", () => {
           spilled,
         }),
       },
-    } as unknown as Env;
+    });
     state = memoryState();
     router = new Router(state.ctx as never, env);
   });
@@ -445,7 +445,7 @@ describe("Router: GitHub's API limit", () => {
     ])
       await testEnv.DB.prepare(sql).bind(now).run();
 
-    const env = {
+    const env = stub<Env>({
       ...testEnv,
       MACHINE_LINK: {
         getByName: () => ({
@@ -459,7 +459,7 @@ describe("Router: GitHub's API limit", () => {
           reserve: async () => true,
         }),
       },
-    } as unknown as Env;
+    });
 
     router = new Router(memoryState().ctx as never, env);
   });
@@ -644,7 +644,7 @@ describe("Router: a machine that goes offline after the pick", () => {
       "insert into machine (id, workspace_id, user_id, name, os, arch, token_hash, source, sharing, created_at, updated_at) values ('m1', 'w1', 'u1', 'ci-runner', 'linux', 'x64', 'hash', 'connect', 'only_me', ?1, ?1)",
     ])
       await testEnv.DB.prepare(sql).bind(now).run();
-    env = {
+    env = stub<Env>({
       ...testEnv,
       MACHINE_LINK: {
         getByName: () => ({
@@ -658,7 +658,7 @@ describe("Router: a machine that goes offline after the pick", () => {
         }),
       },
       STRANDED_JOB: { getByName: () => ({ start: endJob }) },
-    } as unknown as Env;
+    });
     state = memoryState();
     router = new Router(state.ctx as never, env);
   });
@@ -956,7 +956,7 @@ describe("Router: hosted providers that can't see the repo", () => {
     ])
       await env.DB.prepare(sql).bind(now).run();
     github.orgAppSlugs.mockReset().mockResolvedValue(["groundbox-dev"]);
-    router = new Router(memoryState().ctx as never, env as unknown as Env);
+    router = new Router(memoryState().ctx as never, stub<Env>(env));
   });
 
   test("a provider whose App isn't installed on the org is skipped", async () => {
@@ -1024,7 +1024,7 @@ describe("Router: the workspace's GitHub token and runner lists", () => {
   beforeEach(async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     github.listRunners.mockReset();
-    router = new Router(memoryState().ctx as never, (await createTestEnv()) as unknown as Env);
+    router = new Router(memoryState().ctx as never, stub<Env>(await createTestEnv()));
   });
 
   test("answers the installation's token with when it expires", async () => {

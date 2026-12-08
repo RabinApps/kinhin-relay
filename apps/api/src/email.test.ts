@@ -1,11 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 import { DEFAULT_FROM, dashboardUrl, sendEmail } from "./email.ts";
 import type { Env } from "./env.ts";
+import { stub } from "./testing.ts";
 
 function envWith<T>(send?: (message: unknown) => Promise<T>, extra: Partial<Env> = {}) {
   const email = send ? { send } : undefined;
 
-  return { BETTER_AUTH_URL: "https://auth.example", EMAIL: email, ...extra } as unknown as Env;
+  return stub<Env>({ BETTER_AUTH_URL: "https://auth.example", EMAIL: email, ...extra });
 }
 
 describe("sendEmail", () => {
