@@ -121,20 +121,19 @@ function workflowState(
 
   // Only default-branch runs, for events the relay ran on there: a workflow may route its pull
   // requests and not its pushes.
-  const events = new Set(relayed.filter((run) => isDefault(run.branch)).map((run) => run.event));
+  const events = new Set(relayed.flatMap((run) => (isDefault(run.branch) ? [run.event] : [])));
 
   // When each run without the relay could first count: settled and finished. Later reads never
   // move this earlier, so the operator ping goes out once.
+  const counts = (run: (typeof runs)[number]) =>
+    !run.relayed &&
+    run.finishedAt !== null &&
+    isDefault(run.branch) &&
+    events.has(run.event) &&
+    run.startedAt > last.startedAt;
+
   const countedAt = runs
-    .filter(
-      (run) =>
-        !run.relayed &&
-        run.finishedAt !== null &&
-        isDefault(run.branch) &&
-        events.has(run.event) &&
-        run.startedAt > last.startedAt,
-    )
-    .map((run) => Math.max(run.seenAt, run.finishedAt ?? 0) + SETTLE_MS)
+    .flatMap((run) => (counts(run) ? [Math.max(run.seenAt, run.finishedAt ?? 0) + SETTLE_MS] : []))
     .sort((a, b) => a - b);
 
   const tipped = countedAt[REMOVED_AFTER - 1];

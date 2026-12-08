@@ -266,15 +266,15 @@ export class MachineLink extends DurableObject<Env> {
   private async watchSent(now: number) {
     const sent = [...(await this.ctx.storage.list<SentRoute>({ prefix: SENT_KEY }))];
     const live = (r: SentRoute) => now - (r.sentAt ?? now) <= ROUTE_TTL_MS;
-    const expired = sent.filter(([, r]) => !live(r)).map(([key]) => key);
+    const expired = sent.flatMap(([key, r]) => (live(r) ? [] : [key]));
 
     if (expired.length > 0) await this.ctx.storage.delete(expired.slice(0, 128));
     const checkAt = now + LOST_GRACE_MS;
 
     const watch = Object.fromEntries(
-      sent
-        .filter(([, r]) => r.runner && r.checkAt === undefined && live(r))
-        .map(([key, r]) => [key, { ...r, checkAt }]),
+      sent.flatMap(([key, r]) =>
+        r.runner && r.checkAt === undefined && live(r) ? [[key, { ...r, checkAt }]] : [],
+      ),
     );
 
     if (Object.keys(watch).length === 0) return;
@@ -324,7 +324,7 @@ export class MachineLink extends DurableObject<Env> {
   async reserve(want: { routeId: string; workspaceId: string }): Promise<boolean> {
     const now = Date.now();
     const stored = await this.ctx.storage.list<MachineHold>({ prefix: HOLD_KEY });
-    const lapsed = [...stored].filter(([, hold]) => now >= hold.until).map(([key]) => key);
+    const lapsed = [...stored].flatMap(([key, hold]) => (now >= hold.until ? [key] : []));
 
     if (lapsed.length > 0) await this.ctx.storage.delete(lapsed);
     const { slots, running } = await this.status();

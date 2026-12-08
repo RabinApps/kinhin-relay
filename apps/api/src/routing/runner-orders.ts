@@ -133,6 +133,6 @@ export async function workspacesLimitingGitHubMinutes(db: Db, workspaceIds: stri
   ]);
 
   return new Set(
-    [...workspaces, ...repos].filter((row) => limitsGitHubMinutes(row.order)).map((row) => row.id),
+    [...workspaces, ...repos].flatMap((row) => (limitsGitHubMinutes(row.order) ? [row.id] : [])),
   );
 }

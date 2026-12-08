@@ -491,9 +491,9 @@ describe("job times report", () => {
     expect(before).toBeLessThan(4 * 30);
     // More rows outside the window don't change what's read.
     await insert(
-      rows
-        .filter((row) => row.installationId !== mine.installationId)
-        .map((row) => ({ ...row, id: (jobIds += 1) })),
+      rows.flatMap((row) =>
+        row.installationId === mine.installationId ? [] : [{ ...row, id: (jobIds += 1) }],
+      ),
     );
     expect(await read()).toEqual(before);
   });

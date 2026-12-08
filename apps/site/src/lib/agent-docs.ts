@@ -194,7 +194,7 @@ function recentChangelog(entry: DocsEntry, site: URL) {
  * for single updates repeat the combined changelog, so they're left out.
  */
 export function llmsFull(all: DocsEntry[], site: URL) {
-  const docs = all.filter((entry) => !isChangelog(entry)).map(toMarkdown);
+  const docs = all.flatMap((entry) => (isChangelog(entry) ? [] : [toMarkdown(entry)]));
   const changelog = all.find((entry) => entry.id === CHANGELOG_ID);
 
   return [...docs, ...(changelog ? [recentChangelog(changelog, site)] : [])].join("\n---\n\n");

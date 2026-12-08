@@ -603,17 +603,22 @@ type CycleItem = BillingUsageItem & { repositoryName: string };
 
 // The cycle's Actions items. An enterprise's span orgs, so their repos are named "org/repo".
 function cycleItems(items: BillingUsageItem[], start: Date, enterprise: boolean): CycleItem[] {
-  return items
-    .filter(
-      (item) => item.product.toLowerCase() === "actions" && item.date.slice(0, 10) >= dayOf(start),
-    )
-    .map((item) => ({
-      ...item,
-      repositoryName:
-        enterprise && item.organizationName && item.repositoryName
-          ? `${item.organizationName}/${item.repositoryName}`
-          : (item.repositoryName ?? ""),
-    }));
+  const inCycle = (item: BillingUsageItem) =>
+    item.product.toLowerCase() === "actions" && item.date.slice(0, 10) >= dayOf(start);
+
+  return items.flatMap((item) =>
+    inCycle(item)
+      ? [
+          {
+            ...item,
+            repositoryName:
+              enterprise && item.organizationName && item.repositoryName
+                ? `${item.organizationName}/${item.repositoryName}`
+                : (item.repositoryName ?? ""),
+          },
+        ]
+      : [],
+  );
 }
 
 // The cycle's Actions rows, summed over its days per repo and SKU.

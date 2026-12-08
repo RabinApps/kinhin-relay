@@ -76,9 +76,9 @@ export async function recordOutcomes(db: Db, outcomes: Outcome[], now = new Date
   const succeeded = outcomes.filter((outcome) => outcome.error === undefined);
 
   const statements = [
-    ...outcomes
-      .filter((outcome) => outcome.error !== undefined)
-      .map((outcome) => failureUpsert(db, outcome, now)),
+    ...outcomes.flatMap((outcome) =>
+      outcome.error === undefined ? [] : [failureUpsert(db, outcome, now)],
+    ),
     ...(succeeded.length
       ? [
           db
@@ -138,9 +138,11 @@ export async function recordSweep(
     );
   });
 
-  const unchecked = [...open.values()]
-    .filter((row) => !reported.has(row.key) && !checked.has(row.key))
-    .map((row) => ({ key: row.key, kind: row.kind as HealthIssueKind }));
+  const unchecked = [...open.values()].flatMap((row) =>
+    reported.has(row.key) || checked.has(row.key)
+      ? []
+      : [{ key: row.key, kind: row.kind as HealthIssueKind }],
+  );
 
   await recordOutcomes(db, [...changes, ...unchecked], now);
 }

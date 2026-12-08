@@ -1263,15 +1263,20 @@ function summarize(found: FoundRow[], days: number, breakdown: boolean): Signals
   const floor = Math.max(MIN_MINUTES, totals.minutes * MIN_SHARE);
 
   const signals = [...bySignal.values()]
-    .filter((signal) => signal.minutes >= floor)
-    .map((signal) => ({
-      ...rounded(signal),
-      rows: signal.rows
-        .filter((row) => row.minutes >= MIN_ROW_MINUTES)
-        .sort((a, b) => b.minutes - a.minutes)
-        .slice(0, MAX_ROWS)
-        .map(rounded),
-    }))
+    .flatMap((signal) =>
+      signal.minutes >= floor
+        ? [
+            {
+              ...rounded(signal),
+              rows: signal.rows
+                .filter((row) => row.minutes >= MIN_ROW_MINUTES)
+                .sort((a, b) => b.minutes - a.minutes)
+                .slice(0, MAX_ROWS)
+                .map(rounded),
+            },
+          ]
+        : [],
+    )
     .sort((a, b) => b.minutes - a.minutes);
 
   return {

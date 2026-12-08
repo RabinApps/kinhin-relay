@@ -194,9 +194,9 @@ export async function checkIntegrations(env: Env, db: Db, now = new Date()) {
     db,
     [
       ...started.map(({ key, summary }) => ({ key, kind: "integration" as const, error: summary })),
-      ...[...known]
-        .filter((key) => !current.has(key))
-        .map((key) => ({ key, kind: "integration" as const })),
+      ...[...known].flatMap((key) =>
+        current.has(key) ? [] : [{ key, kind: "integration" as const }],
+      ),
     ],
     now,
   );
@@ -210,9 +210,11 @@ export async function checkIntegrations(env: Env, db: Db, now = new Date()) {
  */
 export async function integrationAlerts(db: Db, alerts: HealthAlert[]): Promise<WorkspaceAlert[]> {
   const due = new Map(
-    alerts
-      .filter((alert) => alert.kind === "integration" && alert.state === "failing")
-      .map((alert) => [alert.key, alert.reminder]),
+    alerts.flatMap((alert) =>
+      alert.kind === "integration" && alert.state === "failing"
+        ? [[alert.key, alert.reminder] as const]
+        : [],
+    ),
   );
 
   if (!due.size) return [];

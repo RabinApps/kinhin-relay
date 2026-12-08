@@ -254,7 +254,7 @@ function pageBody(page: (typeof PAGES)[number], entries: Entry[]) {
     .map((entry) => `## ${entry.title}\n\n${metaLine(entry)}\n\n${entry.body}`);
 
   const older = new Intl.ListFormat("en", { type: "conjunction" }).format(
-    PAGES.filter((other) => other.kind).map((other) => `[${other.label}](/${other.id})`),
+    PAGES.flatMap((other) => (other.kind ? [`[${other.label}](/${other.id})`] : [])),
   );
 
   const footer = capped ? [`Older entries are in the ${older} changelogs.`] : [];

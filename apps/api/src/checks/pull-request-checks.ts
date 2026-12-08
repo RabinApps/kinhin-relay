@@ -117,10 +117,11 @@ export function pullRequestCheckRuns(
     { field: "body", run: () => prDescriptionCheckRun(config, body, headSha) },
   ];
 
-  return checks
-    .filter(({ field }) => !changed || changed.includes(field))
-    .map(({ run }) => run())
-    .filter((check) => check !== null);
+  return checks.flatMap(({ field, run }) => {
+    const check = !changed || changed.includes(field) ? run() : null;
+
+    return check === null ? [] : [check];
+  });
 }
 
 /** Posts the check runs for a pull request that opened, was edited or got new commits. */

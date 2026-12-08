@@ -64,7 +64,6 @@ export default defineConfig({
       // gets every rule.
       files: inheritedFiles,
       rules: {
-        "anti-slop/no-array-filter-map": "off",
         "anti-slop/no-chained-type-assertions": "off",
         "anti-slop/no-conditional-empty-object-spread": "off",
         "anti-slop/no-known-value-widening": "off",

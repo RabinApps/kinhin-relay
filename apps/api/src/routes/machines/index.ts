@@ -473,19 +473,22 @@ export const machineRoutes = {
             moreRepos: searched > MAX_RUNNER_REPOS,
             // The repo `?repo=` named isn't one of the account's private repos.
             repoNotFound: lookup !== null && searched === 0,
-            runners: found
-              .filter(({ runner }) => !isHiddenRunner(runner))
-              .map(({ runner, repo, access }) =>
-                presentGithubRunner(runner, {
-                  access,
-                  repo,
-                  lastJobAt: lastJobAt(runner.name, repo?.id ?? null),
-                  machineId:
-                    added.find(
-                      (m) => m.installationId === installation.id && m.githubRunnerId === runner.id,
-                    )?.id ?? null,
-                }),
-              ),
+            runners: found.flatMap(({ runner, repo, access }) =>
+              isHiddenRunner(runner)
+                ? []
+                : [
+                    presentGithubRunner(runner, {
+                      access,
+                      repo,
+                      lastJobAt: lastJobAt(runner.name, repo?.id ?? null),
+                      machineId:
+                        added.find(
+                          (m) =>
+                            m.installationId === installation.id && m.githubRunnerId === runner.id,
+                        )?.id ?? null,
+                    }),
+                  ],
+            ),
           };
         } catch (error) {
           log.warn("github.runners_unavailable", "github runners unavailable", {

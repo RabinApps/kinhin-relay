@@ -42,7 +42,7 @@ export function nameType(job: string): JobType | null {
     .toLowerCase()
     .replace(/[_\-./:()[\]—–·|+&,]+/g, " ");
 
-  const found = new Set(RULES.filter(([, rule]) => rule.test(name)).map(([type]) => type));
+  const found = new Set(RULES.flatMap(([type, rule]) => (rule.test(name) ? [type] : [])));
 
   if (found.has("deploy")) found.delete("build");
 

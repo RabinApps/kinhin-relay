@@ -142,13 +142,17 @@ const JOB_LEVEL = { error: "FAILURE", warning: "WARNING", notice: "NOTICE" } as 
  * A tool that didn't run says why.
  */
 export function lintJobAnnotations(results: LintResult[]): JobAnnotation[] {
-  const errored = results
-    .filter((result) => result.status === "errored")
-    .map((result): JobAnnotation => ({
-      level: "FAILURE",
-      title: `${result.tool} didn't run`,
-      message: result.output?.trim() || `${result.tool} exited with an error.`,
-    }));
+  const errored = results.flatMap((result): JobAnnotation[] =>
+    result.status === "errored"
+      ? [
+          {
+            level: "FAILURE",
+            title: `${result.tool} didn't run`,
+            message: result.output?.trim() || `${result.tool} exited with an error.`,
+          },
+        ]
+      : [],
+  );
 
   const rank = { error: 0, warning: 1, notice: 2 };
 

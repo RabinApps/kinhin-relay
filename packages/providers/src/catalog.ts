@@ -121,8 +121,7 @@ export function providerCatalog(rows: ProviderRow[]): CatalogProvider[] {
   };
 
   const added = rows
-    .filter((row) => !isProviderId(row.id))
-    .map((row) => entry(row))
+    .flatMap((row) => (isProviderId(row.id) ? [] : [entry(row)]))
     .sort((a, b) => a.name.localeCompare(b.name));
 
   // Other is last in the code list, and stays last.

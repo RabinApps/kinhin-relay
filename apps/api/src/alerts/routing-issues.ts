@@ -44,13 +44,11 @@ async function unroutableCounts(db: Db, from: Date) {
 export async function sweepUnroutable(db: Db, now = new Date()) {
   const counts = await unroutableCounts(db, new Date(now.getTime() - HOUR_MS));
 
-  const failing = [...counts]
-    .filter(([, count]) => count >= UNROUTABLE_THRESHOLD)
-    .map(([workspaceId, count]) => ({
-      key: PREFIX + workspaceId,
-      kind: "unroutable" as const,
-      error: String(count),
-    }));
+  const failing = [...counts].flatMap(([workspaceId, count]) =>
+    count >= UNROUTABLE_THRESHOLD
+      ? [{ key: PREFIX + workspaceId, kind: "unroutable" as const, error: String(count) }]
+      : [],
+  );
 
   await recordSweep(db, ["unroutable"], failing, new Set(), now);
 }

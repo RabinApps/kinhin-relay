@@ -271,13 +271,13 @@ async function importRuns(env: Env, db: Db, installationId: number, now: number)
 export function baselineRuns(runs: RunMessage[]) {
   const byWorkflow = Map.groupBy(
     runs
-      .map((message) => message.run)
-      .filter(
-        (run) =>
-          run.workflowPath &&
-          run.conclusion === "success" &&
-          run.headBranch === run.defaultBranch &&
-          run.event !== "workflow_dispatch",
+      .flatMap(({ run }) =>
+        run.workflowPath &&
+        run.conclusion === "success" &&
+        run.headBranch === run.defaultBranch &&
+        run.event !== "workflow_dispatch"
+          ? [run]
+          : [],
       )
       .sort((a, b) => Date.parse(b.runStartedAt ?? "") - Date.parse(a.runStartedAt ?? "")),
     (run) => run.workflowPath,

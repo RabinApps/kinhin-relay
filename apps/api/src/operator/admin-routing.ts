@@ -106,16 +106,14 @@ export function unroutableReasons(
 
   const seen = new Set<string>();
 
-  return reasons
-    .filter(({ provider, reason }) => {
-      const key = `${provider}:${reason}`;
+  return reasons.flatMap((r) => {
+    const key = `${r.provider}:${r.reason}`;
 
-      if (seen.has(key)) return false;
-      seen.add(key);
+    if (seen.has(key)) return [];
+    seen.add(key);
 
-      return true;
-    })
-    .map((r) => ({ kind: "routing" as const, ...r }));
+    return [{ kind: "routing" as const, ...r }];
+  });
 }
 
 const reasonKey = (r: Omit<UnroutableReason, "count">) => `${r.kind}:${r.provider}:${r.reason}`;

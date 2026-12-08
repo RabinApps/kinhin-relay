@@ -91,20 +91,23 @@ export function sampleWorkflowReport(
     // GitHub-hosted runners queue longer at the busiest hours.
     const busy = env === LINUX && hour >= 10 && hour <= 16 ? 2.2 : 1;
 
-    const jobs = JOBS.filter((name) => name !== plan.skip).map((name) => {
+    const jobs = JOBS.flatMap((name) => {
+      if (name === plan.skip) return [];
       const noise = Math.exp(gauss() * 0.09) * (next() < 0.015 ? 1.8 + next() : 1);
       const ms = Math.round(plan.seconds[JOBS.indexOf(name)]! * 1000 * noise * drift * miss);
       const waitMs = Math.round(plan.wait * 1000 * busy * Math.exp(gauss() * 0.6));
 
-      return {
-        name,
-        environment: env,
-        ms,
-        waitMs,
-        usd: billed(ms) * plan.rate,
-        startMs: waitMs,
-        endMs: waitMs + ms,
-      };
+      return [
+        {
+          name,
+          environment: env,
+          ms,
+          waitMs,
+          usd: billed(ms) * plan.rate,
+          startMs: waitMs,
+          endMs: waitMs + ms,
+        },
+      ];
     });
 
     // A container run sends its build to GitHub, so the run is mixed.

@@ -194,14 +194,14 @@ export async function collectDigest(
     row.role !== "operator" && !testUsers.has(row.id);
 
   const firstIn = (milestones: Map<string, string | null>) =>
-    [...milestones]
-      .filter(([workspaceId, at]) => {
-        if (!at || ours.has(workspaceId)) return false;
-        const ms = Date.parse(at);
+    [...milestones].flatMap(([workspaceId, at]) => {
+      if (!at || ours.has(workspaceId)) return [];
+      const ms = Date.parse(at);
 
-        return ms >= period.since.getTime() && ms < period.until.getTime();
-      })
-      .map(([workspaceId]) => names.get(workspaceId) ?? workspaceId);
+      return ms >= period.since.getTime() && ms < period.until.getTime()
+        ? [names.get(workspaceId) ?? workspaceId]
+        : [];
+    });
 
   const routedRows = theirs(decided);
   const routed = new Map<string, number>();

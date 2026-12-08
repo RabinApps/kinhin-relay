@@ -81,18 +81,24 @@ const githubRows = (): Row[] =>
   (Object.keys(PLATFORM_NAMES) as CatalogPlatform[]).map((platform) => ({
     platform,
     runners: [
-      ...GITHUB_STANDARD.filter((runner) => runner[0] === platform).map(([, rate, size]) => ({
-        label: rate,
-        name: rate === "macos" ? "macos-latest" : GITHUB_LABELS[rate],
-        size,
-      })),
-      ...GITHUB_LARGER.filter((runner) => runner.platform === platform).map((runner) => ({
-        label: runner.rate,
-        name: GITHUB_LARGER_LABELS[runner.rate],
-        size: runner.size,
-        larger: true as const,
-        note: GITHUB_NOTES[runner.rate],
-      })),
+      ...GITHUB_STANDARD.flatMap(([on, rate, size]) =>
+        on === platform
+          ? [{ label: rate, name: rate === "macos" ? "macos-latest" : GITHUB_LABELS[rate], size }]
+          : [],
+      ),
+      ...GITHUB_LARGER.flatMap((runner) =>
+        runner.platform === platform
+          ? [
+              {
+                label: runner.rate,
+                name: GITHUB_LARGER_LABELS[runner.rate],
+                size: runner.size,
+                larger: true as const,
+                note: GITHUB_NOTES[runner.rate],
+              },
+            ]
+          : [],
+      ),
     ],
   }));
 
