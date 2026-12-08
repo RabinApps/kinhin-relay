@@ -2,7 +2,7 @@
 
 The messages a connected machine and the gateway exchange over the machine WebSocket. The API's `MachineLink` Durable Object holds one end, and `kinhin-relay connect` holds the other.
 
-Used by [`apps/api`](../../apps/api). The Rust CLI ([`apps/cli`](../../apps/cli)) mirrors it and checks itself against `fixtures.json`.
+Used by [`apps/api`](../../apps/api). Machine clients, the Rust CLI ([`apps/cli`](../../apps/cli)) and Kinhin, speak protocol 2 from `src/contract`. `messages.ts` is protocol 1's message shapes, which the gateway still uses internally after `wire.ts` reads a protocol 2 frame; no client sends them anymore.
 
 ## Messages
 

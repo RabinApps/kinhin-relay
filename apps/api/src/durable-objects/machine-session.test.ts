@@ -1,12 +1,14 @@
 import {
   encodeMessage,
+  parseMachineMessage,
   PROTOCOL_VERSION,
   type MachineMessage,
 } from "@kinhin-relay/machine-protocol";
 import { describe, expect, test } from "vitest";
 import {
   CLOSE,
-  handleFrame,
+  handleFrame as handleSocketFrame,
+  handleMessage,
   HEARTBEAT_TIMEOUT_MS,
   isTakeover,
   newSession,
@@ -22,6 +24,13 @@ type Unversioned = MachineMessage extends infer M
 
 const frame = (message: Unversioned) =>
   encodeMessage({ v: PROTOCOL_VERSION, ...message } as MachineMessage);
+
+// The session's own messages, as the gateway keeps them after reading a protocol 2 frame
+// (machine-wire.test.ts covers the frames themselves).
+const handleFrame = (session: SessionState, f: string | ArrayBuffer, now: number) =>
+  typeof f === "string"
+    ? handleMessage(session, parseMachineMessage(f), now)
+    : handleSocketFrame(session, f, now);
 
 const hello = frame({
   type: "hello",
@@ -202,6 +211,13 @@ describe("machine session", () => {
       "version_mismatch",
     );
     expect(rejected(fresh, new ArrayBuffer(4)).error.code).toBe("invalid_message");
+  });
+
+  test("a protocol 1 frame on the socket is told to update", () => {
+    expect(handleSocketFrame(newSession("m1", 0), hello, 0)).toEqual({
+      state: newSession("m1", 0),
+      close: { code: CLOSE.upgrade, reason: "upgrade_required" },
+    });
   });
 });
 

@@ -22,7 +22,7 @@ export const SUPPORTED_CLIENTS = {
 } as const;
 
 /** The machine socket protocol versions this Relay speaks, newest last. */
-export const SERVED_PROTOCOLS = [PROTOCOL_VERSION, SOCKET_PROTOCOL] as const;
+export const SERVED_PROTOCOLS = [SOCKET_PROTOCOL] as const;
 
 type Json = typeof Schema.Json.Type;
 

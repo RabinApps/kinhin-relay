@@ -18,7 +18,7 @@
 import * as Schema from "effect/Schema";
 import { Rpc, RpcGroup } from "effect/rpc";
 
-/** This protocol's version. Version 1 is the plain JSON messages of `messages.ts`. */
+/** This protocol's version, the only one the gateway accepts. */
 export const SOCKET_PROTOCOL = 2;
 
 const Os = Schema.Literals(["linux", "macos", "windows"]);

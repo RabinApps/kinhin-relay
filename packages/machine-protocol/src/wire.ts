@@ -160,8 +160,9 @@ function connect(id: RequestId, payload: unknown): ClientFrame {
 
   const [host, ...rest] = request.pools;
   const main = host!;
-  // Version 1 routing knows two places: the machine's own, and one VM with another OS.
-  const vm = rest.find((pool) => pool.os !== main.os || pool.arch !== main.arch);
+  // Routing knows two places: the machine's own, and one VM per job, which may run the same OS
+  // (a macOS VM on a Mac).
+  const vm = rest[0];
   const capabilities = Object.values(CAPABILITIES).filter((c) => request.capabilities.includes(c));
   const slots = request.pools.reduce((sum, pool) => sum + pool.slots, 0);
 

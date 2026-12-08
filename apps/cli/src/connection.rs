@@ -501,66 +501,96 @@ async fn session(
     let mut heartbeat =
         tokio::time::interval_at(tokio::time::Instant::now() + HEARTBEAT, HEARTBEAT);
     loop {
-        let outgoing = tokio::select! {
+        let outgoing: Vec<MachineMessage> = tokio::select! {
             _ = stop.changed() => {
                 let frame = CloseFrame { code: CloseCode::Normal, reason: "machine going offline".into() };
                 let _ = ws.close(Some(frame)).await;
                 return (true, 1000, "machine going offline".into(), false);
             }
-            _ = heartbeat.tick() => Some(conn.status()),
-            Some(news) = jobs_rx.recv() => Some(conn.on_job(news)),
+            _ = heartbeat.tick() => vec![conn.status()],
+            Some(news) = jobs_rx.recv() => vec![conn.on_job(news)],
             frame = ws.next() => match frame {
                 Some(Ok(Message::Text(text))) => match parse_gateway(&text) {
                     Err((code, message)) => {
                         conn.emit(Event::GatewayError { code: code.to_string(), message: message.clone() });
-                        None
+                        Vec::new()
                     }
-                    Ok(GatewayMessage::Run { route_id, jit_config, isolated, job }) => {
-                        let job = JobInfo::read(job);
-                        Some(conn.start_job(Run { route_id, jit_config, isolated, job }))
-                    }
-                    Ok(GatewayMessage::Waiting { jobs, queue, spilled }) => {
-                        conn.emit(Event::Waiting { jobs, queue, spilled });
-                        None
-                    }
-                    Ok(GatewayMessage::Paused { paused, by }) => {
-                        conn.emit(Event::Paused { paused, by });
-                        None
-                    }
-                    Ok(GatewayMessage::Token { token }) => {
-                        // Saved first, then acknowledged: after token_saved the old one is dead.
-                        match credentials::save_rotated_token(&conn.options.credentials, &token) {
-                            Ok(()) => {
-                                conn.token = token;
-                                Some(MachineMessage::TokenSaved)
-                            }
-                            Err(message) => {
-                                conn.emit(Event::TokenNotSaved { message });
-                                None
-                            }
-                        }
-                    }
-                    Ok(GatewayMessage::Error { code, message }) => {
-                        conn.emit(Event::GatewayError { code: code.to_string(), message: message.clone() });
-                        conn.gateway_error = message;
-                        None
-                    }
+                    Ok(messages) => messages.into_iter().filter_map(|message| conn.on_gateway(message)).collect(),
                 },
                 Some(Ok(Message::Close(frame))) => {
                     let (code, reason) = frame.map_or((1005, String::new()), |f| (u16::from(f.code), f.reason.to_string()));
                     return (true, code, reason, false);
                 }
-                Some(Ok(_)) => None,
+                Some(Ok(_)) => Vec::new(),
                 Some(Err(_)) | None => return (true, 1006, String::new(), false),
             },
         };
-        if let Some(message) = outgoing
-            && let Err(_) = ws.send(Message::text(message.encode())).await
-        {
-            if matches!(message, MachineMessage::Job(_)) {
-                conn.pending.push(message);
+        for message in outgoing {
+            if ws.send(Message::text(message.encode())).await.is_err() {
+                if matches!(message, MachineMessage::Job(_)) {
+                    conn.pending.push(message);
+                }
+                return (true, 1006, String::new(), false);
             }
-            return (true, 1006, String::new(), false);
+        }
+    }
+}
+
+impl Conn {
+    /// Acts on one message from the gateway, and returns what to answer, if anything.
+    fn on_gateway(&mut self, message: GatewayMessage) -> Option<MachineMessage> {
+        match message {
+            GatewayMessage::Run {
+                route_id,
+                jit_config,
+                isolated,
+                job,
+            } => {
+                let job = JobInfo::read(job);
+                Some(self.start_job(Run {
+                    route_id,
+                    jit_config,
+                    isolated,
+                    job,
+                }))
+            }
+            GatewayMessage::Waiting {
+                jobs,
+                queue,
+                spilled,
+            } => {
+                self.emit(Event::Waiting {
+                    jobs,
+                    queue,
+                    spilled,
+                });
+                None
+            }
+            GatewayMessage::Paused { paused, by } => {
+                self.emit(Event::Paused { paused, by });
+                None
+            }
+            GatewayMessage::Token { token } => {
+                // Saved first, then acknowledged: after TokenSaved the old one is dead.
+                match credentials::save_rotated_token(&self.options.credentials, &token) {
+                    Ok(()) => {
+                        self.token = token;
+                        Some(MachineMessage::TokenSaved)
+                    }
+                    Err(message) => {
+                        self.emit(Event::TokenNotSaved { message });
+                        None
+                    }
+                }
+            }
+            GatewayMessage::Error { code, message } => {
+                self.emit(Event::GatewayError {
+                    code,
+                    message: message.clone(),
+                });
+                self.gateway_error = message;
+                None
+            }
         }
     }
 }

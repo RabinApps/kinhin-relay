@@ -14,7 +14,7 @@
         "max": "1.x"
       }
     },
-    "x-protocols": [1, 2]
+    "x-protocols": [2]
   },
   "paths": {
     "/api/auth/device/code": {

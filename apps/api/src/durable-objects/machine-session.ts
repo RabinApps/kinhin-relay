@@ -5,7 +5,6 @@
 import {
   encodeMessage,
   isWireFrame,
-  parseMachineMessage,
   PONG,
   PROTOCOL_VERSION,
   readWireFrame,
@@ -119,11 +118,12 @@ export function handleFrame(
 ): FrameOutcome {
   if (typeof frame !== "string") return reject(session, "invalid_message", "frames must be text");
 
-  // The first frame says which protocol the socket speaks.
-  if (session.wire || (!session.hello && isWireFrame(frame)))
-    return handleWireFrame(session, frame, now);
+  // Protocol 1's plain JSON messages are gone from the wire: a client that still sends them is
+  // told to update, in the close reason since it can't read protocol 2's frames.
+  if (!session.wire && !isWireFrame(frame))
+    return { state: session, close: { code: CLOSE.upgrade, reason: "upgrade_required" } };
 
-  return handleMessage(session, parseMachineMessage(frame), now);
+  return handleWireFrame(session, frame, now);
 }
 
 // A protocol 2 frame, handled as the protocol 1 message it means.
@@ -167,7 +167,11 @@ function handleWireFrame(session: SessionState, frame: string, now: number): Fra
   };
 }
 
-function handleMessage(
+/**
+ * One message, in protocol 1's terms that the gateway still keeps internally. Protocol 2 frames
+ * reach it through handleFrame; tests call it directly.
+ */
+export function handleMessage(
   session: SessionState,
   parsed: ParseResult<MachineMessage>,
   now: number,

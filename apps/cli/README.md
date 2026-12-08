@@ -317,8 +317,8 @@ cargo build --release   # target/release/kinhin-relay
 cargo run -- --help     # or `pnpm kinhin-relay --help` from the repo root
 ```
 
-The messages it exchanges with the gateway are checked against
-`packages/machine-protocol/fixtures.json`, which the protocol package's tests
-check too. `init` edits workflow files line by line rather than reprinting
+It speaks protocol 2 of the machine socket
+(`packages/machine-protocol/src/contract/socket.ts`), and `src/protocol.rs` tests
+the frames it sends and reads. `init` edits workflow files line by line rather than reprinting
 them, so everything it doesn't add or change stays as written.
 Releases go out through Tegami; see [.tegami/README.md](../../.tegami/README.md).
