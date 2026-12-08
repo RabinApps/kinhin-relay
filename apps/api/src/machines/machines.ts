@@ -492,7 +492,17 @@ export function presentMachine(machine: Machine, pausedBy: string | null = null)
       : null,
     // The Mac app's version from its last hello, when the Mac app runs the CLI. Null otherwise.
     macApp: machine.macAppVersion ? { version: machine.macAppVersion } : null,
+    // The program that connects it, such as Kinhin or the kinhin-relay CLI, and its version, from
+    // its last connect. Null for a runner added from GitHub, or a CLI older than 0.7.0.
+    client: machineClient(machine),
   };
+}
+
+function machineClient(machine: Pick<Machine, "clientName" | "clientVersion" | "cliVersion">) {
+  if (machine.clientName && machine.clientVersion)
+    return { name: machine.clientName, version: machine.clientVersion };
+
+  return machine.cliVersion ? { name: "kinhin-relay", version: machine.cliVersion } : null;
 }
 
 /**
@@ -539,6 +549,8 @@ export function helloColumns(
     macAppVersion?: string;
     runnerVersion?: string;
     device?: Device;
+    // The client a protocol 2 socket named in its Connect. A protocol 1 CLI says cliVersion.
+    client?: { name: string; version: string };
   },
   now: Date,
 ) {
@@ -553,6 +565,8 @@ export function helloColumns(
     vmDockerCacheGb: hello.vm?.dockerCacheGb ?? null,
     cliVersion: hello.cliVersion ?? null,
     macAppVersion: hello.macAppVersion ?? null,
+    clientName: hello.client?.name ?? null,
+    clientVersion: hello.client?.version ?? null,
     runnerVersion: hello.runnerVersion ?? null,
     ...(hello.device ? deviceColumns(hello.device, now) : {}),
   };

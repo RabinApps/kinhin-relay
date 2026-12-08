@@ -557,6 +557,8 @@ describe("machines in the dashboard", () => {
       vmDockerCacheGb: null,
       cliVersion: null,
       macAppVersion: null,
+      clientName: null,
+      clientVersion: null,
       runnerVersion: null,
     });
     // A CLI running jobs in VMs says how big each one is.

@@ -310,6 +310,7 @@ export async function processWebhook(
         lookup.workspaceId,
         fields.machineId as string | undefined,
       );
+      await tellJobFinished(env, message, fields);
 
       return { ...job, ...routed, ...fields };
     }
@@ -453,6 +454,34 @@ async function watchProviderJob(
 // the same repo and run as the pick that made it, so another repo can't borrow a machine by
 // copying a label; anything else gets nothing and stays queued. Other actions only follow the job.
 // Either way, the job's Activity row learns which machine the route chose.
+// A routed job finished on a machine: its client may show the conclusion. Never throws: the job's
+// other bookkeeping is done by then.
+async function tellJobFinished(
+  env: Env,
+  message: Extract<WebhookMessage, { event: "workflow_job" }>,
+  fields: Fields,
+) {
+  const { machineId, routeId } = fields;
+
+  if (message.action !== "completed" || typeof machineId !== "string") return;
+
+  if (typeof routeId !== "string") return;
+
+  try {
+    await env.MACHINE_LINK.getByName(machineId).jobFinished({
+      routeId,
+      jobId: message.job.id,
+      name: message.job.name,
+      conclusion: message.job.conclusion ?? "unknown",
+    });
+  } catch (error) {
+    log.warn("machine.job_finished_not_sent", "job finished not sent to machine", {
+      jobId: message.job.id,
+      error,
+    });
+  }
+}
+
 async function dispatchRoute(
   env: Env,
   message: Extract<WebhookMessage, { event: "workflow_job" }>,

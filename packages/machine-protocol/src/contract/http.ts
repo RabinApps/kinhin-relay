@@ -91,6 +91,8 @@ const MachineFields = {
     Schema.Struct({ version: Schema.String, update: Schema.NullOr(Schema.String) }),
   ),
   macApp: Schema.NullOr(Schema.Struct({ version: Schema.String })),
+  // The program that connects it, such as kinhin or kinhin-relay (the CLI), from its last connect.
+  client: Schema.NullOr(Schema.Struct({ name: Schema.String, version: Schema.String })),
 };
 
 /** A machine as the API presents it. */
@@ -337,7 +339,8 @@ export class MachineGroup extends HttpApiGroup.make("machine")
     // protocol (the Socket* schemas).
     HttpApiEndpoint.get("connect", "/api/machines/connect", {
       success: HttpApiSchema.Empty(101).annotate({
-        description: "Switching to the machine socket",
+        description:
+          "Switching to the machine socket. Protocol 2 clients send SocketClientFrame text frames and read SocketServerFrame ones; the first request is Connect (ConnectPayload).",
       }),
       error: ErrorBody,
     }),

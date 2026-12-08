@@ -4,11 +4,20 @@
 
 import {
   encodeMessage,
+  isWireFrame,
   parseMachineMessage,
+  PONG,
   PROTOCOL_VERSION,
+  readWireFrame,
+  refusalFrame,
+  wireFrame,
+  type GatewayMessage,
   type HelloMessage,
   type JobMessage,
+  type ParseResult,
+  type MachineMessage,
   type StatusMessage,
+  type Wire,
 } from "@kinhin-relay/machine-protocol";
 import type { RequestOrigin } from "../machines/device-origin.ts";
 
@@ -33,6 +42,9 @@ export const CLOSE = {
   revoked: 4001,
   // The same machine opened a newer socket. The CLI holding this one should exit.
   replaced: 4002,
+  // The client is older than this Relay supports (protocol 2's upgrade_required). It should ask
+  // to be updated rather than reconnect.
+  upgrade: 4003,
 } as const;
 
 export interface SessionState {
@@ -63,16 +75,26 @@ export interface SessionState {
   from?: RequestOrigin;
   // SHA-256 of the token sent in a `token` message, until the machine says it saved it.
   pendingTokenHash?: string;
+  // Set by a protocol 2 client's Connect (@kinhin-relay/machine-protocol wire.ts). Unset for a
+  // protocol 1 CLI.
+  wire?: Wire;
   // When the gateway closed this socket itself (CLOSE). A machine that never answers the close
   // leaves the socket listed in getWebSockets, so this keeps it from being counted or logged again.
   closedAt?: number;
 }
 
-export type FrameOutcome =
-  // `job` is set when the frame was a job update, and `promote` (the token's hash) when the machine
-  // saved the token it was sent, for MachineLink to act on.
-  | { state: SessionState; job?: JobMessage; promote?: string }
-  | { state: SessionState; reply: string; close: { code: number; reason: string } };
+// What MachineLink does after a frame: keep `state`, send `send` (answers to protocol 2 requests,
+// or the refusal), then close the socket with `close` when it's set. `job` is set when the frame
+// was a job update, and `promote` (the token's hash) when the machine saved the token it was sent.
+export interface FrameOutcome {
+  state: SessionState;
+  job?: JobMessage;
+  // The job update was protocol 2's `declined`: the client handed the job back unstarted.
+  declined?: boolean;
+  promote?: string;
+  send?: string[];
+  close?: { code: number; reason: string };
+}
 
 export function newSession(machineId: string, now: number, from?: RequestOrigin): SessionState {
   return { machineId, connectedAt: now, lastHeardAt: now, from };
@@ -97,8 +119,59 @@ export function handleFrame(
 ): FrameOutcome {
   if (typeof frame !== "string") return reject(session, "invalid_message", "frames must be text");
 
-  const parsed = parseMachineMessage(frame);
+  // The first frame says which protocol the socket speaks.
+  if (session.wire || (!session.hello && isWireFrame(frame)))
+    return handleWireFrame(session, frame, now);
 
+  return handleMessage(session, parseMachineMessage(frame), now);
+}
+
+// A protocol 2 frame, handled as the protocol 1 message it means.
+function handleWireFrame(session: SessionState, frame: string, now: number): FrameOutcome {
+  const read = readWireFrame(frame, session.wire);
+  const heard = { ...session, lastHeardAt: now };
+
+  switch (read.kind) {
+    case "ping":
+      return { state: heard, send: [PONG] };
+    case "ignore":
+      return { state: heard };
+    case "unknown":
+      return { state: heard, send: [read.answer] };
+    case "end":
+      return { state: session, send: [read.answer], close: { code: 1000, reason: "ended" } };
+    case "refused":
+      return {
+        state: session,
+        send: read.send,
+        close: {
+          code: read.code === "upgrade_required" ? CLOSE.upgrade : CLOSE.policy,
+          reason: read.code,
+        },
+      };
+  }
+
+  const outcome = handleMessage(
+    read.wire ? { ...session, wire: read.wire } : session,
+    { ok: true, message: read.message },
+    now,
+  );
+
+  // A refusal of the message itself answers the request instead.
+  if (outcome.close) return outcome;
+
+  return {
+    ...outcome,
+    ...(read.declined ? { declined: true } : {}),
+    ...(read.answer ? { send: [read.answer] } : {}),
+  };
+}
+
+function handleMessage(
+  session: SessionState,
+  parsed: ParseResult<MachineMessage>,
+  now: number,
+): FrameOutcome {
   if (!parsed.ok) {
     return reject(
       session,
@@ -228,9 +301,19 @@ function reject(
   code: "version_mismatch" | "invalid_message",
   message: string,
 ): FrameOutcome {
+  const error = { v: PROTOCOL_VERSION, type: "error", code, message } as const;
+
   return {
     state: session,
-    reply: encodeMessage({ v: PROTOCOL_VERSION, type: "error", code, message }),
+    send: [session.wire ? refusalFrame(session.wire, code, message) : encodeMessage(error)],
     close: { code: CLOSE.policy, reason: code },
   };
+}
+
+/**
+ * A gateway message as the frame this socket's protocol reads: the message itself for a protocol 1
+ * CLI, a stream item for a protocol 2 client. Null when a protocol 2 client has no item for it.
+ */
+export function frameFor(session: SessionState | null, message: GatewayMessage): string | null {
+  return session?.wire ? wireFrame(session.wire, message) : encodeMessage(message);
 }

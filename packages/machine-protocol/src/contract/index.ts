@@ -13,6 +13,7 @@ import * as Schema from "effect/Schema";
 import { OpenApi } from "effect/http-api";
 import { PROTOCOL_VERSION } from "../messages.ts";
 import { MachineHttpApi } from "./http.ts";
+import { SOCKET_PROTOCOL, socketSchemas } from "./socket.ts";
 
 /** The client versions this Relay supports, by client name. */
 export const SUPPORTED_CLIENTS = {
@@ -21,7 +22,7 @@ export const SUPPORTED_CLIENTS = {
 } as const;
 
 /** The machine socket protocol versions this Relay speaks, newest last. */
-export const SERVED_PROTOCOLS = [PROTOCOL_VERSION] as const;
+export const SERVED_PROTOCOLS = [PROTOCOL_VERSION, SOCKET_PROTOCOL] as const;
 
 type Json = typeof Schema.Json.Type;
 
@@ -53,6 +54,15 @@ function tolerant(key: string, value: Json): Json {
   );
 }
 
+// The socket's frames as JSON Schema, referring to each other where OpenAPI keeps schemas.
+function socketComponents(): Record<string, Json> {
+  const { definitions } = Schema.toJsonSchemaDocument(socketSchemas);
+  const json = JSON.stringify(definitions).replaceAll('"#/$defs/', '"#/components/schemas/');
+
+  // SAFETY: the definitions just serialized, with only their $ref prefixes changed.
+  return JSON.parse(json);
+}
+
 /** The machine contract as one OpenAPI document. */
 export function machineContract() {
   const generated = JSON.stringify(OpenApi.fromApi(MachineHttpApi), tolerant);
@@ -62,6 +72,10 @@ export function machineContract() {
 
   return {
     ...spec,
+    components: {
+      ...spec.components,
+      schemas: { ...spec.components.schemas, ...socketComponents() },
+    },
     info: {
       ...spec.info,
       version: `${PROTOCOL_VERSION}.0.0`,
@@ -76,3 +90,5 @@ export * from "./http.ts";
 export * from "./settings.ts";
 
 export * from "./sharing.ts";
+
+export * from "./socket.ts";

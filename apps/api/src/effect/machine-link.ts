@@ -2,7 +2,7 @@ import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
-import { encodeMessage, PROTOCOL_VERSION } from "@kinhin-relay/machine-protocol";
+import { PROTOCOL_VERSION } from "@kinhin-relay/machine-protocol";
 import { createDb } from "../db/index.ts";
 import type { Env } from "../env.ts";
 import { installationRunnerScope } from "../github/installations.ts";
@@ -12,7 +12,9 @@ import { log } from "../log.ts";
 import { mintMachineRunner } from "../routing/machine-runner.ts";
 import type { Route } from "../routing/routing.ts";
 import { jobStillQueued, LOST_GRACE_MS } from "../routing/stranded-jobs.ts";
+import { frameFor } from "../durable-objects/machine-session.ts";
 import {
+  attachment,
   HOLD_KEY,
   lazyToken,
   placeOn,
@@ -62,19 +64,20 @@ const sendOn = Effect.fnUntraced(function* (
     Match.orElse(() => ({})),
   );
 
-  socket.send(
-    encodeMessage({
-      v: PROTOCOL_VERSION,
-      type: "run",
-      routeId: route.id,
-      jitConfig: jit.encodedJitConfig,
-      ...isolated,
-      ...Option.getOrElse(
-        Option.map(Option.fromNullishOr(details), (job) => ({ job })),
-        () => ({}),
-      ),
-    }),
-  );
+  // In the socket's protocol: protocol 2 names the pool the job runs in.
+  const frame = frameFor(attachment(socket), {
+    v: PROTOCOL_VERSION,
+    type: "run",
+    routeId: route.id,
+    jitConfig: jit.encodedJitConfig,
+    ...isolated,
+    ...Option.getOrElse(
+      Option.map(Option.fromNullishOr(details), (job) => ({ job })),
+      () => ({}),
+    ),
+  });
+
+  Option.map(Option.fromNullishOr(frame), (text) => socket.send(text));
 
   const sent: SentRoute = {
     workspaceId,

@@ -36,7 +36,7 @@ function said(frames: string[], start = 0) {
 
   for (const [i, f] of frames.entries()) {
     const outcome = handleFrame(session, f, start + (i + 1) * 1000);
-    expect(outcome).not.toHaveProperty("reply");
+    expect(outcome).not.toHaveProperty("close");
     session = outcome.state;
   }
 
@@ -46,10 +46,10 @@ function said(frames: string[], start = 0) {
 function rejected(session: SessionState, f: string | ArrayBuffer) {
   const outcome = handleFrame(session, f, 0);
 
-  if (!("reply" in outcome)) throw new Error("expected a rejection");
+  if (!outcome.close || !outcome.send) throw new Error("expected a rejection");
 
   return {
-    error: JSON.parse(outcome.reply) as { type: string; code: string },
+    error: JSON.parse(outcome.send[0]!) as { type: string; code: string },
     close: outcome.close,
   };
 }

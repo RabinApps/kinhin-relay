@@ -15,8 +15,11 @@ import { recordMachineEvent } from "../reports/activity.ts";
 import { createDb, schema } from "../db/index.ts";
 import type { Env } from "../env.ts";
 import {
-  encodeMessage,
+  hasCapability,
+  jobFinishedText,
   PROTOCOL_VERSION,
+  streamFrame,
+  type GatewayMessage,
   type JobMessage,
   type QueueEntry,
 } from "@kinhin-relay/machine-protocol";
@@ -36,6 +39,7 @@ import { LOST_GRACE_MS } from "../routing/stranded-jobs.ts";
 import { annotate, traced } from "../tracing.ts";
 import {
   CLOSE,
+  frameFor,
   handleFrame,
   HEARTBEAT_TIMEOUT_MS,
   isStale,
@@ -144,15 +148,15 @@ export class MachineLink extends DurableObject<Env> {
           cliVersion: outcome.state.hello.cliVersion ?? null,
         },
       });
-      const machine = await saveHello(db, session.machineId, outcome.state.hello);
+      const machine = await saveHello(db, session.machineId, outcome.state);
 
-      if (machine?.pausedAt) ws.send(pausedFrame(true, await pausedByName(db, machine)));
+      if (machine?.pausedAt) say(ws, pausedMessage(true, await pausedByName(db, machine)));
 
       if (outcome.state.hello.hearsWaiting) {
         const waiting = await this.waiting();
 
         if ((waiting.jobs > 0 || waiting.spilled.length > 0) && ws.readyState === WebSocket.OPEN)
-          ws.send(waitingFrame(waiting));
+          say(ws, waitingMessage(waiting));
       }
 
       // Rotate the token on every connect, so a copy of the token file taken earlier stops
@@ -166,23 +170,25 @@ export class MachineLink extends DurableObject<Env> {
         if (issued && current && ws.readyState === WebSocket.OPEN) {
           // Frames handled during the awaits (the status after hello) are in the attachment now.
           ws.serializeAttachment({ ...current, pendingTokenHash: issued.hash });
-          ws.send(encodeMessage({ v: PROTOCOL_VERSION, type: "token", token: issued.token }));
+          say(ws, { v: PROTOCOL_VERSION, type: "token", token: issued.token });
         }
       }
     }
 
-    if ("promote" in outcome && outcome.promote)
+    if (outcome.promote)
       await promotePendingToken(createDb(this.env.DB), session.machineId, outcome.promote);
 
     // A status can change what the hello said, such as the runner version after the CLI updated
     // it while connected.
     if (session.hello && outcome.state.hello && outcome.state.hello !== session.hello)
-      await saveHello(createDb(this.env.DB), session.machineId, outcome.state.hello);
+      await saveHello(createDb(this.env.DB), session.machineId, outcome.state);
 
-    if ("job" in outcome && outcome.job) await this.onJob(session.machineId, outcome.job);
+    // Answers to protocol 2 requests, and a refusal before the close.
+    for (const frame of outcome.send ?? []) if (ws.readyState === WebSocket.OPEN) ws.send(frame);
 
-    if ("reply" in outcome) {
-      ws.send(outcome.reply);
+    if (outcome.job) await this.onJob(session.machineId, outcome.job, outcome.declined);
+
+    if (outcome.close) {
       shut(ws, outcome.close.code, outcome.close.reason);
       await this.touch(session.machineId);
       await this.disconnected(session, "error");
@@ -387,7 +393,9 @@ export class MachineLink extends DurableObject<Env> {
    * D1, so this is only so `kinhin-relay connect` can say so.
    */
   async notifyPaused(paused: boolean, by: string | null): Promise<void> {
-    this.onlineSocket()?.send(pausedFrame(paused, by));
+    const ws = this.onlineSocket();
+
+    if (ws) say(ws, pausedMessage(paused, by));
   }
 
   /**
@@ -413,7 +421,33 @@ export class MachineLink extends DurableObject<Env> {
   private async tellWaiting() {
     const ws = this.onlineSocket();
 
-    if (ws && attachment(ws)?.hello?.hearsWaiting) ws.send(waitingFrame(await this.waiting()));
+    if (ws && attachment(ws)?.hello?.hearsWaiting) say(ws, waitingMessage(await this.waiting()));
+  }
+
+  /**
+   * Tells the machine's client that GitHub says a job it ran finished, with the job's conclusion
+   * (the workflow_job `completed` webhook). Only a protocol 2 client that reads `job_finished`
+   * hears it; a protocol 1 CLI learns nothing more than its runner exiting.
+   */
+  async jobFinished(finished: {
+    routeId: string;
+    jobId: number;
+    name: string;
+    conclusion: string;
+  }): Promise<void> {
+    const ws = this.onlineSocket();
+    const wire = ws ? attachment(ws)?.wire : undefined;
+
+    if (!ws || !wire || !hasCapability(wire, "jobFinished")) return;
+    ws.send(
+      streamFrame(wire, {
+        type: "job_finished",
+        routeId: finished.routeId,
+        jobId: finished.jobId,
+        conclusion: finished.conclusion,
+        message: jobFinishedText(finished.name, finished.conclusion),
+      }),
+    );
   }
 
   private async waiting(): Promise<{ jobs: number; queue: QueueEntry[]; spilled: number[] }> {
@@ -460,13 +494,13 @@ export class MachineLink extends DurableObject<Env> {
 
   // The machine's progress on a route. Once the job has started (the machine now says busy) or
   // the runner failed, the route stops holding the machine, here and in the Router that made it.
-  private async onJob(machineId: string, job: JobMessage) {
+  private async onJob(machineId: string, job: JobMessage, declined = false) {
     const key = SENT_KEY + job.routeId;
     const sent = await this.ctx.storage.get<SentRoute>(key);
     log.info("machine.job", "machine job", {
       machineId,
       routeId: job.routeId,
-      state: job.state,
+      state: declined ? "declined" : job.state,
       message: job.message,
       known: Boolean(sent),
     });
@@ -550,8 +584,19 @@ export class MachineLink extends DurableObject<Env> {
   }
 }
 
-function waitingFrame(waiting: { jobs: number; queue: QueueEntry[]; spilled: number[] }): string {
-  return encodeMessage({ v: PROTOCOL_VERSION, type: "waiting", ...waiting });
+// Sends a message in the socket's protocol (frameFor).
+function say(ws: WebSocket, message: GatewayMessage) {
+  const frame = frameFor(attachment(ws), message);
+
+  if (frame) ws.send(frame);
+}
+
+function waitingMessage(waiting: {
+  jobs: number;
+  queue: QueueEntry[];
+  spilled: number[];
+}): GatewayMessage {
+  return { v: PROTOCOL_VERSION, type: "waiting", ...waiting };
 }
 
 // The times within the last hour.
@@ -559,18 +604,16 @@ function recent(times: number[], now: number): number[] {
   return times.filter((at) => at > now - SPILLED_FOR_MS);
 }
 
-function pausedFrame(paused: boolean, by: string | null) {
-  return encodeMessage({ v: PROTOCOL_VERSION, type: "paused", paused, by });
+function pausedMessage(paused: boolean, by: string | null): GatewayMessage {
+  return { v: PROTOCOL_VERSION, type: "paused", paused, by };
 }
 
 // Saves what a machine's hello says about it, and returns the machine as it was. Written only when
 // it changed: a deploy reconnects every machine at once, and most report the same OS and device as
 // last time.
-async function saveHello(
-  db: ReturnType<typeof createDb>,
-  machineId: string,
-  hello: NonNullable<SessionState["hello"]>,
-) {
+async function saveHello(db: ReturnType<typeof createDb>, machineId: string, state: SessionState) {
+  const hello = state.hello!;
+
   const [machine] = await db
     .select()
     .from(schema.machine)
@@ -578,7 +621,7 @@ async function saveHello(
     .limit(1);
 
   const now = new Date();
-  const columns = helloColumns(hello, now);
+  const columns = helloColumns({ ...hello, client: state.wire?.client }, now);
 
   if (machine && helloChanged(machine, columns))
     await db.update(schema.machine).set(columns).where(eq(schema.machine.id, machineId));

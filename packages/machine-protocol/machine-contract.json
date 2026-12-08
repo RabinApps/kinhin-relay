@@ -14,7 +14,7 @@
         "max": "1.x"
       }
     },
-    "x-protocols": [1]
+    "x-protocols": [1, 2]
   },
   "paths": {
     "/api/auth/device/code": {
@@ -163,7 +163,7 @@
         ],
         "responses": {
           "101": {
-            "description": "Switching to the machine socket"
+            "description": "Switching to the machine socket. Protocol 2 clients send SocketClientFrame text frames and read SocketServerFrame ones; the first request is Connect (ConnectPayload)."
           },
           "default": {
             "description": "ErrorBody",
@@ -1701,6 +1701,26 @@
               }
             ]
           },
+          "client": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "version": {
+                    "type": "string"
+                  }
+                },
+                "required": ["name", "version"],
+                "additionalProperties": true
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "status": {
             "$ref": "#/components/schemas/MachineStatus"
           }
@@ -1722,6 +1742,7 @@
           "vm",
           "cli",
           "macApp",
+          "client",
           "status"
         ],
         "additionalProperties": true
@@ -2264,6 +2285,26 @@
                 "type": "null"
               }
             ]
+          },
+          "client": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "version": {
+                    "type": "string"
+                  }
+                },
+                "required": ["name", "version"],
+                "additionalProperties": true
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -2282,7 +2323,8 @@
           "device",
           "vm",
           "cli",
-          "macApp"
+          "macApp",
+          "client"
         ],
         "additionalProperties": true
       },
@@ -2406,6 +2448,791 @@
           }
         },
         "required": ["client_id"],
+        "additionalProperties": true
+      },
+      "SocketRequest": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": ["Request"]
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            ]
+          },
+          "tag": {
+            "type": "string"
+          },
+          "payload": {},
+          "headers": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "maxItems": 2,
+              "minItems": 2
+            }
+          }
+        },
+        "required": ["_tag", "id", "tag", "payload", "headers"],
+        "additionalProperties": true
+      },
+      "SocketAck": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": ["Ack"]
+          },
+          "requestId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            ]
+          }
+        },
+        "required": ["_tag", "requestId"],
+        "additionalProperties": true
+      },
+      "SocketInterrupt": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": ["Interrupt"]
+          },
+          "requestId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            ]
+          },
+          "interruptors": {
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string",
+                  "enum": ["Infinity", "-Infinity", "NaN"]
+                }
+              ]
+            }
+          }
+        },
+        "required": ["_tag", "requestId", "interruptors"],
+        "additionalProperties": true
+      },
+      "SocketPing": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": ["Ping"]
+          }
+        },
+        "required": ["_tag"],
+        "additionalProperties": true
+      },
+      "SocketClientFrame": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/SocketRequest"
+          },
+          {
+            "$ref": "#/components/schemas/SocketAck"
+          },
+          {
+            "$ref": "#/components/schemas/SocketInterrupt"
+          },
+          {
+            "$ref": "#/components/schemas/SocketPing"
+          }
+        ]
+      },
+      "SocketRunJob": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "workflow": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "repo": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "runAttempt": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "typicalMs": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "savesCache": {
+            "type": "boolean"
+          }
+        },
+        "required": ["name", "workflow", "repo", "url", "runAttempt", "typicalMs"],
+        "additionalProperties": true
+      },
+      "RunItem": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": ["run"]
+          },
+          "routeId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "poolId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "jitConfig": {
+            "type": "string",
+            "minLength": 1
+          },
+          "job": {
+            "$ref": "#/components/schemas/SocketRunJob"
+          }
+        },
+        "required": ["type", "routeId", "poolId", "jitConfig"],
+        "additionalProperties": true
+      },
+      "PausedItem": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": ["paused"]
+          },
+          "paused": {
+            "type": "boolean"
+          },
+          "by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": ["type", "paused", "by", "message"],
+        "additionalProperties": true
+      },
+      "TokenItem": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": ["token"]
+          },
+          "token": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": ["type", "token"],
+        "additionalProperties": true
+      },
+      "SocketQueueEntry": {
+        "type": "object",
+        "properties": {
+          "repo": {
+            "type": "string"
+          },
+          "since": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "name": {
+            "type": "string"
+          },
+          "workflow": {
+            "type": "string"
+          }
+        },
+        "required": ["repo", "since"],
+        "additionalProperties": true
+      },
+      "WaitingItem": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": ["waiting"]
+          },
+          "jobs": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "queue": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SocketQueueEntry"
+            }
+          },
+          "spilled": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": ["type", "jobs", "queue", "spilled", "message"],
+        "additionalProperties": true
+      },
+      "JobFinishedItem": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": ["job_finished"]
+          },
+          "routeId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "jobId": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "conclusion": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": ["type", "routeId", "jobId", "conclusion", "message"],
+        "additionalProperties": true
+      },
+      "UpgradeRequiredItem": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": ["upgrade_required"]
+          },
+          "minimum": {
+            "type": "string",
+            "minLength": 1
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": ["type", "minimum", "message"],
+        "additionalProperties": true
+      },
+      "SocketItem": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/RunItem"
+          },
+          {
+            "$ref": "#/components/schemas/PausedItem"
+          },
+          {
+            "$ref": "#/components/schemas/TokenItem"
+          },
+          {
+            "$ref": "#/components/schemas/WaitingItem"
+          },
+          {
+            "$ref": "#/components/schemas/JobFinishedItem"
+          },
+          {
+            "$ref": "#/components/schemas/UpgradeRequiredItem"
+          }
+        ]
+      },
+      "SocketChunk": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": ["Chunk"]
+          },
+          "requestId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            ]
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SocketItem"
+            },
+            "minItems": 1
+          }
+        },
+        "required": ["_tag", "requestId", "values"],
+        "additionalProperties": true
+      },
+      "ExitSuccess": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": ["Success"]
+          }
+        },
+        "required": ["_tag"],
+        "additionalProperties": true
+      },
+      "ProtocolError": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": ["ProtocolError"]
+          },
+          "code": {
+            "type": "string",
+            "enum": ["version_mismatch", "invalid_message", "upgrade_required"]
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": ["_tag", "code", "message"],
+        "additionalProperties": true
+      },
+      "CauseFail": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": ["Fail"]
+          },
+          "error": {
+            "$ref": "#/components/schemas/ProtocolError"
+          }
+        },
+        "required": ["_tag", "error"],
+        "additionalProperties": true
+      },
+      "ExitFailure": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": ["Failure"]
+          },
+          "cause": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CauseFail"
+            }
+          }
+        },
+        "required": ["_tag", "cause"],
+        "additionalProperties": true
+      },
+      "SocketExit": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": ["Exit"]
+          },
+          "requestId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            ]
+          },
+          "exit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExitSuccess"
+              },
+              {
+                "$ref": "#/components/schemas/ExitFailure"
+              }
+            ]
+          }
+        },
+        "required": ["_tag", "requestId", "exit"],
+        "additionalProperties": true
+      },
+      "SocketPong": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": ["Pong"]
+          }
+        },
+        "required": ["_tag"],
+        "additionalProperties": true
+      },
+      "SocketServerFrame": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/SocketChunk"
+          },
+          {
+            "$ref": "#/components/schemas/SocketExit"
+          },
+          {
+            "$ref": "#/components/schemas/SocketPong"
+          }
+        ]
+      },
+      "SocketClient": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "version": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": ["name", "version"],
+        "additionalProperties": true
+      },
+      "SocketDevice": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": ["laptop", "desktop", "server", "vm", "unknown"]
+          },
+          "model": {
+            "type": "string"
+          },
+          "modelId": {
+            "type": "string"
+          },
+          "chip": {
+            "type": "string"
+          },
+          "cpuCores": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "memoryMb": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "osVersion": {
+            "type": "string"
+          }
+        },
+        "required": ["kind"],
+        "additionalProperties": true
+      },
+      "SocketPool": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "os": {
+            "type": "string",
+            "enum": ["linux", "macos", "windows"]
+          },
+          "arch": {
+            "type": "string",
+            "enum": ["x64", "arm64", "arm"]
+          },
+          "labels": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "slots": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "vm": {
+            "type": "object",
+            "properties": {
+              "cpus": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100000
+              },
+              "memoryGb": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100000
+              },
+              "cacheGb": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100000
+              },
+              "dockerCacheGb": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100000
+              }
+            },
+            "required": ["cpus", "memoryGb"],
+            "additionalProperties": true
+          }
+        },
+        "required": ["id", "os", "arch", "labels", "slots"],
+        "additionalProperties": true
+      },
+      "ConnectPayload": {
+        "type": "object",
+        "properties": {
+          "protocol": {
+            "type": "number",
+            "enum": [2]
+          },
+          "machineId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "client": {
+            "$ref": "#/components/schemas/SocketClient"
+          },
+          "runnerVersion": {
+            "type": "string",
+            "minLength": 1
+          },
+          "device": {
+            "$ref": "#/components/schemas/SocketDevice"
+          },
+          "pools": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SocketPool"
+            },
+            "minItems": 1
+          },
+          "capabilities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": ["protocol", "machineId", "client", "runnerVersion", "pools", "capabilities"],
+        "additionalProperties": true
+      },
+      "StatusPayload": {
+        "type": "object",
+        "properties": {
+          "pools": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "running": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100000
+                }
+              },
+              "required": ["id", "running"],
+              "additionalProperties": true
+            }
+          },
+          "runnerVersion": {
+            "type": "string",
+            "minLength": 1
+          },
+          "disk": {
+            "type": "object",
+            "properties": {
+              "freeMb": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100000
+              },
+              "totalMb": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100000
+              }
+            },
+            "required": ["freeMb", "totalMb"],
+            "additionalProperties": true
+          }
+        },
+        "required": ["pools"],
+        "additionalProperties": true
+      },
+      "SocketJobUsage": {
+        "type": "object",
+        "properties": {
+          "cpuP95": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "enum": ["Infinity", "-Infinity", "NaN"]
+              }
+            ]
+          },
+          "cpuPeak": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "enum": ["Infinity", "-Infinity", "NaN"]
+              }
+            ]
+          },
+          "memoryP95Mb": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "memoryPeakMb": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "cpus": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "memoryMb": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "samples": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          }
+        },
+        "required": [
+          "cpuP95",
+          "cpuPeak",
+          "memoryP95Mb",
+          "memoryPeakMb",
+          "cpus",
+          "memoryMb",
+          "samples"
+        ],
+        "additionalProperties": true
+      },
+      "JobUpdatePayload": {
+        "type": "object",
+        "properties": {
+          "routeId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "state": {
+            "type": "string",
+            "enum": ["started", "finished", "failed", "declined"]
+          },
+          "message": {
+            "type": "string"
+          },
+          "usage": {
+            "$ref": "#/components/schemas/SocketJobUsage"
+          }
+        },
+        "required": ["routeId", "state"],
         "additionalProperties": true
       }
     },
