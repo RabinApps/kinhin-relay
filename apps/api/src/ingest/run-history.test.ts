@@ -12,10 +12,8 @@ import {
 import * as testing from "../testing.ts";
 import type { JsonObject } from "@kinhin-relay/api-types";
 
-vi.mock("../github/github-app.ts", async (original) => ({
-  ...(await original<typeof import("../github/github-app.ts")>()),
-  appInstallationToken: async () => "ghs_test",
-}));
+// The installation these tests act for has a token, as the App would mint.
+beforeEach(() => testing.holdInstallationToken(8));
 
 let env: Env;
 let db: Db;

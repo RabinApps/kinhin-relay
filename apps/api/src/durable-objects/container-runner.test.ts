@@ -1,19 +1,17 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { Env } from "../env.ts";
 import { IDLE_LIMIT_MS, WATCH_INTERVAL_MS } from "../routing/container-runner.ts";
-import { stub } from "../testing.ts";
+import { stub, holdInstallationToken } from "../testing.ts";
 import type { JsonObject } from "@kinhin-relay/api-types";
+
+// The installation these tests act for has a token, as the App would mint.
+beforeEach(() => holdInstallationToken(7));
 
 const github = vi.hoisted(() => ({
   generateJitConfig: vi.fn(),
   deleteRunner: vi.fn(),
   runnerBusy: vi.fn(),
   listOrgRunnerGroups: vi.fn(),
-}));
-
-vi.mock("../github/github-app.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../github/github-app.ts")>()),
-  appInstallationToken: async () => "ghs_test",
 }));
 
 vi.mock("../github/installations.ts", async (importOriginal) => ({

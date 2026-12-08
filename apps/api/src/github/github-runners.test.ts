@@ -18,12 +18,6 @@ import {
 } from "./github-runners.ts";
 import * as testing from "../testing.ts";
 
-// Installation tokens need the App's private key; the GitHub calls themselves go to the fake below.
-vi.mock("./github-app.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./github-app.ts")>()),
-  appInstallationToken: async () => "ghs_test",
-}));
-
 const repo = { id: 7, private: true };
 
 const access = (overrides: Partial<GroupAccess> = {}): GroupAccess => ({
@@ -293,6 +287,7 @@ describe("adding GitHub runners", () => {
         accountType,
       });
     await testing.useInstallation(env, created.workspace.id, installations);
+    testing.holdInstallationToken(installations);
 
     return {
       cookie: created.cookie,

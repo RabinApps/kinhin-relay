@@ -9,11 +9,6 @@ import * as testing from "../testing.ts";
 // Who can push to which repo on GitHub, by repo full name and GitHub user id.
 const pushers = new Map<string, Set<number>>();
 
-vi.mock("../github/github-app.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../github/github-app.ts")>()),
-  appInstallationToken: async () => "ghs_test",
-}));
-
 vi.mock("../github/repos-api.ts", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../github/repos-api.ts")>()),
   userCanWriteRepo: async (_token: string, repo: string, userId: number) =>
@@ -35,6 +30,8 @@ async function workspace(runnerOrder: string | null = null) {
     "Acme",
     `acme-${crypto.randomUUID().slice(0, 8)}`,
   );
+
+  testing.holdInstallationToken(workspace.installationId);
 
   await createDb(env.DB)
     .update(schema.workspace)
@@ -134,6 +131,8 @@ describe("a repo's own order through the API", () => {
       "Repos",
       `repos-${crypto.randomUUID().slice(0, 8)}`,
     );
+
+    testing.holdInstallationToken(workspace.installationId);
 
     const suffix = crypto.randomUUID().slice(0, 8);
 

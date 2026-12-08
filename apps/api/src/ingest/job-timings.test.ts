@@ -10,11 +10,6 @@ import type { ArchivedJob } from "./archive.ts";
 import * as testing from "../testing.ts";
 import { processWebhook } from "./webhook-queue.ts";
 
-vi.mock("../github/github-app.ts", async (original) => ({
-  ...(await original<typeof import("../github/github-app.ts")>()),
-  appInstallationToken: async () => "ghs_test",
-}));
-
 afterEach(() => vi.unstubAllGlobals());
 
 describe("runnerClass", () => {
@@ -74,6 +69,7 @@ async function connectedWorkspace() {
     accountType: "Organization",
   });
   await testing.useInstallation(env, workspace.id, installationId);
+  testing.holdInstallationToken(installationId);
   await db.insert(schema.githubRepository).values([
     {
       id: installationId * 10,

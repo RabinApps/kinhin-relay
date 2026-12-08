@@ -16,11 +16,6 @@ import {
 import { STRANDED_MESSAGES } from "./stranded-jobs.ts";
 import * as testing from "../testing.ts";
 
-vi.mock("../github/github-app.ts", async (original) => ({
-  ...(await original<typeof import("../github/github-app.ts")>()),
-  appInstallationToken: async () => "ghs_test",
-}));
-
 afterEach(() => vi.unstubAllGlobals());
 
 const MINUTE = 60_000;
@@ -120,6 +115,7 @@ describe("retryFailedRun", () => {
       accountType: "Organization",
     });
     await testing.useInstallation(env, workspace.id, installationId);
+    testing.holdInstallationToken(installationId);
 
     if (settings)
       await db

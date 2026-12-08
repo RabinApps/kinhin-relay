@@ -7,11 +7,6 @@ import { pullRequestFiles } from "../github/repos-api.ts";
 import { areaOf, isDocs, summarize, syncPullRequestPaths } from "./pull-request-paths.ts";
 import * as testing from "../testing.ts";
 
-vi.mock("../github/github-app.ts", async (original) => ({
-  ...(await original<typeof import("../github/github-app.ts")>()),
-  appInstallationToken: async () => "ghs_test",
-}));
-
 vi.mock("../github/repos-api.ts", async (original) => ({
   ...(await original<typeof import("../github/repos-api.ts")>()),
   pullRequestFiles: vi.fn(),
@@ -38,6 +33,7 @@ async function installation() {
   await createDb(env.DB)
     .insert(schema.githubInstallation)
     .values({ id, accountId: id, accountLogin: `paths-${id}`, accountType: "Organization" });
+  testing.holdInstallationToken(id);
 
   return id;
 }

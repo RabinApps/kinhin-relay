@@ -4,6 +4,7 @@ import { makeSignature } from "better-auth/crypto";
 import { expect } from "vitest";
 import { app } from "./app.ts";
 import { createAuth } from "./auth/auth.ts";
+import { keepInstallationToken } from "./github/github-app.ts";
 import type { Env } from "./env.ts";
 import { createTestD1 } from "./testing-d1.ts";
 import { createTestR2 } from "./testing-r2.ts";
@@ -173,6 +174,12 @@ export async function createWorkspace(env: Env, cookie: string, name: string, sl
     workspace: { id, name, slug, installationId, members: [{ userId, role: "owner" }] },
     cookie: withSetCookies(cookie, active),
   };
+}
+
+// The test App can act for its installations: hands out a token for this one, as GitHub would
+// mint, good for the rest of the test run.
+export function holdInstallationToken(installationId: number) {
+  keepInstallationToken(installationId, { token: "ghs_test", expiresAt: Number.MAX_SAFE_INTEGER });
 }
 
 // Makes an installation the test already recorded the workspace's own, dropping the stand-in

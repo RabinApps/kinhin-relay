@@ -20,11 +20,6 @@ import type { HistoryJob } from "./job-times.ts";
 import * as testing from "../testing.ts";
 import type { ArchivedRun } from "../ingest/archive.ts";
 
-vi.mock("../github/github-app.ts", async (original) => ({
-  ...(await original<typeof import("../github/github-app.ts")>()),
-  appInstallationToken: async () => "ghs_test",
-}));
-
 afterEach(() => vi.unstubAllGlobals());
 
 let env: Env;
@@ -58,6 +53,7 @@ async function connectedWorkspace() {
       accountType: "Organization",
     });
   await testing.useInstallation(env, workspace.id, installationId);
+  testing.holdInstallationToken(installationId);
 
   return { cookie, installationId, workspaceId: workspace.id, repositoryId: installationId * 10 };
 }

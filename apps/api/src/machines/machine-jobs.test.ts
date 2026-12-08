@@ -7,11 +7,6 @@ import { forgetMachineJobs } from "./machine-jobs.ts";
 import { sha256Hex } from "./machines.ts";
 import * as testing from "../testing.ts";
 
-vi.mock("../github/github-app.ts", async (original) => ({
-  ...(await original<typeof import("../github/github-app.ts")>()),
-  appInstallationToken: async () => "ghs_test",
-}));
-
 afterEach(() => {
   vi.unstubAllGlobals();
   forgetRecentFailures();
@@ -49,6 +44,7 @@ async function machineInWorkspace() {
     accountType: "Organization",
   });
   await testing.useInstallation(env, workspace.id, installationId);
+  testing.holdInstallationToken(installationId);
   const token = `rrm_machine-jobs-${count}`;
   const machineId = `mach_jobs_${count}`;
   await db.insert(schema.machine).values({

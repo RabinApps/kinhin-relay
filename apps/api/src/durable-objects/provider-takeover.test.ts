@@ -1,18 +1,16 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { Env } from "../env.ts";
-import { createTestEnv, stub } from "../testing.ts";
+import { createTestEnv, stub, holdInstallationToken } from "../testing.ts";
 import type { JsonObject } from "@kinhin-relay/api-types";
+
+// The installation these tests act for has a token, as the App would mint.
+beforeEach(() => holdInstallationToken(7));
 
 const github = vi.hoisted(() => ({
   workflowJobRunner: vi.fn(),
   runAttemptStatus: vi.fn(),
   rerunJob: vi.fn(),
   deleteRunner: vi.fn(),
-}));
-
-vi.mock("../github/github-app.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../github/github-app.ts")>()),
-  appInstallationToken: async () => "ghs_test",
 }));
 
 vi.mock("../github/actions-api.ts", async (importOriginal) => ({

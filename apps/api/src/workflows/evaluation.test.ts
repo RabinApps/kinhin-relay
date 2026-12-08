@@ -7,10 +7,8 @@ import type { FinishedAttempt } from "../reports/evaluations.ts";
 import * as testing from "../testing.ts";
 import { type EvaluationParams, EvaluationWorkflow } from "./evaluation.ts";
 
-vi.mock("../github/github-app.ts", async (original) => ({
-  ...(await original<typeof import("../github/github-app.ts")>()),
-  appInstallationToken: async () => "ghs_test",
-}));
+// The installation these tests act for has a token, as the App would mint.
+beforeEach(() => testing.holdInstallationToken(8));
 
 let env: Env;
 let db: Db;

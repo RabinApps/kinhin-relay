@@ -5,11 +5,6 @@ import type { GroupAccess } from "./github-runners.ts";
 import { runnerGroupCheck } from "./runner-group-check.ts";
 import * as testing from "../testing.ts";
 
-vi.mock("./github-app.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./github-app.ts")>()),
-  appInstallationToken: async () => "ghs_test",
-}));
-
 const access: GroupAccess = {
   groupId: 1,
   groupName: "Default",
@@ -33,6 +28,7 @@ beforeAll(async () => {
 test("lists the repos the Default runner group leaves out, and why", async () => {
   const { cookie } = await testing.signIn(env);
   const { workspace } = await testing.createWorkspace(env, cookie, "Groups", "groups");
+  testing.holdInstallationToken(workspace.installationId);
   const db = createDb(env.DB);
   const now = new Date();
   await db.insert(schema.githubRepository).values(

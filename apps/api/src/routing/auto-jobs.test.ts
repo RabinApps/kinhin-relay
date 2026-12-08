@@ -10,11 +10,6 @@ import * as testing from "../testing.ts";
 // Who can push to which repo on GitHub, by repo full name and GitHub user id.
 const pushers = new Map<string, Set<number>>();
 
-vi.mock("../github/github-app.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../github/github-app.ts")>()),
-  appInstallationToken: async () => "ghs_test",
-}));
-
 vi.mock("../github/repos-api.ts", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../github/repos-api.ts")>()),
   userCanWriteRepo: async (_token: string, repo: string, userId: number) =>
@@ -50,6 +45,7 @@ test("relayJobOf reads the caller's job from the relay's display name", () => {
 test("a pinned relay is listed with the providers it names, and an auto pick unpins it", async () => {
   const { cookie } = await testing.signIn(env);
   const { workspace, cookie: jar } = await testing.createWorkspace(env, cookie, "Pinned", "pinned");
+  testing.holdInstallationToken(workspace.installationId);
   const db = createDb(env.DB);
 
   const job = {
@@ -105,6 +101,7 @@ describe("auto jobs", () => {
   test("a pick lists the job, and the Router page sizes it", async () => {
     const { cookie } = await testing.signIn(env);
     const { workspace, cookie: jar } = await testing.createWorkspace(env, cookie, "Auto", "auto");
+    testing.holdInstallationToken(workspace.installationId);
     const db = createDb(env.DB);
 
     const job = {
@@ -212,6 +209,8 @@ describe("auto job settings for members", () => {
       "repo-access",
     );
 
+    testing.holdInstallationToken(workspace.installationId);
+
     const member = await testing.joinWorkspace(env, workspace.id, "member");
     const db = createDb(env.DB);
     const now = new Date();
@@ -300,6 +299,8 @@ describe("sizes planned before a repo routes", () => {
       "Planned",
       "planned",
     );
+
+    testing.holdInstallationToken(workspace.installationId);
 
     const db = createDb(env.DB);
     const now = new Date();
@@ -400,6 +401,7 @@ describe("targeted relays", () => {
   test("a shape sizes every provider, and cpus wins over the Router page's size", async () => {
     const { cookie } = await testing.signIn(env);
     const { workspace } = await testing.createWorkspace(env, cookie, "Shape", "shape");
+    testing.holdInstallationToken(workspace.installationId);
     const db = createDb(env.DB);
 
     const job = {
@@ -458,6 +460,7 @@ describe("targeted relays", () => {
   test("a public repo counts GitHub's 4 vCPU standard runners", async () => {
     const { cookie } = await testing.signIn(env);
     const { workspace } = await testing.createWorkspace(env, cookie, "Public", "public");
+    testing.holdInstallationToken(workspace.installationId);
     const db = createDb(env.DB);
 
     const picked = await autoPick(db, {
