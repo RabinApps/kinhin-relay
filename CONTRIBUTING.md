@@ -40,7 +40,7 @@ nub run check
 `nub run check` runs everything CI runs:
 
 - `nub run lint` runs Oxlint with the solzero rules.
-- `nub run format` formats with oxfmt; `nub run format:check` verifies it.
+- `nub run format` checks formatting with oxfmt; `nub run format:fix` formats.
 - `nub run typecheck` checks types with tsrs (the native TypeScript 7 checker) without emitting JavaScript.
 - `nub run test` runs the Vitest suite once; `nub run test:watch` reruns affected tests as files change.
 

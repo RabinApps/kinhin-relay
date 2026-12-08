@@ -46,7 +46,7 @@ jobs:
           set +e
           nub run test > "$RUNNER_TEMP/test.log" 2>&1 &
           tests=$!
-          (nub run lint && nub run knip && nub run format:check && nub run typecheck) > "$RUNNER_TEMP/static.log" 2>&1
+          (nub run lint && nub run knip && nub run format && nub run typecheck) > "$RUNNER_TEMP/static.log" 2>&1
           static=$?
           wait "$tests"
           test=$?
@@ -55,6 +55,15 @@ jobs:
           [ "$static" -eq 0 ] || echo "::error::Lint, knip, format, or type-check failed"
           [ "$test" -eq 0 ] || echo "::error::Tests failed"
           [ "$static" -eq 0 ] && [ "$test" -eq 0 ]
+      # The kjanat/actionlint binary prints findings and fails this step. ubuntu-latest already has
+      # shellcheck.
+      - name: Lint GitHub Actions workflows
+        run: |
+          set -euo pipefail
+          dest="${RUNNER_TEMP}/actionlint"
+          mkdir -p "${dest}"
+          curl -fsSL https://raw.githubusercontent.com/kjanat/actionlint/master/distribution/install/download-actionlint.bash | bash -s -- latest "${dest}"
+          "${dest}/actionlint"
       # Keeps page code out of the dashboard's first load (scripts/web-entry-size.mjs).
       - name: Check the dashboard's first load
         run: nub run --filter @kinhin-relay/web build && node scripts/web-entry-size.mjs

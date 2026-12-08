@@ -9,4 +9,4 @@ pre-push:
     - name: lint
       run: nub run lint
     - name: format
-      run: nub run format:check
+      run: nub run format
