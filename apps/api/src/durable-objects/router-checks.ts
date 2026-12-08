@@ -38,6 +38,7 @@ import {
 import type { RouterCaches } from "../effect/router.ts";
 import type { PickedJob } from "./router.ts";
 import { SPEND_TTL_MS } from "./router-line.ts";
+import * as Match from "effect/Match";
 
 /** The workspace's settings and GitHub account a route needs. */
 export async function routeWorkspace(db: Db, workspaceId: string) {
@@ -128,15 +129,19 @@ export async function walkOrder(
     // Blacksmith's count only changes when the hourly sync lands; Groundbox's is read live.
     // Checklane's is the job's own account's, from its spend, which a minute-old read covers.
     async (key) =>
-      key === "groundbox"
-        ? groundboxMinutes(await groundboxAccount())
-        : key === "checklane"
-          ? caches.checklaneMinutes.get(job.installationId, SPEND_TTL_MS, () =>
-              checklaneMinutes(db, job.installationId),
-            )
-          : caches.freeMinutes.get(job.workspaceId, SPEND_TTL_MS, () =>
-              blacksmithMinutes(db, job.workspaceId),
-            ),
+      Match.value(key).pipe(
+        Match.when("groundbox", async () => groundboxMinutes(await groundboxAccount())),
+        Match.when("checklane", () =>
+          caches.checklaneMinutes.get(job.installationId, SPEND_TTL_MS, () =>
+            checklaneMinutes(db, job.installationId),
+          ),
+        ),
+        Match.orElse(() =>
+          caches.freeMinutes.get(job.workspaceId, SPEND_TTL_MS, () =>
+            blacksmithMinutes(db, job.workspaceId),
+          ),
+        ),
+      ),
     // Only Boat's plans cap job starts, and only its connection can say how many are left.
     async (key) =>
       key === "boat"

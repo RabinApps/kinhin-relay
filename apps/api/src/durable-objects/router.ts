@@ -58,6 +58,7 @@ import {
   type Route,
   type RouteDecision,
 } from "../routing/routing.ts";
+import * as Match from "effect/Match";
 
 // The relay's inputs (RelayInputs): labels a machine must all have (`machine`), the GitHub-hosted
 // label (`github`), and each hosted provider's label. Empty: don't use that provider.
@@ -397,12 +398,11 @@ function logDecision(job: PickedJob, decision: RouteDecision, decideMs: number) 
         ? (routeIdFromLabels([decision.runner]) ?? undefined)
         : undefined,
     // A waiting job's machines are full; waitingDecision drops that skip from the list.
-    reason:
-      result === "waiting"
-        ? "machine_full"
-        : result === "no_runner"
-          ? (topSkip(decision.skipped)?.reason ?? "not_configured")
-          : undefined,
+    reason: Match.value(result).pipe(
+      Match.when("waiting", () => "machine_full"),
+      Match.when("no_runner", () => topSkip(decision.skipped)?.reason ?? "not_configured"),
+      Match.orElse(() => undefined),
+    ),
     skipped: decision.skipped.map(({ key, reason }) => `${key}:${reason}`),
     ownOrder: Boolean(decision.ownOrder),
     retry: Boolean(job.retry),

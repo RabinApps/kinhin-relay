@@ -58,6 +58,7 @@ import { appInstallationToken } from "../../github/github-app.ts";
 import { log } from "../../log.ts";
 import { isTransient } from "../../transient.ts";
 import { type DayUsage, type MinutesProjection, projectMinutes } from "./minutes-projection.ts";
+import * as Match from "effect/Match";
 
 /**
  * Included Actions minutes per plan. GitHub counts them in Linux 2-core minutes; other runners use
@@ -314,7 +315,11 @@ export async function pollAccount(env: Env, account: UsageAccount, now: Date) {
 const isPersonal = (installation: { accountType: string }) => installation.accountType === "User";
 
 const accountKind = (accountType: string) =>
-  accountType === "Enterprise" ? "enterprise" : accountType === "User" ? "user" : "org";
+  Match.value(accountType).pipe(
+    Match.when("Enterprise", () => "enterprise" as const),
+    Match.when("User", () => "user" as const),
+    Match.orElse(() => "org" as const),
+  );
 
 /**
  * The personal account owner's GitHub token, from their Kinhin Relay sign-in. Only the owner's
@@ -377,19 +382,25 @@ export async function pollInstallation(
     month: start.getUTCMonth() + 1,
   };
 
-  const [plan, budgets, usage] = await Promise.allSettled([
-    kind === "enterprise" ? "enterprise" : kind === "user" ? userPlan(token) : orgPlan(token, org),
-    kind === "enterprise"
-      ? enterpriseBudgets(token, org)
-      : kind === "user"
-        ? null
-        : orgBudgets(token, org),
-    kind === "enterprise"
-      ? enterpriseBillingUsage(token, org, month)
-      : kind === "user"
-        ? userBillingUsage(token, org, month)
-        : orgBillingUsage(token, org, month),
-  ]);
+  const reads = Match.value(kind).pipe(
+    Match.when("enterprise", () => ({
+      plan: "enterprise" as const,
+      budgets: enterpriseBudgets(token, org),
+      usage: enterpriseBillingUsage(token, org, month),
+    })),
+    Match.when("user", () => ({
+      plan: userPlan(token),
+      budgets: null,
+      usage: userBillingUsage(token, org, month),
+    })),
+    Match.orElse(() => ({
+      plan: orgPlan(token, org),
+      budgets: orgBudgets(token, org),
+      usage: orgBillingUsage(token, org, month),
+    })),
+  );
+
+  const [plan, budgets, usage] = await Promise.allSettled([reads.plan, reads.budgets, reads.usage]);
 
   if (usage.status === "rejected") {
     const refused = usage.reason instanceof GitHubAccessError;

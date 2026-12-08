@@ -75,8 +75,13 @@ export default defineConfig({
         "anti-slop/no-unknown-returns": "off",
         "anti-slop/no-unsafe-dictionary-type": "off",
         "anti-slop/require-safety-comment-for-type-assertion": "off",
-        "anti-slop-effect/prefer-effect-match": "off",
       },
+    },
+    {
+      // The dashboard, the site and the packages they bundle don't depend on Effect. Pulling it in
+      // for Match would grow the dashboard's first load past its budget (scripts/web-entry-size.mjs).
+      files: ["apps/web/**", "apps/site/**", "packages/runner-order/**", "packages/providers/**"],
+      rules: { "anti-slop-effect/prefer-effect-match": "off" },
     },
     {
       // Log through apps/api/src/log.ts, so every line has the same shape (docs/observability.md#logs).

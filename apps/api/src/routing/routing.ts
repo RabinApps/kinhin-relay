@@ -52,6 +52,7 @@ import type {
 import type { AccountUsage } from "../providers/minutes/actions-billing.ts";
 import { minutesCheck, type MinutesSkip, type MinutesUsage } from "./minutes-rule.ts";
 import { context, dictionary, scalar } from "./pipeline-context.ts";
+import * as Match from "effect/Match";
 
 export const ROUTE_LABEL_PREFIX = "rr-";
 
@@ -1276,7 +1277,11 @@ export function noRunnerPage(skipped: SkippedStep[]): "usage" | "runners" | "rou
   const first = topSkip(skipped);
   const move = first && MOVE_REASONS[first.reason];
 
-  return move === "limit" ? "usage" : move === "machines" ? "runners" : "router";
+  return Match.value(move).pipe(
+    Match.when("limit", () => "usage" as const),
+    Match.when("machines", () => "runners" as const),
+    Match.orElse(() => "router" as const),
+  );
 }
 
 export const NO_RUNNER = "No runner available";
