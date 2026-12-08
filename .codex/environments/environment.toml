@@ -1,0 +1,5 @@
+version = 1
+name = "Kinhin Relay"
+
+[setup]
+script = "pnpm run setup:worktree"

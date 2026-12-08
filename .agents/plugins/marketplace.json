@@ -1,0 +1,12 @@
+{
+  "name": "kinhin-relay",
+  "interface": { "displayName": "Kinhin Relay" },
+  "plugins": [
+    {
+      "name": "kinhin-relay",
+      "source": { "source": "local", "path": "./plugins/claude/kinhin-relay" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Developer Tools"
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleExecutable</key>
+  <string>KinhinRelay</string>
+  <key>CFBundleIdentifier</key>
+  <string>dev.kinhin.relay.mac</string>
+  <key>CFBundleName</key>
+  <string>Kinhin Relay</string>
+  <key>CFBundleDisplayName</key>
+  <string>Kinhin Relay</string>
+  <key>CFBundleIconFile</key>
+  <string>AppIcon</string>
+  <key>CFBundlePackageType</key>
+  <string>APPL</string>
+  <key>CFBundleInfoDictionaryVersion</key>
+  <string>6.0</string>
+  <key>CFBundleShortVersionString</key>
+  <string>__VERSION__</string>
+  <key>CFBundleVersion</key>
+  <string>__VERSION__</string>
+  <!-- The bundled kinhin-relay CLI's version, shown in the About tab. -->
+  <key>RRCLIVersion</key>
+  <string>__CLI_VERSION__</string>
+  <key>LSMinimumSystemVersion</key>
+  <string>14.0</string>
+  <!-- A menu bar app: no Dock icon or app menu. -->
+  <key>LSUIElement</key>
+  <true/>
+  <key>NSHighResolutionCapable</key>
+  <true/>
+  <!-- Updates (Sparkle): scripts/release.sh publishes the feed and signs each update with the
+       private half of this key, which lives in the releasing Mac's keychain. -->
+  <key>SUFeedURL</key>
+  <string>https://relay.kinhin.dev/mac/appcast.xml</string>
+  <key>SUPublicEDKey</key>
+  <string>Su8dbde8agaYdpte8/A5y8r/UC5z9OjtO61S85gXIrc=</string>
+  <key>SUEnableAutomaticChecks</key>
+  <true/>
+  <key>SUVerifyUpdateBeforeExtraction</key>
+  <true/>
+</dict>
+</plist>

@@ -1,0 +1,50 @@
+---
+title: Performance
+description: How long your workflows and jobs usually take, and which runner suits each job.
+---
+
+import Screenshot from "@/components/Screenshot.astro";
+
+The **Performance** page, under Analytics, shows how long your workflows and jobs usually take over the range you pick, from the past 24 hours to last month. Times come from successful runs only, since a failed run stops early. The ⓘ beside each column explains how it's worked out.
+
+## Workflows
+
+For each workflow: its runs, the share that succeeded, and the median and p90 time from a run's start to its last job finishing. That time includes any wait for a runner, so it's what you actually wait for. **Waiting** is how much of that time no job was running, mostly jobs waiting for a runner.
+
+**Trend** compares the range with the one before it: the past 7 days with the 7 days before, or this month with the same days last month. Red means the workflow got slower. Last month has no trend, since job history goes back two months. **Slowest job** is the job that usually takes longest. Open it to compare its times on each runner.
+
+## Jobs
+
+How long each job usually takes on each runner it ran on, fastest first. Use it to see which runner suits which job: a test suite that takes 2 minutes on your Mac and 9 on `ubuntu-latest` is a good one to route. A time from fewer than 20 runs reads "only 7 runs": hover it to see how much to trust it. Open a job for a chart of every run.
+
+## Runners
+
+Each runner's job count, median wait, median and p90 run time, and success rate.
+
+<Screenshot
+  name="performance"
+  alt="The Performance page's runner table: jobs, median wait and run time per runner, with a MacBook Pro 2.7 times faster than ubuntu-latest."
+  sizes="(min-width: 50rem) 45rem, 100vw"
+/>
+
+**Started** is how reliable the runner is, separate from your tests: the share of jobs sent to it that it picked up. A job counts as missed when it waited 10 minutes and no runner took it. A runner that missed every job still gets a row.
+
+The comparison column lines up the jobs a runner shares with `ubuntu-latest` (or your busiest runner), so a runner that only takes quick jobs doesn't look faster than it is.
+
+## Job types
+
+Where your CI time goes by what each job does: tests, builds, lint, end-to-end tests, deploys and everything else. A job named for its work, like `lint` or `deploy web`, is sorted by its name. The [AI model](/docs/dashboard/ai) sorts the rest by their steps, name, workflow and runner labels, and reads new jobs every hour. You see the run minutes and share for each type, with **Change** against the range before (except for last month). Open a type to see the jobs that take most of its time. The chart below shows the minutes on each day, stacked by type.
+
+Jobs the model hasn't read yet, or wasn't sure about, count as **Not sorted**. Time spent waiting for a runner isn't counted. If AI is off for your workspace, only jobs named for their work are sorted.
+
+### Setup, build and test
+
+The dashboard sorts each step by its name. **Setup** gets the machine ready: starting the runner, checkout, tools such as `setup-node`, installing packages and browsers, container images and cache steps. The rest is the job's own work: **Build**, **Test**, or **Other work** when the step's name doesn't say. Each type gets a bar in minutes. Hover it to see what's inside.
+
+Setup shows solid when a cache step names what it holds, such as "Cache Playwright browsers", or when `setup-node` has caching on. That means a cache is set up, and it may still have missed. Everything else reads as **No cache we can see**, though a runner can also cache in ways step names don't show.
+
+Open a job on the **Jobs** tab to see its average successful run step by step.
+
+## From an agent
+
+Agents can read the same times through the [MCP server](/docs/reference/mcp), such as "which runner is fastest for `test`?".

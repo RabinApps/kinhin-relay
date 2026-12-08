@@ -1,0 +1,10 @@
+{
+  "name": "@kinhin-relay/posthog-proxy",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./hosts": "./src/hosts.ts"
+  }
+}

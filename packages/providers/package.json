@@ -1,0 +1,12 @@
+{
+  "name": "@kinhin-relay/providers",
+  "private": true,
+  "license": "Apache-2.0",
+  "version": "0.0.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./catalog": "./src/catalog.ts",
+    "./runner-table": "./src/runner-table.ts"
+  }
+}

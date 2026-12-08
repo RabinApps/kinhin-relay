@@ -1,0 +1,9 @@
+{
+  "name": "@kinhin-relay/lint-runner",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    "./protocol": "./src/protocol.ts"
+  }
+}

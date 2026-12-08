@@ -1,0 +1,122 @@
+---
+title: Runner order
+description: The list a workspace tries runners in, and how to change it.
+---
+
+import Screenshot from "@/components/Screenshot.astro";
+
+The runner order is your workspace's list of providers, top to bottom. Each job tries the steps in order and uses the first one its relay names that can take it now. Set it on the dashboard's **Router** page. Owners and admins can change it.
+
+<Screenshot
+  name="router"
+  alt="The Router page: self-hosted first, then GitHub-hosted, Blacksmith, Groundbox and Checklane each with a $0 spend cap so they stop at their included or free minutes, then BerryBox, pay as you go, with a $10 spend cap."
+  sizes="(min-width: 50rem) 45rem, 100vw"
+/>
+
+## Steps
+
+| Step                  | Takes the job when                                                                                                                                |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Self-hosted**       | A personal or shared runner is online, idle, has the relay's `machine` labels and is shared with whoever started the job. Never for public repos. |
+| **GitHub-hosted**     | The relay names a `github` label. With a cap, only while the account is under it.                                                                 |
+| **A hosted provider** | The relay names one of its labels, such as `depot-*` in the `depot` input. With a cap, only while the account is under it.                        |
+
+A step that can't take the job is skipped with a reason, and the next one is tried. The Router page says what sends a job from one step to the next, such as "Once 2,400 min are used". It also warns under a step with no cap, since the steps below it rarely run.
+
+To stop sending jobs to a step for a while without losing its place or caps, open its **⋯** menu and pick **Skip for now**. Jobs pass over it until you pick **Use again**. At least one step has to stay on.
+
+## Common orders
+
+**Machines first** (the default for a new workspace). Use your own hardware when it's free, and GitHub otherwise.
+
+1. Self-hosted
+2. GitHub-hosted
+
+**Included minutes first.** Spend the minutes your plan includes, then move to your machines before overage, then fall back to GitHub anyway so nothing stalls. See [Spend controls](/docs/guides/spend-controls).
+
+1. GitHub-hosted, capped at 80% of included minutes
+2. Self-hosted
+3. GitHub-hosted, no cap
+
+**Machines, then a faster provider.** Burst to a [hosted provider](/docs/runners/hosted) such as Depot when your machines are busy, and keep GitHub as the last resort for jobs that don't name one.
+
+1. Self-hosted
+2. Depot
+3. GitHub-hosted
+
+**Spread across providers.** A provider can come back later in the order with a higher cap, so you can use some of each before you lean on any one of them.
+
+1. Blacksmith, capped at 50% of its free minutes
+2. GitHub-hosted, capped at 80% of included minutes
+3. Blacksmith, capped at 90% of its free minutes
+4. GitHub-hosted, no cap
+
+**Your own machines before anyone else's.** Personal runners take only their owner's jobs, so each person's machine goes first for their own work, then the team's shared runners, then GitHub.
+
+1. Personal runners
+2. Shared runners
+3. GitHub-hosted
+
+Self-hosted takes personal and shared runners together, as it always has. To leave one kind out, or give each its own place, open the step's **Personal and shared** button and pick **Personal runners only** or **Shared runners only**, then add the other from **Add runner** if you want it. Each kind of machine can appear once. A repeated provider needs a higher cap than its earlier step, or the Router page marks it "Never reached".
+
+## Caps
+
+Each hosted step has a cap, set from the button on its card. Once the job's GitHub account reaches the cap, jobs go to the next step until the month resets. The card shows a bar of this month's usage with a tick where the cap falls.
+
+## The minutes limit
+
+A GitHub-hosted step can be capped at a share of included minutes, such as 80%. It then takes a job only while the job's GitHub account has used less than that share of its plan's included minutes this month. Each account is checked on its own.
+
+If GitHub won't share an account's minutes, the cap never blocks its jobs. The Router page shows when that's the case.
+
+An org that shares its enterprise's minutes is judged against the enterprise's, once the App is [installed on the enterprise](/docs/reference/github-app#enterprises).
+
+## Blacksmith's free minutes
+
+A Blacksmith step can be capped at a share of Blacksmith's 3,000 free minutes a month, such as 90%. Connect Blacksmith first, under **Settings › Providers** or with `npx kinhin-relay blacksmith connect`, so its usage is counted. Usage syncs hourly, in the 2-vCPU minutes Blacksmith counts its free minutes in, so a 4-vCPU minute uses two.
+
+Until the first sync, or if Blacksmith stops accepting the token, the cap never blocks and the Router page says so. Put a step after it, such as your machines, GitHub-hosted or Blacksmith again with no cap, for the jobs past it.
+
+## Checklane's free minutes
+
+A Checklane step can be capped at a share of Checklane's 3,000 free minutes a month, such as 90%. There's nothing to connect: Kinhin Relay counts them from the Checklane jobs it sees finish on the job's GitHub account, at Checklane's list price, in the 2-vCPU minutes Checklane counts its free minutes in, so a 4-vCPU minute uses two. That includes jobs that didn't go through a relay, in every repo the Kinhin Relay App is installed on. Jobs in other repos aren't seen, so the count can run a little behind Checklane's.
+
+Once Checklane's free minutes and credit are both used, Checklane leaves new jobs queued, so put a step after a capped Checklane step for the jobs past it.
+
+## Spend limits
+
+A hosted provider's step, apart from Namespace and RunsOn, can be capped at a monthly spend, such as $200. It then takes a job only while the job's GitHub account has spent less than that on the provider this calendar month (UTC). Spend is worked out from each finished job's minutes and the provider's list price, so it can differ a little from your bill, and jobs still running count once they finish.
+
+A GitHub-hosted step can have a monthly spend cap too. It uses what GitHub has billed the account for Actions this month, as GitHub's billing reports it. That covers every repo on the account, including ones you don't route, and GitHub's billing can lag behind by up to a couple of hours. If GitHub won't share the account's billing, the cap never blocks its jobs.
+
+Put another step after a capped one, such as GitHub-hosted or your machines, so jobs past the cap still have somewhere to go.
+
+## Boat's job-start limits
+
+Boat's plans limit how many jobs can start in an hour and in a day. When a job goes over the limit, Boat pauses it, and someone has to re-run it by hand. Connect Boat under **Settings › Providers** with a Boat API key allowed only the `account.read` action. The Router then checks how many starts your plan has left before it sends a job to Boat, and sends the job to the next step when Boat has none left.
+
+Without a connection, or if Boat stops accepting the key, a Boat step takes every job it can, and the Router page warns that the steps below it rarely run. Boat waits out its per-minute limit on its own, so that one doesn't move jobs on.
+
+## Groundbox usage
+
+Connect Groundbox under **Settings › Providers** with a Groundbox API key that has only the `account:read` and `billing:read` scopes. Kinhin Relay then tracks your Groundbox usage from Groundbox's own numbers: minutes used this month (the Free plan includes 3,000, plus $5 of credit), what each job cost, and your spend.
+
+The Router also reads your Groundbox account before it sends a job there. Groundbox holds jobs at the spend caps you set in its dashboard, and on Free once the free minutes and credit are both used. When Groundbox would hold a job, the Router sends it to the next step so it doesn't wait.
+
+You can also set a minutes limit on a Groundbox step, such as 90% of its free minutes. Without a connection, or if Groundbox stops accepting the key or can't be reached, a Groundbox step takes every job it can, and the cap never blocks.
+
+## Job sizes
+
+Each routed job has a size, such as 2 or 4 vCPU, and every hosted step uses its runner of that size. To change one, find the workflow under **Workflows** on the Router page and pick a new size for the job. New jobs get the workspace's **Default size**, which starts at 2 vCPU. See [Auto sizes](/docs/reference/relay-inputs#auto-sizes).
+
+The same panel can send one job to a provider first. The rest of the order stays as its fallback.
+
+## One repo's own order
+
+A repo can walk its own order instead of the workspace's. On the **Router** page, pick the repo from the menu above the order, then click **Give it its own order**. That copies the workspace's steps, which you can then change for that repo alone. Its jobs keep that order when the workspace's changes. **Use the workspace order** puts the repo back.
+
+Caps still count across the workspace, so a repo with its own order uses the same included minutes, free minutes and spend as every other repo. Owners, admins and anyone who can push to the repo can change its order. Agents can do the same by passing `repository` to `set_runner_order`, and undo it with `use_workspace_order`.
+
+## Changes take effect at once
+
+A new order or size applies to the next relay. Nothing in your workflows changes.

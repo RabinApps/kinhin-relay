@@ -1,0 +1,46 @@
+---
+title: Usage and savings
+description: Minutes, cost estimates, and what optimized checks saved.
+---
+
+import Screenshot from "@/components/Screenshot.astro";
+
+The **Usage** page covers every job in your connected repos, whichever runner took it.
+
+<Screenshot
+  name="usage"
+  alt="The Usage page: checks run, billed minutes and money saved by optimized checks, by check and by repository."
+  sizes="(min-width: 50rem) 45rem, 100vw"
+/>
+
+## Actions minutes
+
+For each connected GitHub account: minutes used this month against the plan's included minutes, and how fast they're going. It's the same number a [minutes limit](/docs/concepts/runner-order#the-minutes-limit) uses, and the page says when an account's minutes can't be read.
+
+## Short jobs
+
+GitHub bills each job by the minute, rounded up, so a job that finishes in 5 seconds pays for a whole minute. The page shows, per repo, how many jobs finished in under a minute and what that round-up cost. These are good candidates for optimized checks or a machine.
+
+Estimates use GitHub's list prices for private repos. Standard runners in public repos and self-hosted runners are free.
+
+## Pull requests
+
+The **Pull requests** tab shows how many CI minutes each pull request used, across every push and re-run in the range, with its estimated spend. Above the list:
+
+- **Typical pull request**: the median pull request's minutes, with the p90 and the average.
+- **Spend per pull request**: the median estimated spend, kept separate from minutes.
+- **Pull requests**: how many ran, their share of all CI minutes, and how much of it was re-runs.
+
+Pick a repo to narrow everything to it. Pushes to a branch before its pull request opened count toward that pull request. The tab covers up to the last 62 days.
+
+## Export a table
+
+Tables here and on Providers, Performance and Jobs have an **Export** menu. It saves the rows as CSV or JSON, or copies them as Markdown to paste into a chat. The export follows the page's range, repo filter and sort.
+
+## Saved by optimized checks
+
+Each [optimized check](/docs/concepts/optimized-checks) counts as a job on `ubuntu-latest` that would have billed at least a minute.
+
+## Providers
+
+The **Providers** page shows how much of your CI ran on each provider, with cost estimates at list prices, and which providers you haven't used yet. See [Providers](/docs/runners/providers).

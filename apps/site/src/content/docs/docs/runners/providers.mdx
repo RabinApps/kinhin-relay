@@ -1,0 +1,28 @@
+---
+title: Providers
+description: Where you can route jobs, and the runner services the dashboard recognizes.
+---
+
+import ProviderTable from "@/components/docs/ProviderTable.astro";
+
+A provider is somewhere a job can run. You can **route** jobs to some providers. The dashboard **recognizes** many more, so it can show where every job ran and what it cost.
+
+## Where jobs can be routed
+
+A relay can send a job to any of these. Each has a step in your [runner order](/docs/concepts/runner-order).
+
+- [Self-hosted](/docs/runners/self-hosted): machines you connect with the CLI, and [runners your org already has](/docs/runners/self-hosted#runners-your-org-already-has).
+- [GitHub-hosted](/docs/runners/github): GitHub's own runners, billed against your plan's minutes.
+- [Hosted providers](/docs/runners/hosted): Blacksmith, Depot, Namespace, WarpBuild, Ubicloud, Boat, RunsOn, StarSling, Monk CI, Runloft, Latchkey, BerryBox, Celesto, InstaBox, Lizard, Groundbox, Checklane, Avrea, Luxor, FlameWill and Homemade, each through its own GitHub App.
+
+## Your accounts, your bills
+
+You pay each hosted provider yourself. A routed job gets a label, and the provider runs it under your own account and bills you directly. You keep your plans, credits and discounts, and you can drop Kinhin Relay without changing who you pay.
+
+## Recognized providers
+
+The dashboard reads where a job ran from its `runs-on` labels, including jobs you didn't route. It recognizes these providers. Jobs with any other labels show up as Other. The dashboard's **Providers** page shows how much of your CI ran on each, with cost estimates at list prices.
+
+<ProviderTable />
+
+To add another, or if you run a runner service, see [Get listed](/docs/providers/get-listed).

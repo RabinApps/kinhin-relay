@@ -1,0 +1,396 @@
+---
+/*
+ * The integrations index: a card for each runner cloud showing what it's good at, picked by situation
+ * from the list beside them (src/lib/strengths.ts), then every hosted runner's plan and list price in
+ * one table (src/lib/provider-table.ts), then the runners you host yourself. Each card and table row
+ * links to the provider's page, which has the Evaluate button.
+ */
+import Chevron from "../../components/Chevron.astro";
+import CloseBox from "../../components/CloseBox.astro";
+import StrengthCard from "../../components/StrengthCard.astro";
+import LandingPage from "../../layouts/LandingPage.astro";
+import { integrationPath, SUGGEST_EMAIL, SUGGEST_ISSUE_URL } from "../../lib/integrations";
+import {
+  cellKey,
+  hourText,
+  minuteText,
+  TABLE_PLATFORMS,
+  TABLE_ROWS,
+  TABLE_SIZES,
+  UNPRICED_ROWS,
+} from "../../lib/provider-table";
+import { PRICES_AS_OF, PROVIDERS } from "../../lib/providers";
+import { CARD_FACES, NEEDS, STRENGTH_CARDS, STRENGTHS_AS_OF } from "../../lib/strengths";
+
+const own = [
+  {
+    href: "/solutions/mac-runner",
+    logo: "/providers/machines.svg",
+    name: "Personal runners",
+    summary: "Any Mac or Linux computer, connected with one command.",
+  },
+  {
+    href: "/docs/runners/self-hosted#runners-your-org-already-has",
+    logo: "/providers/self-hosted.svg",
+    name: "Self-hosted runners",
+    summary: "The runners your organization already has.",
+  },
+];
+
+// The table opens on a 2 vCPU Linux x64 runner; the script below switches it.
+const first = cellKey("linux", 2);
+---
+
+<LandingPage
+  title="GitHub Actions runner integrations"
+  description="Route GitHub Actions jobs to Blacksmith, Depot, Namespace, Ubicloud, GitHub-hosted runners or your own machines, and compare their plans and prices."
+  path="/integrations"
+  image="/og/integrations.png"
+  imageAlt="Kinhin Relay splits a week of CI jobs across runner clouds: most go to your machines, Blacksmith and GitHub-hosted at no cost, the rest to Depot, Ubicloud and Namespace per minute."
+>
+  <section class="wrap int-hero">
+    <h1>Route GitHub Actions jobs to the runner that suits them.</h1>
+    <p class="lede">
+      20+ runner clouds, your own machines and GitHub-hosted, behind one CI router. Each one is good
+      at something different.
+    </p>
+  </section>
+
+  <section class="wrap int-strengths" aria-label="Runner clouds" data-strengths={JSON.stringify(CARD_FACES)}>
+    <nav class="int-needs" aria-labelledby="needs-h" data-needs hidden>
+      <h2 id="needs-h">Good at</h2>
+      <ul>
+        <li>
+          <button type="button" data-need="all" aria-pressed="true">
+            <span>Everything</span><span class="int-count">{CARD_FACES.all.length}</span>
+          </button>
+        </li>
+        {
+          NEEDS.map((need) => (
+            <li>
+              <button type="button" data-need={need.id} aria-pressed="false">
+                <span>{need.label}</span><span class="int-count">{CARD_FACES[need.id].length}</span>
+              </button>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+    <div class="int-strength-main">
+      <ul class="int-strength-cards" data-strength-cards>
+        {
+          STRENGTH_CARDS.map((card) => (
+            <StrengthCard card={card} face={CARD_FACES.all.find((each) => each.id === card.id)!} />
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  <section class="wrap int-index" aria-labelledby="hosted-h">
+    <h2 id="hosted-h" class="kicker">Plans and prices</h2>
+    <div class="int-controls" data-runner-table-controls hidden>
+      <div class="int-seg" role="group" aria-label="Platform">
+        {
+          TABLE_PLATFORMS.map((platform, i) => (
+            <button type="button" data-platform={platform.id} aria-pressed={String(i === 0)}>
+              {platform.label}
+            </button>
+          ))
+        }
+      </div>
+      <div class="int-seg" role="group" aria-label="Size">
+        {
+          TABLE_SIZES.map((size, i) => (
+            <button type="button" data-size={size} aria-pressed={String(i === 0)}>
+              {size} vCPU
+            </button>
+          ))
+        }
+      </div>
+      <div class="int-sort">
+        <span id="sort-label">Sort</span>
+        <div class="int-seg" role="group" aria-labelledby="sort-label">
+          <button type="button" data-sort="name" aria-pressed="true">Name</button>
+          <button type="button" data-sort="price" aria-pressed="false">Price</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="int-table">
+      <table data-runner-table>
+        <colgroup>
+          <col class="int-col-provider" />
+          <col class="int-col-price" />
+          <col class="int-col-price" />
+          <col class="int-col-plan" />
+          <col class="int-col-included" />
+          <col class="int-col-go" />
+        </colgroup>
+        <thead>
+          <tr>
+            <th scope="col">Provider</th>
+            <th scope="col" class="num">Per minute</th>
+            <th scope="col" class="num int-wide">Per hour</th>
+            <th scope="col" class="int-after-price int-wide">Plan</th>
+            <th scope="col" class="int-wide">Included</th>
+            <td class="int-go"></td>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            TABLE_ROWS.map((row) => {
+              const cell = row.cells[first];
+              const cells = Object.fromEntries(
+                Object.entries(row.cells).map(([key, each]) => [
+                  key,
+                  {
+                    label: each.label,
+                    vcpus: each.vcpus,
+                    usd: each.usd,
+                    min: minuteText(each.usd),
+                    hour: hourText(each.usd),
+                  },
+                ]),
+              );
+              return (
+                <tr
+                  data-row
+                  data-cells={JSON.stringify(cells)}
+                  hidden={!cell}
+                >
+                  <th scope="row">
+                    <a href={row.href}>
+                      <img src={row.logo} alt="" width="28" height="28" />
+                      <span>
+                        <b>{row.name}</b>
+                        <code data-label>
+                          {cell?.label}
+                        </code>
+                      </span>
+                    </a>
+                  </th>
+                  <td class="num" data-min>
+                    {cell && minuteText(cell.usd)}
+                  </td>
+                  <td class="num int-mute int-wide" data-hour>
+                    {cell && hourText(cell.usd)}
+                  </td>
+                  <td class="int-after-price int-wide int-wrap">{row.plan}</td>
+                  <td class="int-mute int-wide int-wrap">{row.included}</td>
+                  <td class="int-go"><Chevron /></td>
+                </tr>
+              );
+            })
+          }
+          {
+            UNPRICED_ROWS.map((row) => (
+              <tr class="int-unpriced">
+                <th scope="row">
+                  <a href={integrationPath(row.id)}>
+                    <img src={`/providers/${row.id}.svg`} alt="" width="28" height="28" />
+                    <span>
+                      <b>{PROVIDERS[row.id].name}</b>
+                    </span>
+                  </a>
+                </th>
+                <td colspan="4" class="num int-mute int-why">
+                  {row.why}
+                </td>
+                <td class="int-go"><Chevron /></td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+    <p class="int-note">
+      {PRICES_AS_OF}, list prices and plans from each provider's own pricing page. Plan is
+      the cheapest one you can run real CI on, leaving out trials and one-machine free tiers, and each
+      provider's page lists them all. Per minute is past any included minutes.
+    </p>
+    <p class="int-note">
+      The cards' speeds and cost per build compare each runner cloud's 4 vCPU runner with GitHub's
+      own (the 4-core Linux runner, and the 3-core macos-26 on Mac), median of 3 runs, from
+      <a href="https://runnersbench.com">RunnersBench</a> as of {STRENGTHS_AS_OF}. We aren't affiliated
+      with RunnersBench. Their prices, free minutes and limits are from each provider's pricing page.
+    </p>
+
+    <h2 class="kicker">Runners you host</h2>
+    <ul class="int-grid">
+      {
+        own.map((o) => (
+          <li>
+            <a href={o.href}>
+              <img src={o.logo} alt="" width="40" height="40" />
+              <b>{o.name}</b>
+              <span>{o.summary}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+    <p class="int-suggest">
+      Missing a provider you use? <a href={SUGGEST_ISSUE_URL}>Open an issue on GitHub</a> or
+      <a href={SUGGEST_EMAIL}>email us</a>.
+    </p>
+  </section>
+
+  <CloseBox
+    heading="Start routing your jobs."
+    body="Add relays once. After that, change the order in the dashboard."
+    steps={[
+      { label: "In your repo, add relays to the jobs you want to route", command: "npx kinhin-relay init" },
+      { label: "Optionally, turn this computer into a runner", command: "npx kinhin-relay connect" },
+    ]}
+  />
+</LandingPage>
+
+<script>
+  // Shows the providers with a runner for the picked platform and size, sorted by name or price. Without
+  // this the table shows 2 vCPU Linux x64 runners, sorted by name.
+
+  interface Cell {
+    label: string;
+    vcpus: number;
+    usd: number;
+    min: string;
+    hour: string;
+  }
+
+  const controls = document.querySelector<HTMLElement>("[data-runner-table-controls]");
+  const tbody = document.querySelector<HTMLTableElement>("[data-runner-table]")?.tBodies[0];
+
+  if (controls && tbody) {
+    controls.hidden = false;
+    const rows = [...tbody.querySelectorAll<HTMLTableRowElement>("tr[data-row]")];
+    const unpriced = [...tbody.querySelectorAll<HTMLTableRowElement>("tr.int-unpriced")];
+    const state = { platform: "linux", size: "2", sort: "name" };
+
+    const press = (attr: string, value: string) => {
+      for (const button of controls.querySelectorAll<HTMLButtonElement>(`[${attr}]`)) {
+        button.setAttribute("aria-pressed", String(button.getAttribute(attr) === value));
+      }
+    };
+
+    const render = () => {
+      const mac = state.platform === "macos";
+      const key = mac ? "macos" : `${state.platform}-${state.size}`;
+      press("data-platform", state.platform);
+      press("data-size", mac ? "" : state.size);
+      press("data-sort", state.sort);
+
+      for (const button of controls.querySelectorAll<HTMLButtonElement>("[data-size]")) {
+        button.disabled = mac;
+      }
+
+      const shown = rows.flatMap((row) => {
+        const cell = (JSON.parse(row.dataset.cells!) as Record<string, Cell>)[key];
+        // A provider with no runner for this platform and size leaves the table.
+        row.hidden = !cell;
+
+        if (!cell) return [];
+        // macOS runners come in one size each, which differs by provider, so the label says it.
+        row.querySelector<HTMLElement>("[data-label]")!.textContent = mac
+          ? `${cell.label} · ${cell.vcpus} vCPU`
+          : cell.label;
+        row.querySelector<HTMLElement>("[data-min]")!.textContent = cell.min;
+        row.querySelector<HTMLElement>("[data-hour]")!.textContent = cell.hour;
+
+        return [{ row, usd: cell.usd }];
+      });
+
+      if (state.sort === "price") shown.sort((a, b) => a.usd - b.usd);
+      const order = shown.map((each) => each.row);
+      tbody.append(...order, ...unpriced);
+    };
+
+    controls.addEventListener("click", (event) => {
+      const button = (event.target as Element).closest<HTMLButtonElement>("button");
+
+      if (!button || button.disabled) return;
+
+      if (button.dataset.platform) state.platform = button.dataset.platform;
+
+      if (button.dataset.size) state.size = button.dataset.size;
+
+      if (button.dataset.sort) state.sort = button.dataset.sort;
+      render();
+    });
+    render();
+  }
+</script>
+
+<script>
+  // Picks a situation from the list beside the cards: shows the runner clouds good at it, each led by
+  // its number for it, best first with the best starred where they share one measure. Without this the
+  // cards show "Everything" by name, and the list stays hidden.
+  interface Face {
+    id: string;
+    title: string;
+    proof: string;
+    star: boolean;
+  }
+
+  const section = document.querySelector<HTMLElement>("[data-strengths]");
+  const nav = section?.querySelector<HTMLElement>("[data-needs]");
+  const grid = section?.querySelector<HTMLElement>("[data-strength-cards]");
+
+  if (section && nav && grid) {
+    const faces = JSON.parse(section.dataset.strengths!) as Record<string, Face[]>;
+
+    const cards = new Map(
+      [...grid.querySelectorAll<HTMLElement>("[data-card]")].map((card) => [card.dataset.card!, card]),
+    );
+
+    nav.hidden = false;
+
+    let current = "all";
+
+    const show = (need: string) => {
+      current = need;
+
+      for (const button of nav.querySelectorAll<HTMLButtonElement>("[data-need]")) {
+        button.setAttribute("aria-pressed", String(button.dataset.need === need));
+      }
+
+      for (const card of cards.values()) card.hidden = true;
+
+      const order = (faces[need] ?? []).flatMap((face) => {
+        const card = cards.get(face.id);
+
+        if (!card) return [];
+        card.hidden = false;
+        card.querySelector<HTMLElement>("[data-title]")!.textContent = face.title;
+        card.querySelector<HTMLElement>("[data-proof]")!.textContent = face.proof;
+        card.querySelector<HTMLElement>("[data-star]")!.hidden = !face.star;
+
+        return [card];
+      });
+
+      grid.append(...order);
+    };
+
+    // Beside the list, the grid keeps the height of "Everything", so the table under it stays put as
+    // the situation changes. On a phone the list is a row above the cards, and the grid fits them.
+    const wide = window.matchMedia("(min-width: 761px)");
+
+    const holdHeight = () => {
+      const need = current;
+      grid.style.minHeight = "";
+
+      if (!wide.matches) return;
+      show("all");
+      grid.style.minHeight = `${grid.offsetHeight}px`;
+      show(need);
+    };
+
+    nav.addEventListener("click", (event) => {
+      const button = (event.target as Element).closest<HTMLButtonElement>("[data-need]");
+
+      if (button) show(button.dataset.need!);
+    });
+    holdHeight();
+    window.addEventListener("resize", holdHeight);
+  }
+</script>

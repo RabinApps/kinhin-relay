@@ -1,0 +1,21 @@
+{
+  "name": "kinhin-relay",
+  "version": "0.28.0",
+  "description": "Run GitHub Actions jobs on your machine through the Kinhin Relay gateway.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/RabinApps/kinhin-relay.git",
+    "directory": "apps/cli"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "kinhin-relay": "./bin/kinhin-relay.js"
+  },
+  "files": [
+    "bin"
+  ]
+}

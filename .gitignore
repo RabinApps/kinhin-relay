@@ -1,0 +1,20 @@
+node_modules/
+dist/
+coverage/
+.DS_Store
+
+.impeccable/mocks/
+.impeccable/review/
+
+.env
+.env.*
+!.env.example
+.wrangler/
+# Astro generated types (apps/docs).
+.astro/
+# Written by apps/api/scripts/deploy.ts on every deploy.
+apps/api/wrangler.deploy.jsonc
+.dev.vars
+
+# Agent worktrees, each a full copy of the repo.
+.claude/worktrees/

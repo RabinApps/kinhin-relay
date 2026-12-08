@@ -1,0 +1,27 @@
+{
+  "relayRef": "v1",
+  "relayWorkflow": "RabinApps/kinhin-relay-actions/.github/workflows/relay.yml",
+  "labelPrefixes": {
+    "blacksmith": ["blacksmith-"],
+    "depot": ["depot-"],
+    "namespace": ["namespace-profile-", "nscloud-"],
+    "warpbuild": ["warp-"],
+    "ubicloud": ["ubicloud-"],
+    "boat": ["boat-", "boat/"],
+    "runs-on": ["runs-on=", "runs-on/"],
+    "starsling": ["starsling-"],
+    "monkci": ["monkci-"],
+    "runloft": ["runloft-"],
+    "latchkey": ["latchkey-"],
+    "berrybox": ["berrybox-"],
+    "celesto": ["celesto-"],
+    "instabox": ["instabox-"],
+    "lizard": ["lizard-"],
+    "groundbox": ["groundbox-"],
+    "checklane": ["checklane-"],
+    "avrea": ["avrea-"],
+    "luxor": ["luxor-", "tenki-"],
+    "flamewill": ["flamewill-"],
+    "homemade": ["homemade-"]
+  }
+}
