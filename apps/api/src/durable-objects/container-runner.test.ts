@@ -1,30 +1,33 @@
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import type { Env } from "../env.ts";
+import { clearListedPages } from "../github/github-api.ts";
 import { IDLE_LIMIT_MS, WATCH_INTERVAL_MS } from "../routing/container-runner.ts";
-import { stub, holdInstallationToken } from "../testing.ts";
+import { createTestEnv, holdInstallationToken } from "../testing.ts";
+import { fakeGitHub, FakeRunners } from "../testing-github.ts";
 import type { JsonObject } from "@kinhin-relay/api-types";
+import { ContainerRunner } from "./container-runner.ts";
 
-// The installation these tests act for has a token, as the App would mint.
-beforeEach(() => holdInstallationToken(7));
+let env: Env;
+let github: FakeRunners;
 
-const github = vi.hoisted(() => ({
-  generateJitConfig: vi.fn(),
-  deleteRunner: vi.fn(),
-  runnerBusy: vi.fn(),
-  listOrgRunnerGroups: vi.fn(),
-}));
+// The App is installed on the acme org, and has a token for it.
+beforeAll(async () => {
+  env = await createTestEnv();
+  await env.DB.prepare(
+    "insert into github_installation (id, account_id, account_login, account_type, created_at, updated_at) values (7, 7, 'acme', 'Organization', 0, 0)",
+  ).run();
+});
 
-vi.mock("../github/installations.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../github/installations.ts")>()),
-  installationRunnerScope: async () => ({ kind: "org", org: "acme" }),
-}));
+beforeEach(() => {
+  holdInstallationToken(7);
+  github = new FakeRunners();
+  fakeGitHub(github.routes());
+});
 
-vi.mock("../github/runners-api.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../github/runners-api.ts")>()),
-  ...github,
-}));
-
-const { ContainerRunner } = await import("./container-runner.ts");
+afterEach(() => {
+  vi.unstubAllGlobals();
+  clearListedPages();
+});
 
 function fakeContainer() {
   return {
@@ -69,13 +72,9 @@ describe("ContainerRunner", () => {
     vi.spyOn(console, "log").mockImplementation(() => {});
     vi.spyOn(console, "error").mockImplementation(() => {});
     vi.spyOn(console, "warn").mockImplementation(() => {});
-
-    for (const fn of Object.values(github)) fn.mockReset();
-    github.listOrgRunnerGroups.mockResolvedValue([]);
-    github.generateJitConfig.mockResolvedValue({ runnerId: 5, encodedJitConfig: "jit" });
     container = fakeContainer();
     state = memoryState(container);
-    runner = new ContainerRunner(state.ctx as never, stub<Env>({ DB: {} }));
+    runner = new ContainerRunner(state.ctx as never, env);
   });
 
   test("launches a container that runs a one-job runner, then checks on it every minute", async () => {
@@ -96,13 +95,13 @@ describe("ContainerRunner", () => {
 
     await runner.start(work);
     await runner.alarm();
-    expect(github.deleteRunner).toHaveBeenCalledWith("ghs_test", { kind: "org", org: "acme" }, 5);
+    expect(github.deleted).toEqual([5]);
     expect(state.data.get("launched")).toBeUndefined();
   });
 
   test("a running container whose runner is busy is checked again later", async () => {
     container.running = true;
-    github.runnerBusy.mockResolvedValue(true);
+    github.runners.set(5, { busy: true, status: "online" });
     state.data.set("launched", { ...work, runnerId: 5, startedAt: Date.now() });
     await runner.alarm();
     expect(container.destroy).not.toHaveBeenCalled();
@@ -111,12 +110,12 @@ describe("ContainerRunner", () => {
 
   test("an idle container past the limit is stopped and its runner removed", async () => {
     container.running = true;
-    github.runnerBusy.mockResolvedValue(false);
+    github.runners.set(5, { busy: false, status: "online" });
     const startedAt = Date.now() - IDLE_LIMIT_MS - 1;
     state.data.set("launched", { ...work, runnerId: 5, startedAt });
     await runner.alarm();
     expect(container.destroy).toHaveBeenCalledWith("stop_idle");
-    expect(github.deleteRunner).toHaveBeenCalledOnce();
+    expect(github.deleted).toEqual([5]);
     expect(state.data.get("launched")).toBeUndefined();
   });
 
@@ -124,17 +123,16 @@ describe("ContainerRunner", () => {
     state.data.set("launched", { ...work, runnerId: 5, startedAt: Date.now() });
     await runner.alarm();
     expect(container.destroy).not.toHaveBeenCalled();
-    expect(github.runnerBusy).not.toHaveBeenCalled();
-    expect(github.deleteRunner).toHaveBeenCalledOnce();
+    expect(github.reads).toEqual([]);
+    expect(github.deleted).toEqual([5]);
     expect(state.data.get("launched")).toBeUndefined();
   });
 
   test("a runner GitHub already removed isn't removed again", async () => {
     container.running = true;
-    github.runnerBusy.mockResolvedValue(null);
     state.data.set("launched", { ...work, runnerId: 5, startedAt: Date.now() });
     await runner.alarm();
     expect(container.destroy).toHaveBeenCalledWith("stop_finished");
-    expect(github.deleteRunner).not.toHaveBeenCalled();
+    expect(github.deleted).toEqual([]);
   });
 });

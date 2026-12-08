@@ -119,3 +119,68 @@ export function runnerGroup(group: FakeRunnerGroup): GitHubRoute[] {
     },
   ];
 }
+
+/** A self-hosted runner GitHub holds: busy with a job or not, and connected or not. */
+export interface FakeRunner {
+  busy: boolean;
+  status: "online" | "offline";
+}
+
+/**
+ * GitHub's self-hosted runners, in any org or repo: just-in-time runners made through
+ * generate-jitconfig get ids from `nextId` up, and `deleted` lists each runner removed. A test
+ * changes a runner by setting it in `runners`.
+ */
+export class FakeRunners {
+  readonly runners = new Map<number, FakeRunner>();
+  readonly deleted: number[] = [];
+  // Each runner whose status was read, in order.
+  readonly reads: number[] = [];
+  nextId = 5;
+
+  routes(): GitHubRoute[] {
+    const scope = String.raw`^/(?:orgs/[^/]+|repos/[^/]+/[^/]+)/actions/runners`;
+
+    return [
+      {
+        method: "POST",
+        path: new RegExp(`${scope}/generate-jitconfig$`),
+        answer: () => {
+          const id = this.nextId++;
+          this.runners.set(id, { busy: false, status: "offline" });
+
+          return Response.json({ runner: { id }, encoded_jit_config: "jit" }, { status: 201 });
+        },
+      },
+      {
+        method: "GET",
+        path: new RegExp(`${scope}/(\\d+)$`),
+        answer: (_request, [, id]) => {
+          this.reads.push(Number(id));
+          const runner = this.runners.get(Number(id));
+
+          return runner
+            ? Response.json({ id: Number(id), ...runner })
+            : Response.json({ message: "Not Found" }, { status: 404 });
+        },
+      },
+      {
+        method: "DELETE",
+        path: new RegExp(`${scope}/(\\d+)$`),
+        answer: (_request, [, id]) => {
+          const found = this.runners.delete(Number(id));
+          this.deleted.push(Number(id));
+
+          return found
+            ? new Response(null, { status: 204 })
+            : Response.json({ message: "Not Found" }, { status: 404 });
+        },
+      },
+      {
+        method: "GET",
+        path: /^\/orgs\/[^/]+\/actions\/runner-groups\?/,
+        answer: () => Response.json({ total_count: 0, runner_groups: [] }),
+      },
+    ];
+  }
+}

@@ -64,11 +64,22 @@ export default defineConfig({
       // gets every rule.
       files: inheritedFiles,
       rules: {
-        "anti-slop/no-module-mocking": "off",
         "anti-slop/no-runtime-typeof": "off",
         "anti-slop/no-unknown-parameters": "off",
         "anti-slop/require-safety-comment-for-type-assertion": "off",
       },
+    },
+    {
+      // These Durable Object tests still fake the GitHub and routing modules each object calls.
+      // They move to test Layers as those modules become Effect services (docs/migration.md).
+      files: [
+        "apps/api/src/durable-objects/lint-runner.test.ts",
+        "apps/api/src/durable-objects/machine-link.test.ts",
+        "apps/api/src/durable-objects/pick-runner.test.ts",
+        "apps/api/src/durable-objects/provider-takeover.test.ts",
+        "apps/api/src/durable-objects/router.test.ts",
+      ],
+      rules: { "anti-slop/no-module-mocking": "off" },
     },
     {
       // The dashboard, the site and the packages they bundle don't depend on Effect. Pulling it in
