@@ -36,7 +36,7 @@ export function RepoOrderScope({
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
 
-  async function change(write: () => Promise<unknown>) {
+  async function change<T>(write: () => Promise<T>) {
     setBusy(true);
     setFailed(false);
 

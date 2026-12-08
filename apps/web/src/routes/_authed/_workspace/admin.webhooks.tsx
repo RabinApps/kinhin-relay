@@ -47,7 +47,7 @@ function DeadLettersPage() {
     [letters, filter.event, filter.repository],
   );
 
-  async function act(id: string, run: () => Promise<unknown>, done: string) {
+  async function act<T>(id: string, run: () => Promise<T>, done: string) {
     setBusy(id);
     setNotice(null);
 

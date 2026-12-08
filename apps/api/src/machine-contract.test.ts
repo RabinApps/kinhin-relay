@@ -56,7 +56,7 @@ type Plain<T> = T extends readonly (infer U)[]
     ? { -readonly [K in keyof T]: Plain<T[K]> }
     : T;
 
-type Answer<F extends (...args: never[]) => Promise<unknown>> = Json<Awaited<ReturnType<F>>>;
+type Answer<F> = F extends (...args: never[]) => Promise<infer A> ? Json<A> : never;
 
 describe("the machine contract", () => {
   test("documents each answer exactly as its handler sends it", () => {

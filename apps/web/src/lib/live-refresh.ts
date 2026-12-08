@@ -44,7 +44,7 @@ export const browserPage: LiveRefreshPage = {
  * so what's on screen is never stale for longer than it takes to look. Returns a stop function.
  */
 export function startLiveRefresh(
-  refresh: () => unknown,
+  refresh: () => void,
   { intervalMs, idleMs = IDLE_MS }: LiveRefreshOptions,
   page: LiveRefreshPage = browserPage,
   now: () => number = Date.now,
@@ -101,7 +101,7 @@ export function startLiveRefresh(
  * timer; changing `intervalMs` or `enabled` restarts it.
  */
 export function useLiveRefresh(
-  refresh: () => unknown,
+  refresh: () => void,
   { intervalMs, idleMs, enabled = true }: LiveRefreshOptions & { enabled?: boolean },
 ) {
   const latest = useRef(refresh);

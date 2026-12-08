@@ -72,7 +72,7 @@ export type Classifier<Input, Qs extends Questions> = {
   /** What the model evaluates. Keep it small: tokens are the cost. */
   state: (input: Input) => string | Record<string, unknown>;
   /** What makes two inputs the same question, for the cache. Defaults to the state. */
-  cacheKey?: (input: Input) => unknown;
+  cacheKey?: (input: Input) => string | Record<string, unknown>;
   /** How long an answer is reused. 0 never caches. Defaults to 30 days. */
   cacheDays?: number;
   model?: string;
@@ -250,7 +250,11 @@ function canonicalJson(value: unknown): string {
   return JSON.stringify(value) ?? "null";
 }
 
-async function readCache(db: Db, key: string, now: number): Promise<unknown> {
+async function readCache(
+  db: Db,
+  key: string,
+  now: number,
+): Promise<Record<string, unknown> | null> {
   const [row] = await db
     .select({ answers: schema.aiCache.answers })
     .from(schema.aiCache)

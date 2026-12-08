@@ -22,7 +22,7 @@ export function NeedsAttention({
   /** Opens the Add runners dialog; left out for members who can't add runners. */
   onAddRunner?: () => void;
   /** Called after a row's fix changed a machine, such as unpausing it. */
-  onChanged: () => unknown;
+  onChanged: () => void;
 }) {
   if (!items.length) return null;
 
@@ -54,7 +54,7 @@ function Fix({
 }: {
   fix: AttentionFix;
   onAddRunner?: () => void;
-  onChanged: () => unknown;
+  onChanged: () => void;
 }) {
   const link = "text-sm text-muted-foreground underline underline-offset-2 hover:text-foreground";
 
@@ -145,7 +145,7 @@ function Fix({
 }
 
 /** A button that changes a machine, then refreshes the list so the row goes away. */
-function ActionButton({
+function ActionButton<T>({
   label,
   pendingLabel,
   variant = "outline",
@@ -155,8 +155,8 @@ function ActionButton({
   label: string;
   pendingLabel: string;
   variant?: "outline" | "ghost";
-  run: () => Promise<unknown>;
-  onChanged: () => unknown;
+  run: () => Promise<T>;
+  onChanged: () => void;
 }) {
   const [pending, setPending] = useState(false);
 

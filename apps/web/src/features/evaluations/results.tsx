@@ -577,10 +577,12 @@ function Progress({
   const left = perRun !== null ? perRun * (report.runs - finished) : null;
   const [busy, setBusy] = useState(false);
 
-  const act = (call: () => Promise<unknown>) => () => {
-    setBusy(true);
-    void call().then(onChange, onChange);
-  };
+  const act =
+    <T,>(call: () => Promise<T>) =>
+    () => {
+      setBusy(true);
+      void call().then(onChange, onChange);
+    };
 
   return (
     <div className="grid gap-3 rounded-xl border bg-card px-4 py-3 text-sm">

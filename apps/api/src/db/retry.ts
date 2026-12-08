@@ -24,7 +24,10 @@ function withRetries(statement: D1PreparedStatement, sql: string): D1PreparedSta
   statement.bind = (...values) => withRetries(bind(...values), sql);
 
   for (const method of ["all", "raw", "first", "run"] as const) {
-    const call = (statement[method] as (...args: unknown[]) => Promise<unknown>).bind(statement);
+    const call = (
+      statement[method] as (...args: unknown[]) => ReturnType<D1PreparedStatement[typeof method]>
+    ).bind(statement);
+
     (statement[method] as unknown) = (...args: unknown[]) => retry(() => call(...args), sql);
   }
 

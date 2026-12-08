@@ -16,7 +16,7 @@ export default function ExportMenuDropdown<TData>({ name, rows, columns }: Expor
   const { copied, copy } = useCopy(() => toMarkdown(rows(), columns));
 
   // Records the export, then does it.
-  const exported = (format: string, run: () => unknown) => () => {
+  const exported = (format: string, run: () => void) => () => {
     track("table_exported", { format, page: page() });
     void run();
   };

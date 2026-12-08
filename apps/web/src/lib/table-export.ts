@@ -4,7 +4,10 @@
 import { dateText } from "./time-zone";
 
 /** One exported column: its heading and a row's value. */
-export type ExportColumn<TData> = { header: string; value: (row: TData) => unknown };
+export type ExportColumn<TData> = { header: string; value: (row: TData) => Cell };
+
+/** A cell's value: missing, a scalar, a date, or a list of them. */
+type Cell = string | number | boolean | Date | null | undefined | readonly Cell[];
 
 /** What the Export menu takes: `name` starts the file's name, and `rows` is called on a pick. */
 export type ExportMenuProps<TData> = {

@@ -286,7 +286,7 @@ export function baselineRuns(runs: RunMessage[]) {
   return [...byWorkflow.values()].flatMap((each) => each.slice(0, BASELINE_RUNS));
 }
 
-async function writeInBatches(db: Db, statements: { run: () => unknown }[]) {
+async function writeInBatches(db: Db, statements: { run: () => void }[]) {
   for (let i = 0; i < statements.length; i += WRITE_BATCH) {
     const chunk = statements.slice(i, i + WRITE_BATCH);
 

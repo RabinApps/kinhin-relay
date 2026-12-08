@@ -20,7 +20,7 @@ type Result = { content: { type: "text"; text: string }[]; isError?: boolean };
 // errors the model can read and act on, not protocol errors: the message, then the code. Answers
 // are unindented JSON: every byte counts against the client's tool-result cap. A question for the
 // person (confirmFirst) goes out as it is.
-export async function answer(read: () => Promise<unknown>): Promise<Result | InputRequiredResult> {
+export async function answer<T>(read: () => Promise<T>): Promise<Result | InputRequiredResult> {
   try {
     const value = await read();
 

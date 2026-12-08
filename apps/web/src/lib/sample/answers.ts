@@ -58,7 +58,7 @@ import { sampleParam } from "./param";
 import { sampleRepoChecks } from "./repo-checks";
 import { sampleWorkflowReport } from "./workflow";
 
-type Answer = (match: RegExpMatchArray, query: URLSearchParams) => unknown;
+type Answer = (match: RegExpMatchArray, query: URLSearchParams) => object;
 
 // The window a report query asks for: `days` back from now, or `from` to `to`.
 function windowOf(query: URLSearchParams, now = Date.now()) {
@@ -300,7 +300,7 @@ const ANSWERS: [RegExp, Answer][] = [
 
 // What a change answers, from the body it sent. Changes not listed go nowhere: the page keeps what
 // it shows.
-const CHANGES: [RegExp, (body: Record<string, unknown>) => unknown][] = [
+const CHANGES: [RegExp, (body: Record<string, unknown>) => object][] = [
   // Planned sizes come back as asked.
   [/\/planned-sizes$/, (body) => ({ planned: body.jobs })],
   // A new evaluation opens the running sample.
@@ -382,7 +382,7 @@ function filterOf(query: URLSearchParams): SignalFilter {
 }
 
 /** The sample answer to an API call, as the gateway would send it. */
-export function sampleAnswer(path: string, init?: RequestInit): unknown {
+export function sampleAnswer(path: string, init?: RequestInit): object {
   const url = new URL(path, "http://sample");
 
   if (init?.method && init.method !== "GET") {

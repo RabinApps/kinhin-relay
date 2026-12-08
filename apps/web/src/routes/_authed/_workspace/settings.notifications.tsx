@@ -124,7 +124,7 @@ function EmailToggle({ setting }: { setting: NotificationSetting }) {
   const on = perWorkspace ? workspaces.every((w) => w.enabled) : enabled;
   const mixed = perWorkspace && !on && workspaces.some((w) => w.enabled);
 
-  async function save(change: () => Promise<unknown>, apply: () => void, undo: () => void) {
+  async function save<T>(change: () => Promise<T>, apply: () => void, undo: () => void) {
     apply();
     setPending(true);
     setError(null);

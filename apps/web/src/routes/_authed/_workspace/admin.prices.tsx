@@ -181,7 +181,7 @@ function PriceCheck({
     .sort()
     .at(-1);
 
-  async function act(run: () => Promise<unknown>, message: string) {
+  async function act<T>(run: () => Promise<T>, message: string) {
     setBusy(true);
     setError(null);
 

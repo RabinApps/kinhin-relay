@@ -41,10 +41,10 @@ export type SettingsChange = {
  * Saves a workspace setting with `write` and logs `event` in its Activity, with who made it and
  * where. Saving what's already set (`next` equals `previous`) writes and logs nothing.
  */
-export async function changeSetting<T>(
+export async function changeSetting<T, Written>(
   c: RequestContext,
   workspaceId: string,
-  change: { previous: T; next: T; write: () => Promise<unknown>; event: SettingsChange },
+  change: { previous: T; next: T; write: () => Promise<Written>; event: SettingsChange },
 ) {
   if (JSON.stringify(change.previous) === JSON.stringify(change.next)) return;
   const [, actor] = await Promise.all([change.write(), changeActor(c)]);

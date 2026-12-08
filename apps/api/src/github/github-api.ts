@@ -112,10 +112,9 @@ export async function listAll<T>(
     const separator = path.includes("?") ? "&" : "?";
     const pagePath = `${path}${separator}per_page=100&page=${page}`;
 
-    const body = (await (cache ? getPage(token, pagePath) : getJson(token, pagePath))) as Record<
-      string,
-      unknown
-    >;
+    const body = (await (cache
+      ? getPage(token, pagePath)
+      : getJson<ListPage>(token, pagePath))) as Record<string, unknown>;
 
     const batch = ((key ? body[key] : body) ?? []) as T[];
     items.push(...batch);
@@ -130,7 +129,10 @@ export async function listAll<T>(
 // with the ETag gets a 304 when nothing changed, which GitHub doesn't count against the
 // installation's rate limit, so polling runner lists stays nearly free. Oldest dropped past
 // MAX_CACHED_PAGES.
-const listedPages = new Map<string, { etag: string; body: unknown }>();
+// A list page: the items, or an object that holds them under a key.
+type ListPage = unknown[] | Record<string, unknown>;
+
+const listedPages = new Map<string, { etag: string; body: ListPage }>();
 const MAX_CACHED_PAGES = 500;
 
 /** Forget cached list pages. For tests. */
@@ -139,7 +141,7 @@ export function clearListedPages() {
 }
 
 // One page of a list, reusing the cached body when GitHub says it hasn't changed.
-async function getPage(token: string, path: string): Promise<unknown> {
+async function getPage(token: string, path: string): Promise<ListPage> {
   const cached = listedPages.get(path);
 
   const response = await githubFetch(token, path, {
@@ -148,7 +150,7 @@ async function getPage(token: string, path: string): Promise<unknown> {
   });
 
   if (response.status === 304 && cached) return cached.body;
-  const body = await readJson<unknown>("GET", path, response);
+  const body = await readJson<ListPage>("GET", path, response);
   const etag = response.headers.get("etag");
   listedPages.delete(path);
 

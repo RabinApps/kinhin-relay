@@ -8,7 +8,7 @@ const span = vi.hoisted(() => ({
 
 vi.mock("cloudflare:workers", () => ({
   tracing: {
-    enterSpan: (_name: string, callback: (s: typeof span) => unknown) => callback(span),
+    enterSpan: <T>(_name: string, callback: (s: typeof span) => T) => callback(span),
     getActiveSpan: () => span,
   },
 }));

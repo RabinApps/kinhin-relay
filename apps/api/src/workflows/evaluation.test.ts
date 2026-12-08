@@ -59,8 +59,8 @@ async function run(events: FinishedAttempt[], onSleep: () => Promise<void> = asy
   const sleeps: number[] = [];
 
   const step = {
-    do: async (_name: string, ...args: unknown[]) => {
-      const fn = args.at(-1) as () => Promise<unknown>;
+    do: async <T>(_name: string, ...args: unknown[]) => {
+      const fn = args.at(-1) as () => Promise<T>;
 
       const limit =
         (args[1] ? (args[0] as { retries: { limit: number } }) : null)?.retries.limit ?? 0;

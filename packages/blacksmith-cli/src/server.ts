@@ -129,7 +129,9 @@ export async function run(request: CliRequest): Promise<CliResponse> {
   }
 }
 
-async function readJson(request: IncomingMessage): Promise<unknown> {
+// The request's body as a CLI request, or null when it's JSON of another shape. Throws on a body
+// that isn't JSON or is too large.
+async function readRequest(request: IncomingMessage): Promise<CliRequest | null> {
   let body = "";
 
   for await (const chunk of request) {
@@ -138,7 +140,9 @@ async function readJson(request: IncomingMessage): Promise<unknown> {
     if (body.length > MAX_BODY_BYTES) throw new Error("request too large");
   }
 
-  return JSON.parse(body);
+  const parsed: unknown = JSON.parse(body);
+
+  return isRequest(parsed) ? parsed : null;
 }
 
 const isRequest = (value: unknown): value is CliRequest =>
@@ -158,16 +162,15 @@ const server = createServer(async (request, response) => {
   if (path === "/health") return reply(200, { ok: true });
 
   if (path !== "/run" || request.method !== "POST") return reply(404, { error: "not_found" });
-  let body: unknown;
+  let body: CliRequest | null;
 
   try {
-    body = await readJson(request);
+    body = await readRequest(request);
   } catch {
     return reply(400, { ok: false, reason: "error", message: "the request isn't JSON" });
   }
 
-  if (!isRequest(body))
-    return reply(400, { ok: false, reason: "error", message: "unknown request" });
+  if (!body) return reply(400, { ok: false, reason: "error", message: "unknown request" });
   reply(200, await run(body));
 });
 

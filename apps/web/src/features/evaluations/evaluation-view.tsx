@@ -167,12 +167,14 @@ function PushWait({
   const title = report.workflow ?? workflowFile(report.workflowPath);
   const [busy, setBusy] = useState(false);
 
-  const act = (call: () => Promise<unknown>) => async () => {
-    setBusy(true);
-    await call().catch(() => undefined);
-    setBusy(false);
-    onChange();
-  };
+  const act =
+    <T,>(call: () => Promise<T>) =>
+    async () => {
+      setBusy(true);
+      await call().catch(() => undefined);
+      setBusy(false);
+      onChange();
+    };
 
   return (
     <div className="grid max-w-3xl gap-6">
@@ -216,12 +218,14 @@ function NoDispatch({
   const title = report.workflow ?? workflowFile(report.workflowPath);
   const [busy, setBusy] = useState(false);
 
-  const act = (call: () => Promise<unknown>) => async () => {
-    setBusy(true);
-    await call().catch(() => undefined);
-    setBusy(false);
-    onChange();
-  };
+  const act =
+    <T,>(call: () => Promise<T>) =>
+    async () => {
+      setBusy(true);
+      await call().catch(() => undefined);
+      setBusy(false);
+      onChange();
+    };
 
   return (
     <div className="grid max-w-3xl gap-6">
