@@ -1,11 +1,10 @@
 import { defineConfig } from "drizzle-kit";
 
-// Only generates SQL into ./migrations. Wrangler applies it: `pnpm db:migrate:local`.
-// Timestamp prefixes (YYYYMMDDHHMMSS_name.sql) so migrations written on parallel branches
-// don't collide on the same counter. Don't use `wrangler d1 migrations create`: it numbers them.
+// Only generates SQL into ./migrations, one folder per migration named by its timestamp, so
+// migrations written on parallel branches don't collide. Alchemy applies them on deploy and in
+// `alchemy dev` (packages/infra).
 export default defineConfig({
   dialect: "sqlite",
   schema: "./src/db/schema.ts",
   out: "./migrations",
-  migrations: { prefix: "timestamp" },
 });

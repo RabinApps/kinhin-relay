@@ -5,7 +5,7 @@
 //
 // Only what a past window holds is kept long: those rows no longer change (a job is in a window by
 // when it finished). Reads that reach up to now are kept for minutes at most.
-import { SQLiteSyncDialect } from "drizzle-orm/sqlite-core";
+import { SQLiteDialect } from "drizzle-orm/sqlite-core";
 import type { SQL } from "drizzle-orm";
 import type { Db } from "./db/index.ts";
 import type { Window } from "./reports/report-window.ts";
@@ -96,7 +96,7 @@ export function settledWindow({ from, to }: Window): Window {
 /** `at` moved down to a whole `stepMs`, for cache keys that loads a moment apart share. */
 export const roundDown = (at: number, stepMs: number) => at - (at % stepMs);
 
-const dialect = new SQLiteSyncDialect();
+const dialect = new SQLiteDialect();
 
 function remember(key: string, value: unknown, until: number, bytes: number) {
   if (bytes > MEMORY_MAX_BYTES) return;

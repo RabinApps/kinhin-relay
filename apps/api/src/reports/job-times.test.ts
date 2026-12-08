@@ -1,3 +1,4 @@
+import { eq, inArray } from "drizzle-orm";
 import { environmentFor } from "./environments.ts";
 import { beforeAll, describe, expect, test } from "vitest";
 import { createDb, schema, type Db } from "../db/index.ts";
@@ -585,7 +586,10 @@ describe("job times report", () => {
           completedAt: new Date(now).toISOString(),
         },
       });
-      const row = await db.query.jobTiming.findFirst({ where: (t, { eq }) => eq(t.id, jobIds) });
+
+      const row = (
+        await db.select().from(schema.jobTiming).where(eq(schema.jobTiming.id, jobIds))
+      )[0];
 
       return row?.machineId ?? null;
     };
@@ -626,7 +630,11 @@ describe("job times report", () => {
         completedAt: new Date(now).toISOString(),
       },
     });
-    const row = await db.query.jobTiming.findFirst({ where: (t, { eq }) => eq(t.id, jobIds) });
+
+    const row = (
+      await db.select().from(schema.jobTiming).where(eq(schema.jobTiming.id, jobIds))
+    )[0];
+
     expect(row).toMatchObject({ runnerName: null, runnerGroupName: null });
   });
 
@@ -657,9 +665,10 @@ describe("job times report", () => {
       githubRepositoryId: repositoryId,
     });
 
-    const rows = await db.query.jobTiming.findMany({
-      where: (t, { inArray }) => inArray(t.id, [mine.id!, otherRepo.id!, hosted.id!]),
-    });
+    const rows = await db
+      .select()
+      .from(schema.jobTiming)
+      .where(inArray(schema.jobTiming.id, [mine.id!, otherRepo.id!, hosted.id!]));
 
     const byId = new Map(rows.map((row) => [row.id, row.machineId]));
     expect(byId.get(mine.id!)).toBe("m-claim");
@@ -718,7 +727,7 @@ describe("job times report", () => {
     });
     // The route's webhook handling notes the machine on both rows.
     await setJobMachine(db, jobId, `rec-${installationId}`);
-    const row = await db.query.jobTiming.findFirst({ where: (t, { eq }) => eq(t.id, jobId) });
+    const row = (await db.select().from(schema.jobTiming).where(eq(schema.jobTiming.id, jobId)))[0];
     expect(row).toMatchObject({ machineId: `rec-${installationId}` });
     expect(row?.queuedAt?.getTime()).toBe(now - 20_000);
   });

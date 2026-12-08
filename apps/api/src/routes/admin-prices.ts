@@ -192,12 +192,16 @@ export const adminPriceRoutes = {
   postByIdApprove: async (c: RequestContext, input: RequestInput) => {
     const db = createDb(c.env.DB);
 
-    const finding = await db.query.priceFinding.findFirst({
-      where: and(
-        eq(schema.priceFinding.id, input.params.id ?? ""),
-        isNull(schema.priceFinding.dismissedAt),
-      ),
-    });
+    const [finding] = await db
+      .select()
+      .from(schema.priceFinding)
+      .where(
+        and(
+          eq(schema.priceFinding.id, input.params.id ?? ""),
+          isNull(schema.priceFinding.dismissedAt),
+        ),
+      )
+      .limit(1);
 
     if (!finding) throw new AppError("NOT_FOUND");
     const { provider, rate, usd, from, source } = finding;

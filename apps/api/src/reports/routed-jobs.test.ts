@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import type { RoutedTotals } from "@kinhin-relay/api-types";
 import { beforeAll, describe, expect, test } from "vitest";
 import { createDb, schema, type Db } from "../db/index.ts";
@@ -131,9 +132,10 @@ describe("routed jobs", () => {
     // Once the day leaves job_timing, routed_job_day holds it and the totals stay the same.
     await rollUpJobTimings(db, Date.now() + (RAW_RETENTION_DAYS + 2) * DAY_MS);
 
-    const days = await db.query.routedJobDay.findMany({
-      where: (t, { eq }) => eq(t.installationId, ws.installationId),
-    });
+    const days = await db
+      .select()
+      .from(schema.routedJobDay)
+      .where(eq(schema.routedJobDay.installationId, ws.installationId));
 
     expect(days).toEqual([
       {

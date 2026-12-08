@@ -4,7 +4,7 @@ import * as schema from "./schema.ts";
 
 export function createDb(d1: D1Database | D1DatabaseSession) {
   // Drizzle's D1 driver only calls prepare() and batch(), which a session has too.
-  return drizzle(retryOverloadedReads(d1), { schema });
+  return drizzle(retryOverloadedReads(d1));
 }
 
 export type Db = ReturnType<typeof createDb>;

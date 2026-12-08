@@ -5,7 +5,7 @@ import * as testing from "./testing.ts";
 // The #316 reset migration on data shaped like the old model: workspaces holding several
 // installations (or none), unclaimed installations, and machines, members and workspace-scoped
 // rows under them.
-const RESET = "20261111193823_workspace_per_installation.sql";
+const RESET = "20261111193823_workspace_per_installation";
 
 let env: Env;
 

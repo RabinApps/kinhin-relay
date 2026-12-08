@@ -3,7 +3,7 @@ import type { Env } from "./env.ts";
 import * as testing from "./testing.ts";
 
 // The #363 migration: connected machines start in every workspace their owner is in.
-const MIGRATION = "20261112031609_machine_workspace.sql";
+const MIGRATION = "20261112031609_machine_workspace";
 
 let env: Env;
 

@@ -29,7 +29,7 @@
     "@kinhin-relay/runner-order": "workspace:*",
     "aws4fetch": "^1.0.20",
     "better-auth": "catalog:",
-    "drizzle-orm": "^0.45.4",
+    "drizzle-orm": "1.0.0-rc.5-ab785fc",
     "effect": "4.1.5",
     "effectful-better-auth": "1.0.11",
     "jose": "^6.2.15",
@@ -39,7 +39,7 @@
   },
   "devDependencies": {
     "@cloudflare/workers-types": "catalog:",
-    "drizzle-kit": "^0.31.11",
+    "drizzle-kit": "1.0.0-rc.5-ab785fc",
     "typescript": "catalog:",
     "wrangler": "catalog:"
   }

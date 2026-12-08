@@ -34,10 +34,11 @@ export async function createTestEnv({
     ...overrides,
   };
 
-  for (const file of readdirSync(fileURLToPath(migrations.href))
-    .filter((name) => name.endsWith(".sql") && (!before || name < before))
+  // One folder per migration, named by its timestamp (drizzle-kit's layout).
+  for (const name of readdirSync(fileURLToPath(migrations.href))
+    .filter((entry) => /^\d{14}_/.test(entry) && (!before || entry < before))
     .sort())
-    await applyMigration(env, file);
+    await applyMigration(env, name);
 
   return env;
 }
@@ -51,8 +52,10 @@ const wrangler = readFileSync(
 
 const { vars } = parseJsonc(wrangler) as { vars: Env };
 
-export async function applyMigration(env: Env, file: string) {
-  for (const statement of readFileSync(fileURLToPath(new URL(file, migrations).href), "utf8").split(
+export async function applyMigration(env: Env, name: string) {
+  const file = new URL(`${name}/migration.sql`, migrations);
+
+  for (const statement of readFileSync(fileURLToPath(file.href), "utf8").split(
     "--> statement-breakpoint",
   )) {
     if (statement.trim()) await env.DB.prepare(statement).run();

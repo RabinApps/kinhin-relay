@@ -1,12 +1,19 @@
 import * as Config from "effect/Config";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
+import * as Redacted from "effect/Redacted";
 
 /**
  * Deploy-time settings. The hosted stages and a self-host deploy read the same names, from the
  * shell, an env file passed to `alchemy deploy --env-file`, or the alchemy.new deploy form
  * (alchemy.new.jsonc lists them).
  */
+// `alchemy dev` runs every Worker locally with no GitHub App and no Cloudflare account, so the
+// GitHub App's settings default to empty and BETTER_AUTH_SECRET to a fixed local value there.
+// requireDeployable (stack.ts) refuses a deploy that leaves them empty.
+const text = (name: string) => Config.String(name).pipe(Config.withDefault(""));
+const secret = (name: string) => Config.Redacted(name).pipe(Config.withDefault(Redacted.make("")));
+
 export const deployConfig = Effect.gen(function* () {
   // A custom domain, such as relay.example.com. Without one, every Worker serves on workers.dev.
   const domain = yield* Config.option(Config.String("KINHIN_RELAY_DOMAIN"));
@@ -22,16 +29,16 @@ export const deployConfig = Effect.gen(function* () {
   return {
     domain,
     dashboardUrl,
-    githubAppId: yield* Config.String("GITHUB_APP_ID"),
-    githubAppSlug: yield* Config.String("GITHUB_APP_SLUG"),
-    githubAppClientId: yield* Config.String("GITHUB_APP_CLIENT_ID"),
-    githubAppClientSecret: yield* Config.Redacted("GITHUB_APP_CLIENT_SECRET"),
-    githubAppPrivateKey: yield* Config.Redacted("GITHUB_APP_PRIVATE_KEY"),
-    githubWebhookSecret: yield* Config.Redacted("GITHUB_WEBHOOK_SECRET"),
+    githubAppId: yield* text("GITHUB_APP_ID"),
+    githubAppSlug: yield* text("GITHUB_APP_SLUG"),
+    githubAppClientId: yield* text("GITHUB_APP_CLIENT_ID"),
+    githubAppClientSecret: yield* secret("GITHUB_APP_CLIENT_SECRET"),
+    githubAppPrivateKey: yield* secret("GITHUB_APP_PRIVATE_KEY"),
+    githubWebhookSecret: yield* secret("GITHUB_WEBHOOK_SECRET"),
     // The optional Checks and Spend Apps, each with its own webhook secret.
     githubCheckWebhookSecret: yield* Config.option(Config.Redacted("GITHUB_CHECK_WEBHOOK_SECRET")),
     githubSpendWebhookSecret: yield* Config.option(Config.Redacted("GITHUB_SPEND_WEBHOOK_SECRET")),
-    betterAuthSecret: yield* Config.Redacted("BETTER_AUTH_SECRET"),
+    betterAuthSecret: yield* secret("BETTER_AUTH_SECRET"),
     providerTokenKey: yield* Config.option(Config.Redacted("PROVIDER_TOKEN_KEY")),
     // Billing is for the hosted offering. A self-host deploy leaves both unset.
     stripeSecretKey: yield* Config.option(Config.Redacted("STRIPE_SECRET_KEY")),
@@ -45,3 +52,15 @@ export type DeployConfig = Effect.Success<typeof deployConfig>;
 /** The host a Worker serves on: `<prefix>.<domain>`, or the apex for the site. */
 export const hostFor = (config: DeployConfig, prefix: string) =>
   Option.map(config.domain, (domain) => (prefix === "" ? domain : `${prefix}.${domain}`));
+
+/** The settings a deployed stage can't run without, by name, that this deploy leaves empty. */
+export const missingForDeploy = (config: DeployConfig) =>
+  [
+    ["GITHUB_APP_ID", config.githubAppId],
+    ["GITHUB_APP_SLUG", config.githubAppSlug],
+    ["GITHUB_APP_CLIENT_ID", config.githubAppClientId],
+    ["GITHUB_APP_CLIENT_SECRET", Redacted.value(config.githubAppClientSecret)],
+    ["GITHUB_APP_PRIVATE_KEY", Redacted.value(config.githubAppPrivateKey)],
+    ["GITHUB_WEBHOOK_SECRET", Redacted.value(config.githubWebhookSecret)],
+    ["BETTER_AUTH_SECRET", Redacted.value(config.betterAuthSecret)],
+  ].flatMap(([name, value]) => (value === "" ? [name] : []));

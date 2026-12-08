@@ -1,3 +1,4 @@
+import { asc, eq } from "drizzle-orm";
 import { beforeAll, describe, expect, test } from "vitest";
 import { app } from "../app.ts";
 import { createDb, schema, type Db } from "../db/index.ts";
@@ -18,7 +19,7 @@ async function recordTiming(db: Db, message: Parameters<typeof recordJobTiming>[
 }
 
 const HOUR_MS = 3_600_000;
-const MIGRATION = "20261113221716_job_count.sql";
+const MIGRATION = "20261113221716_job_count";
 
 let env: Env;
 let jobIds = 0;
@@ -76,10 +77,13 @@ async function deliver(installationId: number, job: Job = {}) {
 }
 
 async function countsFor(installationId: number) {
-  return createDb(env.DB).query.jobCount.findMany({
-    where: (t, { eq }) => eq(t.installationId, installationId),
-    orderBy: (t, { asc }) => asc(t.hour),
-  });
+  const t = schema.jobCount;
+
+  return createDb(env.DB)
+    .select()
+    .from(t)
+    .where(eq(t.installationId, installationId))
+    .orderBy(asc(t.hour));
 }
 
 describe("job counts", () => {

@@ -10,6 +10,9 @@ coverage/
 .env.*
 !.env.example
 .wrangler/
+.alchemy/
+.e2e/runs/
+.e2e/logs/
 # Astro generated types (apps/docs).
 .astro/
 # Written by apps/api/scripts/deploy.ts on every deploy.

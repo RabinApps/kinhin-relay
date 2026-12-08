@@ -1,5 +1,6 @@
+import { asc, eq } from "drizzle-orm";
 import { beforeAll, describe, expect, test } from "vitest";
-import { createDb, type Db } from "../db/index.ts";
+import { createDb, schema, type Db } from "../db/index.ts";
 import type { Env } from "../env.ts";
 import { failedStep, recordJobTiming } from "./job-timings.ts";
 import { findInstallationAndWorkspace } from "../github/installations.ts";
@@ -88,10 +89,13 @@ async function deliver(installationId: number, job: Job = {}) {
 }
 
 function waitsFor(installationId: number) {
-  return createDb(env.DB).query.runnerWaitDay.findMany({
-    where: (t, { eq }) => eq(t.installationId, installationId),
-    orderBy: (t, { asc }) => [asc(t.provider), asc(t.platform), asc(t.vcpus)],
-  });
+  const t = schema.runnerWaitDay;
+
+  return createDb(env.DB)
+    .select()
+    .from(t)
+    .where(eq(t.installationId, installationId))
+    .orderBy(asc(t.provider), asc(t.platform), asc(t.vcpus));
 }
 
 describe("runner waits", () => {

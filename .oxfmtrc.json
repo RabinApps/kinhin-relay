@@ -17,9 +17,10 @@
     "**/*.d.ts",
     "**/*.gen.ts",
     "pnpm-lock.yaml",
-    "apps/api/migrations/meta",
+    "apps/api/migrations",
     "apps/site/.impeccable",
     ".agents",
-    ".claude/skills/security-audit"
+    ".claude/skills/security-audit",
+    "**/.alchemy/**"
   ]
 }

@@ -1,11 +1,11 @@
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as Cloudflare from "@alchemy.run/cloudflare";
-import { Stage } from "alchemy";
+import { ALCHEMY_DEV, Stage } from "alchemy";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import type * as Redacted from "effect/Redacted";
-import { type DeployConfig, deployConfig, hostFor } from "./config.ts";
+import { type DeployConfig, deployConfig, hostFor, missingForDeploy } from "./config.ts";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const app = (path: string) => resolve(REPO_ROOT, path);
@@ -85,6 +85,12 @@ const DURABLE_OBJECTS = {
 export const kinhinRelay = Effect.gen(function* () {
   const stage = yield* Stage;
   const config = yield* deployConfig;
+  const dev = yield* ALCHEMY_DEV.pipe(Effect.orDie);
+  const missing = missingForDeploy(config);
+
+  // `alchemy dev` runs with none of them; a deploy can't.
+  if (!dev && missing.length > 0)
+    return yield* Effect.die(new Error(`Set ${missing.join(", ")} before deploying.`));
   const prefix = `kinhin-relay-${stage}`;
 
   const db = yield* Cloudflare.D1.Database("db", {
