@@ -164,6 +164,13 @@ async function enrollAs(
   return { ...body, cookie, workspaceId, accessToken: token.access_token, code };
 }
 
+describe("device-flow clients", () => {
+  test("Kinhin asks for a code with its own client id, and an unknown one is refused", async () => {
+    expect((await requestCode("kinhin")).status).toBe(200);
+    expect((await requestCode("someone-else")).status).toBe(400);
+  });
+});
+
 describe("recordMacAppFirstUse", () => {
   test("keeps the owner's first Mac app hello, and writes nothing for later ones", async () => {
     const { machine } = await enroll("mac-first-use");
@@ -959,16 +966,24 @@ describe("choosing a machine's workspaces (#363)", () => {
       env,
     );
 
-  const send = (method: string, path: string, init: { cookie?: string; token?: string }) =>
+  const send = (
+    method: string,
+    path: string,
+    init: { cookie?: string; token?: string; body?: unknown },
+  ) =>
     app.request(
       `/api${path}`,
       {
         method,
-        headers: init.token
-          ? { authorization: `Bearer ${init.token}` }
-          : init.cookie
-            ? { cookie: init.cookie, origin: env.BETTER_AUTH_URL }
-            : {},
+        headers: {
+          ...(init.body === undefined ? {} : { "content-type": "application/json" }),
+          ...(init.token
+            ? { authorization: `Bearer ${init.token}` }
+            : init.cookie
+              ? { cookie: init.cookie, origin: env.BETTER_AUTH_URL }
+              : {}),
+        },
+        ...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
       },
       env,
     );
@@ -1109,6 +1124,79 @@ describe("choosing a machine's workspaces (#363)", () => {
       (await send("PUT", `/machines/me/workspaces/${outsider.workspace.id}`, { token })).status,
     ).toBe(404);
     expect((await send("GET", "/machines/me/workspaces", {})).status).toBe(401);
+  });
+
+  test("a machine client reads its settings form and changes its settings", async () => {
+    const { team, own } = await ownAndJoined("settings");
+    const { token } = await enrollAs(own.cookie, own.workspace.id, "studio");
+
+    type Settings = {
+      schema: {
+        properties: Record<string, { title: string }>;
+        required: string[];
+      };
+      values: Record<string, unknown>;
+    };
+
+    const read = async (response: Response) => {
+      expect(response.status).toBe(200);
+
+      return (await response.json()) as Settings;
+    };
+
+    let body = await read(await send("GET", "/machines/me/settings", { token }));
+    expect(Object.keys(body.schema.properties)).toEqual(Object.keys(body.values));
+    expect(body.schema.properties.workspaces).toMatchObject({
+      items: {
+        anyOf: [
+          expect.objectContaining({ enum: [team.workspace.id] }),
+          expect.objectContaining({ enum: [own.workspace.id] }),
+        ],
+      },
+    });
+    expect(body.values).toEqual({
+      sharing: "only_me",
+      workspaces: [own.workspace.id],
+      cacheGb: 10,
+      cacheTotalGb: 30,
+      cacheDays: 7,
+      dockerCacheGb: 10,
+      localNetwork: false,
+    });
+
+    body = await read(
+      await send("PUT", "/machines/me/settings", {
+        token,
+        body: {
+          sharing: "anyone",
+          workspaces: [team.workspace.id],
+          cacheGb: 25,
+          localNetwork: true,
+        },
+      }),
+    );
+    expect(body.values).toMatchObject({
+      sharing: "anyone",
+      workspaces: [team.workspace.id],
+      cacheGb: 25,
+      dockerCacheGb: 10,
+      localNetwork: true,
+    });
+    expect(await machineIds(team.cookie)).toHaveLength(1);
+    expect(await machineIds(own.cookie)).toEqual([]);
+
+    // Kept: a later read has the same values.
+    expect((await read(await send("GET", "/machines/me/settings", { token }))).values).toEqual(
+      body.values,
+    );
+
+    const refused = (payload: unknown) =>
+      send("PUT", "/machines/me/settings", { token, body: payload }).then((r) => r.status);
+
+    expect(await refused({ cacheGb: -1 })).toBe(400);
+    expect(await refused({ workspaces: [] })).toBe(400);
+    const outsider = await owner("settings-outsider");
+    expect(await refused({ workspaces: [outsider.workspace.id] })).toBe(403);
   });
 
   test("the CLI connects Blacksmith for the workspace on its org, as an owner or admin", async () => {

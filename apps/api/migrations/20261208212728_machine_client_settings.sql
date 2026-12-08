@@ -1,0 +1,1 @@
+ALTER TABLE `machine` ADD `client_settings` text;

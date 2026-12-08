@@ -612,6 +612,82 @@
         }
       }
     },
+    "/api/machines/me/settings": {
+      "get": {
+        "tags": ["machine"],
+        "operationId": "machine.settings",
+        "parameters": [],
+        "security": [
+          {
+            "machineToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "MachineSettings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MachineSettings"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "ErrorBody",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": ["machine"],
+        "operationId": "machine.updateSettings",
+        "parameters": [],
+        "security": [
+          {
+            "machineToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "MachineSettings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MachineSettings"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "ErrorBody",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MachineSettingsUpdate"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
     "/api/machines/me/feedback": {
       "post": {
         "tags": ["machine"],
@@ -718,6 +794,108 @@
           }
         },
         "required": ["message"],
+        "additionalProperties": true
+      },
+      "MachineSettings": {
+        "type": "object",
+        "properties": {
+          "schema": {
+            "type": "object"
+          },
+          "values": {
+            "$ref": "#/components/schemas/MachineSettingsValues"
+          }
+        },
+        "required": ["schema", "values"],
+        "additionalProperties": true
+      },
+      "MachineSettingsValues": {
+        "type": "object",
+        "properties": {
+          "sharing": {
+            "$ref": "#/components/schemas/Sharing"
+          },
+          "workspaces": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "cacheGb": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "cacheTotalGb": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "cacheDays": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 365
+          },
+          "dockerCacheGb": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "localNetwork": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "sharing",
+          "workspaces",
+          "cacheGb",
+          "cacheTotalGb",
+          "cacheDays",
+          "dockerCacheGb",
+          "localNetwork"
+        ],
+        "additionalProperties": true
+      },
+      "Sharing": {
+        "type": "string",
+        "enum": ["only_me", "anyone"]
+      },
+      "MachineSettingsUpdate": {
+        "type": "object",
+        "properties": {
+          "sharing": {
+            "$ref": "#/components/schemas/Sharing"
+          },
+          "workspaces": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "cacheGb": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "cacheTotalGb": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "cacheDays": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 365
+          },
+          "dockerCacheGb": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "localNetwork": {
+            "type": "boolean"
+          }
+        },
         "additionalProperties": true
       },
       "JobFailure": {
@@ -1184,10 +1362,6 @@
         },
         "required": ["id", "name", "slug", "logo", "joined"],
         "additionalProperties": true
-      },
-      "Sharing": {
-        "type": "string",
-        "enum": ["only_me", "anyone"]
       },
       "MachineAnswer": {
         "type": "object",

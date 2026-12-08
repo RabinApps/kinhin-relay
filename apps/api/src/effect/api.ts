@@ -893,6 +893,16 @@ export class MachineTokenGroup extends HttpApiGroup.make("machineToken")
       .middleware(SessionMiddleware),
   )
   .add(
+    HttpApiEndpoint.get("meSettings", "/api/machines/me/settings", { success: Json })
+      .middleware(MachineMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.put("putMeSettings", "/api/machines/me/settings", { success: Json })
+      .middleware(MachineMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
     HttpApiEndpoint.put("putMeSharing", "/api/machines/me/sharing", { success: Json })
       .middleware(MachineMiddleware)
       .middleware(SessionMiddleware),

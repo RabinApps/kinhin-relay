@@ -14,6 +14,12 @@ and changes about itself, and the machine socket.
   and newest client versions this Relay supports, by client name, and `info.x-protocols` lists the
   machine socket protocol versions it speaks.
 
+`GET /api/machines/me/settings` answers the machine's settings as a JSON Schema form and their
+current values, and `PUT` takes back the values that changed. Relay applies who can run jobs on the
+machine and its workspaces; the client applies the rest, such as cache sizes and local network
+access, and reads them again on each connect. To add a setting, add it to
+`packages/machine-protocol/src/contract/settings.ts`, and clients show it without a release.
+
 Clients must ignore fields they don't know, so add a field as optional rather than changing one.
 Every object in the document allows extra properties for that reason.
 

@@ -4,6 +4,7 @@
 // here, run `pnpm db:generate` to write a new migration.
 import { JOB_LOG_CHOICES, type MachineSharing } from "@kinhin-relay/activity";
 import type { JobUsage } from "@kinhin-relay/machine-protocol";
+import type { ClientSettings } from "@kinhin-relay/machine-protocol/contract";
 import type { HostedProviderId } from "@kinhin-relay/providers";
 import type { ProviderStatus } from "@kinhin-relay/providers/catalog";
 import type { RetryRunner } from "@kinhin-relay/runner-order";
@@ -409,6 +410,9 @@ export const machine = sqliteTable(
     // 'connect' only: the actions/runner version from its last hello, such as "2.330.0": the one
     // `connect` installed when it started. Null until a CLI with this column says hello.
     runnerVersion: text("runner_version"),
+    // 'connect' only: the options its owner set for the client to apply (the machine settings
+    // endpoint, src/machines/machine-settings.ts), as JSON. Null until they set any.
+    clientSettings: text("client_settings", { mode: "json" }).$type<ClientSettings>(),
     ...timestamps,
   },
   (table) => [

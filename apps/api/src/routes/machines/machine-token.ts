@@ -35,12 +35,18 @@ import {
   machineWorkspaceFor,
 } from "../../machines/machine-jobs.ts";
 import { pauseResponse, SharingBody } from "./shared.ts";
+import * as Option from "effect/Option";
+import * as Schema from "effect/Schema";
+import { MachineSettingsUpdate } from "@kinhin-relay/machine-protocol/contract";
+import { machineSettings, updateMachineSettings } from "../../machines/machine-settings.ts";
 import { sanitizeMessage } from "../../operator/feedback.ts";
 import { invalid, MachineFeedbackBody, saveFeedback } from "../../feedback/store.ts";
 import type { MachineEnv } from "../../middleware/machine.ts";
 
 // Routes a machine calls as itself, with its token: `Authorization: Bearer rrm_…`. A missing,
 // unknown or revoked token gets a 401 (requireMachine), before /connect's WebSocket upgrade too.
+
+const decodeSettings = Schema.decodeUnknownOption(MachineSettingsUpdate);
 
 const JobId = z.coerce.number().int().positive();
 
@@ -145,6 +151,18 @@ export const machineTokenRoutes = {
     const id = await saveFeedback(c, db, sender, entry, null);
 
     return withStatus(input.response, 201, { id, redacted: entry.redacted });
+  },
+  // The machine's settings as a form the client draws (src/machines/machine-settings.ts), and
+  // the values that changed. Only the owner's machine has settings.
+  meSettings: async (c: RequestContext<MachineEnv>, input: RequestInput) => {
+    const { machine, machineDb: db } = c.var;
+
+    if (input.method === "GET") return machineSettings(db, machine);
+    const update = decodeSettings(input.body);
+
+    if (Option.isNone(update)) throw new AppError("INVALID_REQUEST");
+
+    return updateMachineSettings(db, machine, update.value);
   },
   // Sharing from the machine itself, for `kinhin-relay share` and `connect --share` (#244). Only an
   // owner may change sharing, and the token lives on the owner's computer, so the change is logged

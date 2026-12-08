@@ -11,6 +11,7 @@ import {
   JobFailure,
   JobsPage,
   MachineAnswer,
+  MachineSettings,
   machineContract,
   MeAnswer,
   SharingBody,
@@ -80,6 +81,10 @@ describe("the machine contract", () => {
     >();
     expectTypeOf<Answer<typeof machineTokenRoutes.meJobsByJobIdFailure>>().toEqualTypeOf<
       Plain<typeof JobFailure.Encoded>
+    >();
+    // The form is a JSON Schema document, so only its values are checked field by field.
+    expectTypeOf<Answer<typeof machineTokenRoutes.meSettings>["values"]>().toEqualTypeOf<
+      Plain<typeof MachineSettings.Encoded>["values"]
     >();
   });
 

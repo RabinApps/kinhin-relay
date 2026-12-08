@@ -53,6 +53,14 @@ export const MachineTokenLive = HttpApiBuilder.group(KinhinRelayApi, "machineTok
       fromMachineRoute("machineToken.postMeFeedback", machineTokenRoutes.postMeFeedback),
     )
     .handle(
+      "meSettings",
+      fromMachineRoute("machineToken.meSettings", machineTokenRoutes.meSettings),
+    )
+    .handle(
+      "putMeSettings",
+      fromMachineRoute("machineToken.putMeSettings", machineTokenRoutes.meSettings),
+    )
+    .handle(
       "putMeSharing",
       fromMachineRoute("machineToken.putMeSharing", machineTokenRoutes.putMeSharing),
     )

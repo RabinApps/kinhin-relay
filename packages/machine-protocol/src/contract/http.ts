@@ -17,12 +17,11 @@ import {
   HttpApiSecurity,
   OpenApi,
 } from "effect/http-api";
+import { MachineSettings, MachineSettingsUpdate } from "./settings.ts";
+import { Sharing } from "./sharing.ts";
 
 const Os = Schema.Literals(["linux", "macos", "windows"]);
 const Arch = Schema.Literals(["x64", "arm64", "arm"]);
-
-/** Whose jobs a machine takes: only runs its owner started, or anyone's in its workspaces. */
-export const Sharing = Schema.Literals(["only_me", "anyone"]).annotate({ identifier: "Sharing" });
 
 /** A time as GitHub and the dashboard send it: an ISO 8601 string. */
 const Time = Schema.String.annotate({ format: "date-time" });
@@ -401,6 +400,19 @@ export class MachineGroup extends HttpApiGroup.make("machine")
     HttpApiEndpoint.get("jobFailure", "/api/machines/me/jobs/:jobId/failure", {
       params: JobIdParams,
       success: JobFailure,
+      error: ErrorBody,
+    }),
+  )
+  .add(
+    HttpApiEndpoint.get("settings", "/api/machines/me/settings", {
+      success: MachineSettings,
+      error: ErrorBody,
+    }),
+  )
+  .add(
+    HttpApiEndpoint.put("updateSettings", "/api/machines/me/settings", {
+      payload: MachineSettingsUpdate,
+      success: MachineSettings,
       error: ErrorBody,
     }),
   )
