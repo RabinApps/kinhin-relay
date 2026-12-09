@@ -58,8 +58,11 @@ async function run(events: FinishedAttempt[], onSleep: () => Promise<void> = asy
 
   const step = testing.stub<WorkflowStep>({
     do: async <T>(_name: string, ...args: unknown[]) => {
+      // SAFETY: step.do takes (name, callback) or (name, config, callback): the callback is last,
+      // and the config, when given, comes first with its retries.
       const fn = args.at(-1) as () => Promise<T>;
 
+      // SAFETY: as above, a first argument before the callback is the step's config.
       const limit =
         (args[1] ? (args[0] as { retries: { limit: number } }) : null)?.retries.limit ?? 0;
 

@@ -16,10 +16,10 @@ import type { Json, JsonObject } from "@kinhin-relay/api-types";
 interface ActionStep {
   type: string;
   reference: { type: string; name: string; ref: string; repositoryType: string; path: string };
-  inputs?: unknown;
+  inputs?: Json;
 }
 
-function checkStep(path: string, inputs?: unknown) {
+function checkStep(path: string, inputs?: Json) {
   const step: ActionStep = {
     type: "action",
     reference: {

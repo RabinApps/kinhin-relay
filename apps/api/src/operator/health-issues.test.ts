@@ -3,6 +3,7 @@ import { createDb } from "../db/index.ts";
 import {
   alertLine,
   type HealthIssueKind,
+  type Outcome,
   recordOutcomes,
   runCronTasks,
   takeHealthAlerts,
@@ -17,7 +18,7 @@ async function setup(key: string, kind: HealthIssueKind) {
 
   return {
     db,
-    fail: (hour: number, error: unknown = "boom") =>
+    fail: (hour: number, error: Outcome["error"] = "boom") =>
       recordOutcomes(db, [{ key, kind, error }], at(hour)),
     pass: (hour: number) => recordOutcomes(db, [{ key, kind }], at(hour)),
   };

@@ -1,3 +1,4 @@
+import { RouteWalk } from "@kinhin-relay/activity";
 import { recordEvent } from "../ingest/activity-log.ts";
 import { beforeAll, describe, expect, test } from "vitest";
 import { p95, peakWaiting, routingHealth, unroutableReasons } from "./admin-routing.ts";
@@ -134,7 +135,7 @@ describe("routingHealth", () => {
     const failed = (
       workspaceId: string,
       occurredAt: Date,
-      walk: unknown,
+      walk: RouteWalk | null,
       reason = "No runner available",
     ) =>
       recordEvent(db, {
@@ -147,12 +148,12 @@ describe("routingHealth", () => {
           workflow: "CI",
           job: "relay",
           reason,
-          walk: walk as never,
+          walk,
         },
         occurredAt,
       });
 
-    const offline = {
+    const offline = RouteWalk.parse({
       step: null,
       skipped: [
         { key: "machine", reason: "no_machine" },
@@ -161,7 +162,7 @@ describe("routingHealth", () => {
       notInOrder: [],
       machine: ["self-hosted"],
       github: [],
-    };
+    });
 
     await failed(workspace.id, at(HOUR), offline);
     await failed(workspace.id, at(HOUR), offline);

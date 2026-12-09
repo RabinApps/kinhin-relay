@@ -10,8 +10,8 @@ const HOUR = 60 * MIN;
 // The route ids the Router still holds, and the StrandedJobs started, by name.
 let held: Set<string>;
 let alreadyStarted: Set<string>;
-const holds = vi.fn(async (routeId: string, _job: unknown) => held.has(routeId));
-const start = vi.fn();
+const holds = vi.fn(async <Job>(routeId: string, _job: Job) => held.has(routeId));
+const start = vi.fn((_name: string, _work: { jobId: number }) => {});
 const routerFor = vi.fn((_workspaceId: string) => ({ holds }));
 
 let env: Env;
@@ -39,7 +39,7 @@ beforeEach(async () => {
     ROUTER: { getByName: routerFor },
     STRANDED_JOB: {
       getByName: (name: string) => ({
-        start: async (work: unknown) => {
+        start: async (work: { jobId: number }) => {
           start(name, work);
 
           if (alreadyStarted.has(name)) return false;
@@ -159,7 +159,7 @@ describe("sweepOrphanedJobs", () => {
     const counts = await sweepOrphanedJobs(env, now);
     expect(counts.ended).toBe(MAX_ORPHANED);
     expect(start).toHaveBeenCalledTimes(MAX_ORPHANED);
-    const ended = new Set(start.mock.calls.map(([, work]) => (work as { jobId: number }).jobId));
+    const ended = new Set(start.mock.calls.map(([, work]) => work.jobId));
 
     // The oldest five wait for the next sweep.
     for (const id of ids.slice(-5)) expect(ended.has(id)).toBe(false);

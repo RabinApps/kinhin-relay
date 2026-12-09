@@ -9,6 +9,8 @@ import { accessEnv, accessJwt } from "../testing-access.ts";
 import { handleWebhookBatch, MAX_RETRIES } from "./webhook-queue.ts";
 
 function message(deliveryId: string, overrides: Partial<WebhookMessage> = {}): WebhookMessage {
+  // SAFETY: tests override only the fields every event has (delivery, action, app), so this stays a
+  // repository event.
   return {
     event: "repository",
     deliveryId,

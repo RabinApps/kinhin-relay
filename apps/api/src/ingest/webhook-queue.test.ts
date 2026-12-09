@@ -73,7 +73,9 @@ const malformed = stub<WebhookMessage>({
   deliveryId: "d-2",
 }); // no repository/job
 
-function workflowJob(labels: string[], action = "queued", runAttempt = 1): WebhookMessage {
+type JobMessage = Extract<WebhookMessage, { event: "workflow_job" }>;
+
+function workflowJob(labels: string[], action = "queued", runAttempt = 1): JobMessage {
   return {
     event: "workflow_job",
     deliveryId: "d-3",
@@ -385,10 +387,7 @@ describe("webhook queue consumer", () => {
       machineJobEnded.mockClear();
 
       const finished = (runnerId: number) => {
-        const done = workflowJob(["self-hosted", "macOS"], "completed") as Extract<
-          WebhookMessage,
-          { event: "workflow_job" }
-        >;
+        const done = workflowJob(["self-hosted", "macOS"], "completed");
 
         return {
           ...done,
@@ -453,10 +452,7 @@ describe("webhook queue consumer", () => {
       claim.mockReset();
       run.mockClear();
 
-      const ended = workflowJob(["rr-0123456789ab"]) as Extract<
-        WebhookMessage,
-        { event: "workflow_job" }
-      >;
+      const ended = workflowJob(["rr-0123456789ab"]);
 
       ended.job.id = 43;
       expect(await consumer.processWebhook(routeEnv(), ended, { retry: true })).toMatchObject({
