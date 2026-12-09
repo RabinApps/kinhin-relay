@@ -62,6 +62,9 @@ export const DASHBOARD_PAGES = new Set([
 /** Where vite writes the dashboard's build output (vite.config.ts `build.assetsDir`). */
 export const DASHBOARD_ASSETS = "_app";
 
+/** Paths the Vite dev server serves the dashboard's modules from under `nub run dev`. */
+const VITE_DEV_PATHS = new Set(["@vite", "@react-refresh", "@fs", "@id", "src", "node_modules"]);
+
 /** Which Worker answers a path on the shared host. */
 export function destination(
   pathname: string,
@@ -89,6 +92,8 @@ export function destination(
 
   if (DASHBOARD_PAGES.has(first) || first === DASHBOARD_ASSETS || pathname === "/runner-head.svg")
     return "dashboard";
+
+  if (VITE_DEV_PATHS.has(first)) return "dashboard";
 
   return "site";
 }

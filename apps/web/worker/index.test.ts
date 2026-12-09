@@ -9,6 +9,8 @@ describe("destination", () => {
     ["/integrations/depot", "site"],
     ["/favicon.png", "site"],
     ["/assets/hero.png", "site"],
+    ["/@vite/client", "dashboard"],
+    ["/src/main.tsx", "dashboard"],
     ["/.well-known/mcp-registry-auth", "site"],
     ["/.well-known/oauth-authorization-server", "site"],
     ["/ingest/flags/", "posthog"],
