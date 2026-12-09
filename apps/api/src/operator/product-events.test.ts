@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { recordEvent } from "../ingest/activity-log.ts";
 import { eq } from "drizzle-orm";
 import { beforeAll, describe, expect, test } from "vitest";
@@ -92,10 +93,13 @@ function window() {
   return { since: new Date(until.getTime() - PING_WINDOW_MS), until };
 }
 
+// The workspace group an event names, when it names one.
+const workspaceGroup = z.object({ workspace: z.string() });
+
 const forWorkspace = (events: ProductEvent[], id: string) =>
   events.filter(
     (e) =>
-      (e.properties.$groups as { workspace?: string } | undefined)?.workspace === id ||
+      workspaceGroup.safeParse(e.properties.$groups).data?.workspace === id ||
       e.properties.$group_key === id,
   );
 
@@ -432,6 +436,8 @@ describe("activityProductEvent", () => {
           ],
         },
       },
+      // SAFETY: a stored event as the activity log returns it; the fields above are the ones the
+      // product event reads, and the rest of the row is never read.
     } as never);
 
     expect(event).toEqual({

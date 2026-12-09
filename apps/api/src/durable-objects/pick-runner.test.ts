@@ -26,13 +26,21 @@ const fakes = vi.hoisted(() => ({
   groupBlocksRepo: vi.fn(),
 }));
 
-const runner = vi.hoisted(() => ({
-  request: null as { messageId: number } | null,
-  message: {} as JsonObject,
-  openSession: vi.fn(async () => {}),
-  closeSession: vi.fn(async () => {}),
-  complete: vi.fn(async () => {}),
-}));
+// What the fake runner protocol answers: the job request a long poll gets, and the job's message.
+interface ProtocolAnswers {
+  request: { messageId: number } | null;
+  message: JsonObject;
+}
+
+const runner = vi.hoisted(() => {
+  const answers: ProtocolAnswers = { request: null, message: {} };
+
+  return Object.assign(answers, {
+    openSession: vi.fn(async () => {}),
+    closeSession: vi.fn(async () => {}),
+    complete: vi.fn(async () => {}),
+  });
+});
 
 vi.mock("../github/workspace-token.ts", () => ({ workspaceInstallationToken: fakes.token }));
 

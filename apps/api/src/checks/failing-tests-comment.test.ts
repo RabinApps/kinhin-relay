@@ -64,12 +64,13 @@ function runMessage(
   };
 }
 
+const NO_TESTS: string[] = [];
+// Open pull requests by head branch.
+
+const NO_PULLS = new Map<string, number>();
+
 // GitHub, answering for one failed job whose annotations name `tests`.
-function stubGitHub({
-  tests = [] as string[],
-  commentStatus = 201,
-  openPulls = {} as Record<string, number>,
-} = {}) {
+function stubGitHub({ tests = NO_TESTS, commentStatus = 201, openPulls = NO_PULLS } = {}) {
   const calls: { method: string; path: string; body: string }[] = [];
   vi.stubGlobal("fetch", async (input: URL | string, init: RequestInit = {}) => {
     const url = new URL(String(input));
@@ -78,7 +79,7 @@ function stubGitHub({
     const path = url.pathname;
 
     if (path.endsWith("/pulls")) {
-      const number = openPulls[url.searchParams.get("head") ?? ""];
+      const number = openPulls.get(url.searchParams.get("head") ?? "");
 
       return Response.json(number ? [{ number }] : []);
     }
@@ -129,7 +130,7 @@ describe("updateFailingTestsComment", () => {
   test("finds a fork's pull request by its head branch and comments on it", async () => {
     const calls = stubGitHub({
       tests: ["test/a.spec.ts > one"],
-      openPulls: { "contributor:feat": 8 },
+      openPulls: new Map([["contributor:feat", 8]]),
     });
 
     await updateFailingTestsComment(

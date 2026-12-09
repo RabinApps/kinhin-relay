@@ -231,7 +231,7 @@ describe("pollInstallation", () => {
       cycleStart: new Date("2026-11-01T00:00:00Z"),
     });
 
-    const usage = (await accountUsage(db, installationId, NOW)) as AccountUsage;
+    const usage = await accountUsage(db, installationId, NOW);
     expect(usage).toMatchObject({
       status: "ok",
       reason: null,
@@ -904,11 +904,11 @@ describe("pollActionsUsage", () => {
   test("records a token failure per installation and keeps going", async () => {
     const { db, installationId } = await connectedOrg();
 
-    const broken = {
+    const broken = testing.stub<Env>({
       ...env,
       GITHUB_APP_ID: "1",
       GITHUB_APP_PRIVATE_KEY: { get: async () => Promise.reject(new Error("no key")) },
-    } as Env;
+    });
 
     vi.spyOn(console, "error").mockImplementation(() => {});
     await runActionsUsagePoll(broken, NOW);

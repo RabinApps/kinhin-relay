@@ -39,11 +39,14 @@ afterEach(() => {
   sent.length = 0;
 });
 
+// A provider's response, kept as JSON text in ./billing/fixtures.
 const fixture = (name: string) =>
   readFileSync(fileURLToPath(new URL(`./billing/fixtures/${name}`, import.meta.url).href), "utf8");
 
-const json = <T>(body: T, status = 200) =>
-  new Response(typeof body === "string" ? body : JSON.stringify(body), {
+const json = <T>(body: T, status = 200) => text(JSON.stringify(body), status);
+
+const text = (body: string, status = 200) =>
+  new Response(body, {
     status,
     headers: { "content-type": "application/json" },
   });
@@ -59,10 +62,10 @@ function stubDepot() {
     if (auth !== "Bearer good-token-1234") return json({ code: "unauthenticated" }, 401);
 
     if (url.endsWith("/ListGithubActionsConnections"))
-      return json(fixture("depot-connections.json"));
-    const body = JSON.parse(String(init?.body)) as { pageToken?: string };
+      return text(fixture("depot-connections.json"));
+    const body: { pageToken?: string } = JSON.parse(String(init?.body));
 
-    return json(fixture(body.pageToken ? "depot-jobs-page-2.json" : "depot-jobs-page-1.json"));
+    return text(fixture(body.pageToken ? "depot-jobs-page-2.json" : "depot-jobs-page-1.json"));
   });
 }
 

@@ -27,11 +27,17 @@ vi.mock("../github/runners-api.ts", async (importOriginal) => ({
   deleteRunner: github.deleteRunner,
 }));
 
-const runner = vi.hoisted(() => ({
-  request: {} as { messageId?: number } | null,
-  complete: vi.fn(),
-  message: {} as JsonObject,
-}));
+// What the fake runner protocol answers: the job request a long poll gets, and the job's message.
+interface ProtocolAnswers {
+  request: { messageId?: number } | null;
+  message: JsonObject;
+}
+
+const runner = vi.hoisted(() => {
+  const answers: ProtocolAnswers = { request: {}, message: {} };
+
+  return Object.assign(answers, { complete: vi.fn() });
+});
 
 vi.mock("../routing/repo-runner.ts", () => ({
   mintRepoFirst: vi.fn(async () => ({

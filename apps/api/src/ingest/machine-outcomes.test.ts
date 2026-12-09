@@ -5,6 +5,7 @@ import { machineOutcome } from "./machine-outcomes.ts";
 type JobMessage = Extract<WebhookMessage, { event: "workflow_job" }>;
 
 const message = (job: Partial<JobMessage["job"]>) =>
+  // SAFETY: machineOutcome reads only the job's own fields; the delivery's other fields are never read.
   ({ event: "workflow_job", action: "completed", job: { id: 1, ...job } }) as JobMessage;
 
 const DISK = "tar: Write failed: No space left on device";

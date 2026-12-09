@@ -18,9 +18,10 @@ let jit: JitConfig;
 let publicKey: CryptoKey;
 
 const fromBase64Url = (value: string) => Buffer.from(value, "base64url").toString("base64");
-const encodeFile = (value: unknown) => Buffer.from(`﻿${JSON.stringify(value)}`).toString("base64");
+const encodeFile = <T>(value: T) => Buffer.from(`﻿${JSON.stringify(value)}`).toString("base64");
 
 beforeAll(async () => {
+  // SAFETY: an RSA-PSS key is generated as a public and private pair.
   const pair = (await crypto.subtle.generateKey(
     {
       name: "RSA-PSS",
@@ -33,6 +34,7 @@ beforeAll(async () => {
   )) as CryptoKeyPair;
 
   publicKey = pair.publicKey;
+  // SAFETY: the "jwk" format exports a JsonWebKey.
   const key = (await crypto.subtle.exportKey("jwk", pair.privateKey)) as JsonWebKey;
 
   const encoded = Buffer.from(
@@ -70,6 +72,7 @@ function stubFetch(respond: (call: Call) => Response) {
     const call = {
       url,
       method: init.method ?? "GET",
+      // SAFETY: RunnerClient always passes its headers as a plain object.
       headers: init.headers as Record<string, string>,
       body: String(init.body ?? ""),
     };
@@ -275,6 +278,7 @@ describe("claim and complete", () => {
 });
 
 describe("complete with annotations", () => {
+  // SAFETY: completing a job reads only its id, plan, token and service URL.
   const job = {
     message: { jobId: "job-1", jobDisplayName: "lint", plan: { planId: "plan-1" } },
     token: "job-token",

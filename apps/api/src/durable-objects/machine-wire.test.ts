@@ -43,7 +43,7 @@ const request = (id: string, tag: string, payload: Json = {}) =>
   JSON.stringify(SocketRequest.make({ id, tag, payload, headers: [] }));
 
 // A frame as it goes over the socket.
-const json = (frame: unknown) => JSON.parse(JSON.stringify(frame));
+const json = <Frame>(frame: Frame) => JSON.parse(JSON.stringify(frame));
 
 const success = (requestId: string) =>
   json(SocketExit.make({ requestId, exit: ExitSuccess.make({}) }));

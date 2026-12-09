@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { SessionState } from "./machine-session.ts";
+import type { Db } from "../db/index.ts";
 import type { Env } from "../env.ts";
 import type { Route } from "../routing/routing.ts";
 import { createTestEnv, stub, holdInstallationToken } from "../testing.ts";
@@ -17,7 +18,9 @@ const github = vi.hoisted(() => ({
 }));
 
 // The machine events MachineLink logs to Activity.
-const activity = vi.hoisted(() => ({ record: vi.fn() }));
+const activity = vi.hoisted(() => ({
+  record: vi.fn(async (_db: Db, _machineId: string, _event: { data: { reason?: string } }) => {}),
+}));
 
 vi.mock("../reports/activity.ts", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../reports/activity.ts")>()),
@@ -115,9 +118,9 @@ describe("MachineLink: jobs that never reach their runner", () => {
     state.data.set("sent:r1", sent());
     await link.alarm();
     expect(requeueSent).not.toHaveBeenCalled();
-    const kept = state.data.get("sent:r1") as { checkAt: number };
-    expect(kept.checkAt).toBeGreaterThan(Date.now());
-    expect(state.alarm()).toBe(kept.checkAt);
+    const checkAt = state.alarm();
+    expect(checkAt).toBeGreaterThan(Date.now());
+    expect(state.data.get("sent:r1")).toMatchObject({ checkAt });
   });
 
   test("a check that isn't due waits for its time", async () => {
@@ -150,7 +153,7 @@ describe("MachineLink: jobs waiting for a slot", () => {
   const jobs = (...since: number[]) => since.map((at) => ({ repo: "acme/app", since: at }));
 
   const frames = (ws: ReturnType<typeof socket>) =>
-    ws.send.mock.calls.map(([frame]) => JSON.parse(frame as string));
+    ws.send.mock.calls.map(([frame]) => JSON.parse(String(frame)));
 
   test("the CLI hears the total over every workspace, down to 0", async () => {
     const ws = socket(true);
@@ -213,10 +216,7 @@ describe("MachineLink: sockets the gateway closed", () => {
     );
   }
 
-  const reasons = () =>
-    activity.record.mock.calls.map(
-      ([, , event]) => (event as { data: { reason?: string } }).data.reason,
-    );
+  const reasons = () => activity.record.mock.calls.map(([, , event]) => event.data.reason);
 
   beforeEach(() => {
     activity.record.mockReset();

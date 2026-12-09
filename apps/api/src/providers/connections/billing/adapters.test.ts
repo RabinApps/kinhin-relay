@@ -10,40 +10,41 @@ import { connectStream, envelope, namespace } from "./namespace.ts";
 import { type AdapterContext, ProviderApiError, ProviderAuthError } from "./types.ts";
 import { warpbuild } from "./warpbuild.ts";
 import { stub } from "../../../testing.ts";
-import type { JsonObject } from "@kinhin-relay/api-types";
+import type { Json, JsonObject } from "@kinhin-relay/api-types";
 
 // The fixtures follow each provider's published schema (Depot's OpenAPI spec, Namespace's protos,
 // WarpBuild's API reference). None is a captured response yet: check them against a real account.
-const fixture = (name: string) =>
+const fixture = <T = Json>(name: string): T =>
   JSON.parse(
     readFileSync(fileURLToPath(new URL(`./fixtures/${name}`, import.meta.url).href), "utf8"),
-  ) as unknown;
+  );
 
 interface Call {
   url: string;
   method: string;
   headers: Headers;
-  body: unknown;
+  body: Json | undefined;
 }
 
 /** A fetch that answers each call with the next response, and records what it was asked. */
 function fakeFetch(responses: (Response | (() => Response))[]) {
   const calls: Call[] = [];
 
-  const fetcher = (async (input: RequestInfo | URL, init?: RequestInit) => {
+  const fetcher: typeof fetch = async (input, init) => {
     const raw = init?.body;
     calls.push({
       url: String(input),
       method: init?.method ?? "GET",
       headers: new Headers(init?.headers),
-      body: typeof raw === "string" ? JSON.parse(raw) : raw,
+      // JSON bodies are text; a Connect stream sends bytes, which the tests don't read.
+      body: raw == null || raw instanceof Object ? undefined : JSON.parse(String(raw)),
     });
     const next = responses.shift();
 
     if (!next) throw new Error(`unexpected call to ${String(input)}`);
 
-    return typeof next === "function" ? next() : next;
-  }) as typeof fetch;
+    return next instanceof Response ? next : next();
+  };
 
   return { fetcher, calls };
 }
@@ -114,7 +115,7 @@ describe("Depot", () => {
 });
 
 /** A Connect server-stream body: each message enveloped, then the end message. */
-function streamBody(messages: unknown[], end: unknown = {}) {
+function streamBody(messages: Json[], end: Json = {}) {
   const parts = [
     ...messages.map((m) => envelope(0, new TextEncoder().encode(JSON.stringify(m)))),
     envelope(2, new TextEncoder().encode(JSON.stringify(end))),
@@ -141,7 +142,7 @@ describe("Namespace", () => {
   test("usage reads unit minutes per day and each instance's GitHub job", async () => {
     const { fetcher, calls } = fakeFetch([
       json(fixture("namespace-usage.json")),
-      new Response(streamBody(fixture("namespace-report.json") as unknown[])),
+      new Response(streamBody(fixture<Json[]>("namespace-report.json"))),
     ]);
 
     const usage = await namespace.usage(ctx(fetcher, { region: "us" }), window);
@@ -248,7 +249,7 @@ describe("WarpBuild", () => {
 describe("Blacksmith", () => {
   // Captured from a real organization's `blacksmith usage` and `blacksmith jobs list` output.
   const usage = fixture("blacksmith-usage.json");
-  const jobs = fixture("blacksmith-jobs.json");
+  const jobs = fixture<{ jobs: JsonObject[] }>("blacksmith-jobs.json");
 
   function fakeCli(answer: CliResponse) {
     const requests: CliRequest[] = [];
@@ -283,7 +284,7 @@ describe("Blacksmith", () => {
   test("usage keeps billable and runtime minutes per day, and each job in the window", async () => {
     // A job from before the window, and the same job again on a second page.
     const old = { job_id: 1, created_at: "2026-11-19T10:00:00Z", billable_minutes: 2 };
-    const page = jobs as { jobs: JsonObject[] };
+    const page = jobs;
 
     const { ctx: withCli, requests } = fakeCli({
       ok: true,
@@ -406,13 +407,13 @@ describe("Groundbox", () => {
   test("verify names the team after reading both /account and the ledger", async () => {
     const urls: string[] = [];
 
-    const fetcher = (async (input: RequestInfo | URL) => {
+    const fetcher: typeof fetch = async (input) => {
       urls.push(String(input));
 
       return String(input).includes("/billing/ledger")
         ? json({ data: [], next_cursor: null })
         : json(fixture("groundbox-account.json"));
-    }) as typeof fetch;
+    };
 
     expect(await groundbox.verify(ctx(fetcher))).toEqual({ accountName: "acme" });
     expect(urls.sort()).toEqual([
@@ -422,7 +423,7 @@ describe("Groundbox", () => {
   });
 
   test("verify refuses a key without billing:read, with Groundbox's reason", async () => {
-    const fetcher = (async (input: RequestInfo | URL) =>
+    const fetcher: typeof fetch = async (input) =>
       String(input).includes("/billing/ledger")
         ? json(
             {
@@ -433,7 +434,7 @@ describe("Groundbox", () => {
             },
             403,
           )
-        : json(fixture("groundbox-account.json"))) as typeof fetch;
+        : json(fixture("groundbox-account.json"));
 
     const refused = groundbox.verify(ctx(fetcher));
     await expect(refused).rejects.toBeInstanceOf(ProviderAuthError);
@@ -501,7 +502,7 @@ describe("Groundbox", () => {
 describe("calling fetch", () => {
   // The Workers runtime's fetch throws "Illegal invocation" when called with any `this` but the
   // global scope, as `ctx.fetch(...)` would.
-  function strictFetch(this: unknown) {
+  function strictFetch(this: typeof globalThis | undefined) {
     if (this !== undefined && this !== globalThis) throw new TypeError("Illegal invocation");
 
     return Promise.resolve(json(fixture("groundbox-account.json")));

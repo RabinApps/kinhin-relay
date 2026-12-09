@@ -8,7 +8,14 @@ import { parseRepoConfig, type ConfigResult } from "./repo-config.ts";
 
 type Config = Extract<ConfigResult, { kind: "config" }>;
 
-const config = (text: string) => parseRepoConfig("kinhin-relay.yml", text) as Config;
+function config(text: string): Config {
+  const result = parseRepoConfig("kinhin-relay.yml", text);
+
+  if (result.kind !== "config") throw new Error(`not a config: ${result.kind}`);
+
+  return result;
+}
+
 const on = config("checks:\n  pr-title: true\n");
 
 describe("prTitleCheckRun", () => {

@@ -4,6 +4,7 @@ import {
   PROTOCOL_VERSION,
   type MachineMessage,
 } from "@kinhin-relay/machine-protocol";
+import { z } from "zod";
 import { describe, expect, test } from "vitest";
 import {
   CLOSE,
@@ -16,6 +17,9 @@ import {
   type SessionState,
 } from "./machine-session.ts";
 
+// The error frame the session sends before it closes the socket.
+const rejection = z.object({ type: z.string(), code: z.string() });
+
 type Unversioned = MachineMessage extends infer M
   ? M extends MachineMessage
     ? Omit<M, "v">
@@ -23,14 +27,16 @@ type Unversioned = MachineMessage extends infer M
   : never;
 
 const frame = (message: Unversioned) =>
+  // SAFETY: Unversioned is a MachineMessage without `v`, so adding `v` back gives the same message;
+  // TypeScript can't follow a spread across the union's members.
   encodeMessage({ v: PROTOCOL_VERSION, ...message } as MachineMessage);
 
 // The session's own messages, as the gateway keeps them after reading a protocol 2 frame
 // (machine-wire.test.ts covers the frames themselves).
 const handleFrame = (session: SessionState, f: string | ArrayBuffer, now: number) =>
-  typeof f === "string"
-    ? handleMessage(session, parseMachineMessage(f), now)
-    : handleSocketFrame(session, f, now);
+  f instanceof ArrayBuffer
+    ? handleSocketFrame(session, f, now)
+    : handleMessage(session, parseMachineMessage(f), now);
 
 const hello = frame({
   type: "hello",
@@ -58,7 +64,7 @@ function rejected(session: SessionState, f: string | ArrayBuffer) {
   if (!outcome.close || !outcome.send) throw new Error("expected a rejection");
 
   return {
-    error: JSON.parse(outcome.send[0]!) as { type: string; code: string },
+    error: rejection.parse(JSON.parse(outcome.send[0]!)),
     close: outcome.close,
   };
 }

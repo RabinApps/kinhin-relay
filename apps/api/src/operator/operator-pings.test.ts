@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { recordEvent } from "../ingest/activity-log.ts";
 import { eq } from "drizzle-orm";
 import { beforeAll, describe, expect, test, vi } from "vitest";
@@ -231,11 +232,14 @@ function batchOf(...bodies: OperatorPingMessage[]) {
   return { batch, acked, retried };
 }
 
-function slackTexts(fetcher: { mock: { calls: unknown[][] } }) {
+function slackTexts(fetcher: { mock: { calls: Parameters<typeof fetch>[] } }) {
   return fetcher.mock.calls.map(
-    (call) => (JSON.parse((call[1] as RequestInit).body as string) as { text: string }).text,
+    (call) => slackMessage.parse(JSON.parse(String(call[1]?.body))).text,
   );
 }
+
+// What a Slack webhook post carries.
+const slackMessage = z.object({ text: z.string() });
 
 describe("operator pings", () => {
   test("pings a signup and an App install", async () => {
@@ -333,7 +337,7 @@ describe("operator pings", () => {
     const { workspace: ws } = await workspace("Once Co");
     await machineArrives(ws.id, "machine.enrolled", new Date());
     await machineArrives(ws.id, "machine.connected", new Date());
-    const fetcher = vi.fn(async () => new Response("ok"));
+    const fetcher = vi.fn<typeof fetch>(async () => new Response("ok"));
     const env2 = { ...env, OPERATOR_SLACK_WEBHOOK_URL: "https://hooks.slack.com/x" };
     const message: OperatorPingMessage = { kind: "first_machine", workspaceId: ws.id };
     const first = batchOf(message, message);
@@ -352,7 +356,7 @@ describe("operator pings", () => {
     const { user } = await workspace("Retry Co");
 
     const fetcher = vi
-      .fn()
+      .fn<typeof fetch>()
       .mockResolvedValueOnce(new Response("no", { status: 500 }))
       .mockResolvedValue(new Response("ok"));
 
@@ -372,7 +376,7 @@ describe("operator pings", () => {
   });
 
   test("the queue drops pings without a Slack webhook", async () => {
-    const fetcher = vi.fn(async () => new Response("ok"));
+    const fetcher = vi.fn<typeof fetch>(async () => new Response("ok"));
     const { batch, acked } = batchOf({ kind: "text", text: "hi" });
     await handleOperatorPingBatch(batch, env, Date.now(), fetcher);
     expect(acked).toHaveLength(1);

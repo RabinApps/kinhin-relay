@@ -296,7 +296,8 @@ describe("formatDigest", () => {
         "• Busiest: Example Org 1.4K · Other Org 600",
       ].join("\n"),
     );
-    const rows = (blocks[1] as { rows: { text: string }[][] }).rows;
+    const table = blocks[1];
+    const rows = (table && "rows" in table ? table.rows : undefined) ?? [];
     expect(rows.map((row) => row.map((cell) => cell.text))).toEqual([
       ["Metric", "Yesterday", "Before", "Change"],
       ["Signups", "3", "1", "+200%"],
@@ -371,21 +372,15 @@ describe("sendOperatorDigests", () => {
   test("falls back to the text when Slack refuses the blocks", async () => {
     const bodies: JsonObject[] = [];
 
-    const fetcher = vi.fn(async (_url: string, init: RequestInit) => {
-      const body = JSON.parse(init.body as string);
+    const fetcher = vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body));
       bodies.push(body);
 
       return body.blocks ? new Response("invalid_blocks", { status: 400 }) : new Response("ok");
     });
 
     const withSlack = { ...env, OPERATOR_SLACK_WEBHOOK_URL: "https://hooks.example.com/x" };
-    expect(
-      await sendOperatorDigests(
-        withSlack,
-        new Date("2026-11-25T13:00:00Z"),
-        fetcher as typeof fetch,
-      ),
-    ).toBe(1);
+    expect(await sendOperatorDigests(withSlack, new Date("2026-11-25T13:00:00Z"), fetcher)).toBe(1);
     expect(bodies.map((body) => Boolean(body.blocks))).toEqual([true, false]);
     expect(String(bodies[1]!.text)).toContain("```");
   });
