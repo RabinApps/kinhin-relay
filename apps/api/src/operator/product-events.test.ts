@@ -419,6 +419,8 @@ describe("product events", () => {
 
 describe("activityProductEvent", () => {
   test("a job that couldn't route keeps its skip reasons, not its repo or message", () => {
+    // SAFETY: a stored event as the activity log returns it; the fields here are the ones the
+    // product event reads, and the rest of the row is never read.
     const event = activityProductEvent({
       type: "job.unroutable",
       data: {
@@ -436,8 +438,6 @@ describe("activityProductEvent", () => {
           ],
         },
       },
-      // SAFETY: a stored event as the activity log returns it; the fields above are the ones the
-      // product event reads, and the rest of the row is never read.
     } as never);
 
     expect(event).toEqual({

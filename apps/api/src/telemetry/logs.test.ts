@@ -112,7 +112,7 @@ function jobMessage(
       completedAt: "2026-11-14T10:02:00Z",
       steps: STEPS,
     },
-  } as Extract<WebhookMessage, { event: "workflow_job" }>;
+  };
 }
 
 const LOG = [
@@ -126,7 +126,7 @@ type Sent = { url: string; headers: Headers; body: any };
 
 /** GitHub (token, rate limit, the log) and the endpoint, with what reached the endpoint. */
 function stubFetch({
-  log = LOG as string | null,
+  log = LOG,
   remaining = 5000,
   endpoint = 200,
 }: { log?: string | null; remaining?: number; endpoint?: number | number[] } = {}) {
@@ -149,19 +149,15 @@ function stubFetch({
     if (pathname.endsWith("/logs") && url.startsWith("https://api.github.com/"))
       return log === null ? new Response("gone", { status: 404 }) : new Response(log);
     const headers = new Headers(init?.headers);
-    const raw = init?.body as Uint8Array | string;
+    const raw = new Response(init?.body);
 
     const text =
       headers.get("content-encoding") === "gzip"
-        ? await new Response(
-            new Blob([raw as Uint8Array<ArrayBuffer>])
-              .stream()
-              .pipeThrough(new DecompressionStream("gzip")),
-          ).text()
-        : String(raw);
+        ? await new Response(raw.body?.pipeThrough(new DecompressionStream("gzip"))).text()
+        : await raw.text();
 
     sent.push({ url, headers, body: JSON.parse(text) });
-    const status = statuses ? (statuses.shift() ?? 200) : (endpoint as number);
+    const status = statuses ? (statuses.shift() ?? 200) : Number(endpoint);
 
     return new Response(status === 200 ? "{}" : "nope", { status });
   });

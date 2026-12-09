@@ -383,7 +383,7 @@ describe("machine enrollment", () => {
       city: "Lisbon",
       differentCountry: true,
     });
-    expect(typeof elsewhere.requested_at).toBe("string");
+    expect(elsewhere.requested_at).toEqual(expect.any(String));
     const near = await (await look("PT")).json<JsonObject>();
     expect(near.requested_from).toMatchObject({ differentCountry: false });
     // The approver's own country unknown: no warning either way.
@@ -748,6 +748,7 @@ describe("machines in the dashboard", () => {
 
   test("the list carries each machine's live status", async () => {
     const { cookie, machine } = await enroll("list-live");
+    // SAFETY: a live status with only the fields the list reads.
     link(machine.id).status.mockResolvedValue({
       online: true,
       state: "busy",
@@ -1503,7 +1504,7 @@ describe("rotating the machine token", () => {
 });
 
 describe("sharing a machine (#242)", () => {
-  const share = (id: string, cookie: string, sharing: unknown) =>
+  const share = (id: string, cookie: string, sharing: Json) =>
     app.request(
       `/api/machines/${id}/sharing`,
       {
@@ -1584,7 +1585,7 @@ describe("sharing a machine (#242)", () => {
 });
 
 describe("sharing from the machine's own CLI (#244)", () => {
-  const fromCli = (token: string, sharing: unknown) =>
+  const fromCli = (token: string, sharing: Json) =>
     app.request(
       "/api/machines/me/sharing",
       {
@@ -1770,6 +1771,7 @@ describe("a machine looking itself up", () => {
 
   test("returns the machine, its workspace, who enrolled it and its live status", async () => {
     const { token, machine, workspaceId } = await enroll("me-ok", "build-box");
+    // SAFETY: a live status with only the fields this route reads.
     link(machine.id).status.mockResolvedValue({
       online: true,
       state: "idle",

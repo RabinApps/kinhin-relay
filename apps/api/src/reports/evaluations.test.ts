@@ -134,14 +134,12 @@ const state = () => db.select().from(schema.evaluation).where(eq(schema.evaluati
 
 test("a finished attempt re-runs the run once, even when the event comes twice", async () => {
   await evaluation();
-  const fetch = vi.fn(async () => new Response(null, { status: 201 }));
+  const fetch = vi.fn<typeof globalThis.fetch>(async () => new Response(null, { status: 201 }));
   vi.stubGlobal("fetch", fetch);
   await advanceEvaluation(env, db, completed(1));
   await advanceEvaluation(env, db, completed(1));
   expect(fetch).toHaveBeenCalledTimes(1);
-  expect(String((fetch.mock.calls[0] as unknown[])[0])).toContain(
-    "/repos/acme/web/actions/runs/100/rerun",
-  );
+  expect(String(fetch.mock.calls[0]?.[0])).toContain("/repos/acme/web/actions/runs/100/rerun");
   expect((await state())?.attempt).toBe(2);
 });
 
@@ -169,7 +167,7 @@ test("an evaluation with a running Workflow hands it the finished attempt", asyn
 
 test("an evaluation started before its Workflow existed moves on from the webhook", async () => {
   await evaluation();
-  const fetch = vi.fn(async () => new Response(null, { status: 201 }));
+  const fetch = vi.fn<typeof globalThis.fetch>(async () => new Response(null, { status: 201 }));
   vi.stubGlobal("fetch", fetch);
 
   const withoutInstance = testing.stub<Env>({
@@ -659,6 +657,8 @@ test("a relay job that loses the adoption to another of the run's jobs still get
   // Another relay job of run 888 adopts it between this job's lookup and its own try.
   vi.spyOn(db, "update").mockImplementationOnce(
     () =>
+      // SAFETY: a stand-in for drizzle's update chain; the code under test calls only set, where
+      // and returning on it.
       ({
         set: () => ({
           where: () => ({

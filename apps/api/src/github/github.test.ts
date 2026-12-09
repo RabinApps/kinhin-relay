@@ -949,6 +949,8 @@ describe("installation webhooks (queue consumer)", () => {
       JSON.stringify({ action: "deleted", installation: github }),
     );
 
+    // SAFETY: toWebhookMessage parsed this delivery just above; the test drops its installation
+    // summary, as an older ingress did.
     await processWebhook(env, { ...message!, installation: null } as NonNullable<typeof message>);
 
     expect(await row(github.id)).toBeNull();
@@ -1282,11 +1284,11 @@ describe("installation rate limits (#166)", () => {
     .toString();
 
   const appEnv = () =>
-    ({
+    testing.stub<Env>({
       ...env,
       GITHUB_APP_ID: "5605512",
       GITHUB_APP_PRIVATE_KEY: { get: async () => pem },
-    }) as Env;
+    });
 
   const get = (path: string, cookie: string) =>
     app.request(`/api${path}`, { headers: { cookie } }, appEnv());

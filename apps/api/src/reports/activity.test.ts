@@ -97,6 +97,8 @@ describe("Activity log", () => {
   test("rejects an event whose data doesn't fit its type", async () => {
     const { workspaceId } = await workspaceWithMachine();
     await expect(
+      // SAFETY: the data deliberately doesn't fit machine.disconnected, so the test can check that
+      // recordEvent rejects it.
       recordEvent(createDb(env.DB), {
         workspaceId,
         type: "machine.disconnected",

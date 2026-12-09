@@ -1,8 +1,9 @@
 import { expect, test } from "vitest";
 import type { GroupAccess } from "../github/github-runners.ts";
+import { stub } from "../testing.ts";
 import { blockedReason, pickAccessCheckRun } from "./pick-access.ts";
 
-const access = { groupName: "Default" } as GroupAccess;
+const access = stub<GroupAccess>({ groupName: "Default" });
 
 test("blockedReason names the cause and the fix", () => {
   expect(blockedReason("not_selected", access, "acme/app")).toBe(

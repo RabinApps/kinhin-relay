@@ -14,13 +14,13 @@ const SECRET = "whsec_test";
 
 // A Secrets Store binding holding `value`, or one whose secret was never created.
 const secret = (value?: string) =>
-  ({
+  testing.stub<SecretsStoreSecret>({
     get: async () => {
       if (value === undefined) throw new Error("Secret not found");
 
       return value;
     },
-  }) as SecretsStoreSecret;
+  });
 
 let env: Env;
 

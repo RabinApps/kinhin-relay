@@ -17,15 +17,15 @@ class FakeQueue {
 }
 
 function storeSecret(value: string) {
-  return { get: async () => value } as SecretsStoreSecret;
+  return stub<SecretsStoreSecret>({ get: async () => value });
 }
 
 // What get() does when the store has no secret by that name.
-const missingSecret = {
+const missingSecret = stub<SecretsStoreSecret>({
   get: async () => {
     throw new Error("secret not found");
   },
-} as SecretsStoreSecret;
+});
 
 async function sign(body: string, signingSecret = secret) {
   const key = await crypto.subtle.importKey(

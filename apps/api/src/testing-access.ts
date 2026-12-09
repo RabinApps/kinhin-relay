@@ -7,6 +7,7 @@ const ACCESS_TEAM = "kinhin-relay.cloudflareaccess.com";
 const ACCESS_AUD = "aud-preview";
 export const accessEnv = { ACCESS_TEAM_DOMAIN: ACCESS_TEAM, ACCESS_AUD };
 
+// SAFETY: generateKey returns a key pair for an asymmetric algorithm such as RSASSA-PKCS1-v1_5.
 const { privateKey, publicKey } = (await crypto.subtle.generateKey(
   {
     name: "RSASSA-PKCS1-v1_5",
@@ -24,7 +25,7 @@ const kid = crypto.randomUUID();
 const jwk = { ...(await crypto.subtle.exportKey("jwk", publicKey)), kid };
 
 function b64url(value: string | Uint8Array) {
-  const bytes = typeof value === "string" ? new TextEncoder().encode(value) : value;
+  const bytes = value instanceof Uint8Array ? value : new TextEncoder().encode(value);
 
   return btoa(String.fromCharCode(...bytes))
     .replace(/\+/g, "-")

@@ -47,7 +47,7 @@ describe("mintRepoFirst", () => {
     ).resolves.toEqual({ jit, scope: org });
     expect(beforeFallback).toHaveBeenCalledWith(org);
     expect(mint).toHaveBeenLastCalledWith("ghs_x", org, runner);
-    expect(JSON.parse(warn.mock.calls[0][0] as string)).toMatchObject({
+    expect(JSON.parse(String(warn.mock.calls[0][0]))).toMatchObject({
       ...log,
       status: 403,
       repo: "acme/app",

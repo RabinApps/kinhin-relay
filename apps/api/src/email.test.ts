@@ -3,7 +3,7 @@ import { DEFAULT_FROM, dashboardUrl, sendEmail } from "./email.ts";
 import type { Env } from "./env.ts";
 import { stub } from "./testing.ts";
 
-function envWith<T>(send?: (message: unknown) => Promise<T>, extra: Partial<Env> = {}) {
+function envWith<T>(send?: (message: EmailMessageBuilder) => Promise<T>, extra: Partial<Env> = {}) {
   const email = send ? { send } : undefined;
 
   return stub<Env>({ BETTER_AUTH_URL: "https://auth.example", EMAIL: email, ...extra });
@@ -50,7 +50,7 @@ describe("sendEmail", () => {
       }),
     ).resolves.toBeUndefined();
     expect(warn).toHaveBeenCalled();
-    expect(JSON.parse(error.mock.calls[0]![0] as string)).toMatchObject({
+    expect(JSON.parse(String(error.mock.calls[0]![0]))).toMatchObject({
       msg: "email send failed",
       error: { message: "sender not verified" },
     });

@@ -30,7 +30,7 @@ export function createTestD1(): D1Database {
       readonly sql: string,
       readonly params: SQLInputValue[] = [],
     ) {}
-    bind(...values: unknown[]) {
+    bind(...values: D1Value[]) {
       // SQLite takes thousands of bound values; D1 takes 100 and fails the query.
       if (values.length > 100)
         throw new Error(
@@ -116,14 +116,17 @@ export function createTestD1(): D1Database {
   return stub<D1Database>(d1);
 }
 
-function toSql(value: unknown): SQLInputValue {
+// What D1 accepts as a bound value.
+type D1Value = SQLInputValue | boolean | ArrayBuffer | undefined;
+
+function toSql(value: D1Value): SQLInputValue {
   if (value === undefined) throw new Error("D1_TYPE_ERROR: Type 'undefined' not supported");
 
-  if (typeof value === "boolean") return value ? 1 : 0;
+  if (value === true || value === false) return value ? 1 : 0;
 
   if (value instanceof ArrayBuffer) return new Uint8Array(value);
 
-  return value as SQLInputValue;
+  return value;
 }
 
 // D1 hands blobs back as arrays of bytes.

@@ -82,6 +82,8 @@ describe("unroutable report", () => {
         workspaceId,
         type: "job.unroutable",
         occurredAt: new Date(now - msAgo),
+        // SAFETY: each case fills only the walk fields it checks; recordEvent parses the data
+        // before storing it.
         data: {
           repository: "acme/app",
           runId,

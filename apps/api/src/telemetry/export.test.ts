@@ -63,6 +63,7 @@ function stubEndpoint(status = 200) {
 }
 
 function jobMessage(installationId: number): Extract<WebhookMessage, { event: "workflow_job" }> {
+  // SAFETY: a workflow_job message as the ingress parses it; the export reads only these fields.
   return {
     deliveryId: "d",
     installationId,
@@ -222,6 +223,7 @@ describe("exporting", () => {
   test("queues a finished run's root span", async () => {
     const { cookie, workspace } = await owner();
     await save(cookie, settings);
+    // SAFETY: a workflow_run message as the ingress parses it; the export reads only these fields.
     await exportRun(env, createDb(env.DB), {
       deliveryId: "d",
       installationId: workspace.installationId,

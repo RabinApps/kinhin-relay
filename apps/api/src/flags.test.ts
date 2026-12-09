@@ -7,6 +7,7 @@ import { isFlagOn, requireFlag } from "./flags.ts";
 import * as testing from "./testing.ts";
 
 // FLAG_KEYS starts empty, so these tests use a key of their own.
+// SAFETY: FLAG_KEYS starts empty, and the flag service accepts any string key.
 const BETA = "beta" as FlagKey;
 
 // A stand-in for the Flagship binding: `on` lists the flags that are on, for everyone.
@@ -45,14 +46,14 @@ function contextFor(
     // SAFETY: flag targeting reads only the user's id and role and the workspace's id and slug.
     var: testing.stub<RequestContext["var"]>(variables),
     env: { ...env, FLAGS: flags },
-    executionCtx: {} as ExecutionContext,
+    executionCtx: testing.stub<ExecutionContext>({}),
   };
 }
 
 const allowed = (c: RequestContext) =>
   requireFlag(BETA)(c).then(
     () => true,
-    (error: unknown) => (error instanceof AppError && error.code === "NOT_FOUND" ? false : error),
+    (error: Error) => (error instanceof AppError && error.code === "NOT_FOUND" ? false : error),
   );
 
 describe("requireFlag", () => {

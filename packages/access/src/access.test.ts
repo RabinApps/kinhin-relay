@@ -33,7 +33,7 @@ const NOW = 1_800_000_000_000;
 const options = { fetchCerts, now: () => NOW };
 
 function b64url(value: string | Uint8Array) {
-  const bytes = typeof value === "string" ? new TextEncoder().encode(value) : value;
+  const bytes = value instanceof Uint8Array ? value : new TextEncoder().encode(value);
 
   return btoa(String.fromCharCode(...bytes))
     .replace(/\+/g, "-")

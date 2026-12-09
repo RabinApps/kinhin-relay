@@ -17,9 +17,15 @@ type Body = Json;
 
 type Answer = Body | ((workspace: string | null) => Body);
 
+interface FakeOptions {
+  limited?: boolean;
+  workspaceIds?: string[];
+  names?: Record<string, string>;
+}
+
 function fakeEnv(
   answers: Record<string, Answer> = {},
-  { limited = false, workspaceIds = ["w1"], names = {} as Record<string, string> } = {},
+  { limited = false, workspaceIds = ["w1"], names = {} }: FakeOptions = {},
 ) {
   const asked: string[] = [];
   const posted: unknown[] = [];
@@ -53,7 +59,7 @@ function fakeEnv(
         }
 
         const found = answers[url.pathname];
-        const answer = typeof found === "function" ? found(workspace) : found;
+        const answer = found instanceof Function ? found(workspace) : found;
 
         return answer === undefined
           ? Response.json(new AppError("NOT_FOUND"), { status: 404 })
@@ -65,7 +71,12 @@ function fakeEnv(
   return { env, asked, posted };
 }
 
-function rpc<Body>(env: Env, body: Body, token = "good", headers: Record<string, string> = {}) {
+function rpc<Body extends object>(
+  env: Env,
+  body: Body,
+  token = "good",
+  headers: Record<string, string> = {},
+) {
   return worker.fetch(
     new Request(MCP_URL, {
       method: "POST",
@@ -75,7 +86,7 @@ function rpc<Body>(env: Env, body: Body, token = "good", headers: Record<string,
         accept: "application/json, text/event-stream",
         ...headers,
       },
-      body: JSON.stringify({ jsonrpc: "2.0", id: 1, ...(body as object) }),
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, ...body }),
     }),
     env,
   );
@@ -105,7 +116,7 @@ async function modernRpc(
     {
       "mcp-protocol-version": "2026-07-28",
       "mcp-method": method,
-      ...(typeof params.name === "string" && { "mcp-name": params.name }),
+      ...(params.name !== undefined && { "mcp-name": String(params.name) }),
     },
   );
 

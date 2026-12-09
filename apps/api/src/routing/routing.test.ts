@@ -1,4 +1,5 @@
 import type { GithubActor } from "@kinhin-relay/activity";
+import type { Json } from "@kinhin-relay/api-types";
 import { machineRunnerName } from "@kinhin-relay/machine-protocol";
 import {
   relayInputs,
@@ -10,6 +11,7 @@ import type { AccountUsage } from "../providers/minutes/actions-billing.ts";
 import type { MinutesUsage } from "./minutes-rule.ts";
 import { describe, expect, test, vi } from "vitest";
 import {
+  type Candidate,
   admits,
   canClaim,
   mayReroute,
@@ -174,11 +176,11 @@ describe("chooseMachine", () => {
 });
 
 describe("machine slots (#179)", () => {
-  const machine = (id: string, slots: number, running: number, online = true) => ({
+  const machine = (id: string, slots: number, running: number, online = true): Candidate => ({
     id,
     name: id,
     online,
-    state: (running > 0 ? "busy" : "idle") as "idle" | "busy",
+    state: running > 0 ? "busy" : "idle",
     slots,
     running,
     labels: ["self-hosted"],
@@ -470,12 +472,12 @@ test("runner names start with the machine's name and stay valid", () => {
 });
 
 describe("jobContext", () => {
-  const github = (entries: [string, unknown][]) => ({
+  const github = (entries: [string, Json][]) => ({
     github: { t: 2, d: entries.map(([k, v]) => ({ k, v })) },
   });
 
   test("reads the run's commit, for a branch evaluation's push run", () => {
-    const of = (sha: unknown) =>
+    const of = (sha: Json) =>
       jobContext(
         github([
           ["repository", "a/b"],
@@ -563,7 +565,7 @@ describe("jobContext", () => {
                       },
                     ],
                   },
-                ] as [string, unknown],
+                ] satisfies [string, Json],
               ]
             : []),
         ]),
@@ -576,7 +578,7 @@ describe("jobContext", () => {
   });
 
   test("reads who started the run and this attempt", () => {
-    const run = (extra: [string, unknown][]) =>
+    const run = (extra: [string, Json][]) =>
       jobContext(github([["repository", "a/b"], ["run_id", "5"], ...extra]));
 
     // A first attempt: the triggering actor is the actor, so it shares the id.
@@ -1725,15 +1727,15 @@ describe("one machine in two workspaces", () => {
     return { reserve, held: () => [...stored.values()] };
   }
 
-  const candidate = (id: string, slots = 1) => ({
+  const candidate = (id: string, slots = 1): Candidate => ({
     id,
     name: id,
     online: true,
-    state: "idle" as "idle" | "busy",
+    state: "idle",
     slots,
     running: 0,
     labels: ["self-hosted"],
-    sharing: "anyone" as const,
+    sharing: "anyone",
     ownerGithubId: 1,
   });
 
@@ -1742,7 +1744,7 @@ describe("one machine in two workspaces", () => {
   function pick(
     workspaceId: string,
     routeId: string,
-    candidates: ReturnType<typeof candidate>[],
+    candidates: Candidate[],
     links: Map<string, ReturnType<typeof machineLink>>,
   ) {
     return chooseAndHold(

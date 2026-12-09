@@ -269,9 +269,9 @@ describe("userCanReadRepo", () => {
     vi.stubGlobal("fetch", async (url: string) => {
       if (url.endsWith("/user/2")) return Response.json({ login: "zach dunn" });
 
-      if (typeof permission === "number") return new Response("", { status: permission });
-
-      return Response.json({ permission });
+      return Number.isInteger(permission)
+        ? new Response("", { status: Number(permission) })
+        : Response.json({ permission });
     });
 
   test("any permission but none can read", async () => {
@@ -347,10 +347,16 @@ describe("userCanReadRepo", () => {
       "x-ratelimit-remaining": "0",
       "x-ratelimit-reset": String(reset),
     });
-    const error = await userCanReadRepo("ghs_x", "acme/app", 2).catch((e: unknown) => e);
-    expect((error as GitHubRateLimitError).retryAfter).toBeGreaterThan(110);
-    expect((error as GitHubRateLimitError).retryAfter).toBeLessThanOrEqual(120);
-    expect(String((error as Error).cause)).toContain("GET /user/:id failed with 403");
+
+    const error = await userCanReadRepo("ghs_x", "acme/app", 2).then(
+      () => null,
+      (e: GitHubRateLimitError) => e,
+    );
+
+    expect(error).toBeInstanceOf(GitHubRateLimitError);
+    expect(error?.retryAfter).toBeGreaterThan(110);
+    expect(error?.retryAfter).toBeLessThanOrEqual(120);
+    expect(String(error?.cause)).toContain("GET /user/:id failed with 403");
   });
 
   test("a 404 is no access; other failures throw", async () => {

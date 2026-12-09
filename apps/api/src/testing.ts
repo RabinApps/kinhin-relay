@@ -2,6 +2,7 @@ import { fileURLToPath } from "node:url";
 import { readdirSync, readFileSync } from "node:fs";
 import { makeSignature } from "better-auth/crypto";
 import { expect } from "vitest";
+import { z } from "zod";
 import { app } from "./app.ts";
 import { createAuth } from "./auth/auth.ts";
 import { keepInstallationToken } from "./github/github-app.ts";
@@ -201,7 +202,13 @@ export async function useInstallation(env: Env, workspaceId: string, installatio
 
 // Keeps the cookies a response sets, like a browser would.
 export function withSetCookies(cookie: string, response: Response) {
-  const jar = new Map(cookie.split("; ").map((pair) => pair.split("=", 2) as [string, string]));
+  const jar = new Map(
+    cookie.split("; ").map((pair): [string, string] => {
+      const [name = "", value = ""] = pair.split("=", 2);
+
+      return [name, value];
+    }),
+  );
 
   for (const line of response.headers.getSetCookie()) {
     const [pair] = line.split(";");
@@ -229,13 +236,15 @@ export async function joinWorkspace(env: Env, workspaceId: string, role: "admin"
   return { user, githubId, githubToken, cookie: withSetCookies(cookie, active) };
 }
 
+const ArchiveSchema = z.object({ fields: z.array(z.object({ name: z.string() })) });
+
 /** The columns an archive stream's schema declares (archive/<name>.schema.json), in order. */
 export function archiveFields(name: "ci_jobs" | "ci_runs"): string[] {
   const file = new URL(`../archive/${name}.schema.json`, import.meta.url);
 
-  const { fields } = JSON.parse(readFileSync(fileURLToPath(file.href), "utf8")) as {
-    fields: { name: string }[];
-  };
+  const { fields } = ArchiveSchema.parse(
+    JSON.parse(readFileSync(fileURLToPath(file.href), "utf8")),
+  );
 
   return fields.map((field) => field.name);
 }

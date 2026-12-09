@@ -493,7 +493,7 @@ describe("agent feedback", () => {
           "content-type": "application/json",
           ...(init.workspace && { "x-kinhin-relay-workspace": init.workspace }),
         },
-        body: typeof body === "string" ? body : JSON.stringify(body),
+        body: JSON.stringify(body),
       },
       init.env ?? env,
     );

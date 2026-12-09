@@ -4,7 +4,7 @@ import { HttpServerRequest, HttpServerResponse } from "effect/http";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { answerAppErrors } from "./effect/request.ts";
 
-async function answerFailing(error: unknown) {
+async function answerFailing(error: Error | AppError) {
   const request = HttpServerRequest.fromWeb(new Request("https://api.test/fail"));
   const failing = Effect.die(error).pipe(Effect.as(HttpServerResponse.empty()));
 

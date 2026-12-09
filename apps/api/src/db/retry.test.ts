@@ -15,6 +15,7 @@ function flakyD1(failures: number, error = OVERLOADED) {
     statement.bind = (...values) => {
       const bound = bind(...values);
       const all = bound.all.bind(bound);
+      // SAFETY: the replacement takes no arguments, as all() does, and settles the same way.
       bound.all = (() => (left-- > 0 ? Promise.reject(error) : all())) as typeof bound.all;
 
       return bound;
@@ -35,7 +36,7 @@ describe("retryOverloadedReads", () => {
 
     const settled = result.then(
       (value) => ({ value }),
-      (error: unknown) => ({ error }),
+      (error: Error) => ({ error }),
     );
 
     await vi.runAllTimersAsync();
