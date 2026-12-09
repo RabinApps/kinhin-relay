@@ -213,14 +213,14 @@ describe("/api/admin/jobs", () => {
       installations: { installationId: number; name: string; internal: boolean }[];
     };
 
-    const shown = (await (await get("?days=1", op.cookie)).json()) as Body;
+    const shown = await (await get("?days=1", op.cookie)).json<Body>();
     expect(shown.days).toBe(1);
     expect(shown.internalWorkspaces).toBeGreaterThan(0);
     const ids = shown.installations.map((row) => row.installationId);
     expect(ids).toContain(theirs.installationId);
     expect(ids).not.toContain(ours.installationId);
 
-    const all = (await (await get("?days=1&internal=1", op.cookie)).json()) as Body;
+    const all = await (await get("?days=1&internal=1", op.cookie)).json<Body>();
     expect(
       all.installations.find((row) => row.installationId === ours.installationId),
     ).toMatchObject({ name: ours.name, internal: true });

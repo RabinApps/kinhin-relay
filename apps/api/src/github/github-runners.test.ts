@@ -301,12 +301,12 @@ describe("adding GitHub runners", () => {
     const response = await testing.call(env, "/machines/github-runners", cookie);
     expect(response.status).toBe(200);
 
-    const { orgs } = (await response.json()) as {
+    const { orgs } = await response.json<{
       orgs: {
         installationId: number;
         runners: { id: number; access: string; blocked: string | null; machineId: string | null }[];
       }[];
-    };
+    }>();
 
     expect(orgs).toHaveLength(1);
     expect(orgs[0].installationId).toBe(installationId);
@@ -349,9 +349,9 @@ describe("adding GitHub runners", () => {
       ]);
     const response = await testing.call(env, "/machines/github-runners?groups=false", cookie);
 
-    const { orgs } = (await response.json()) as {
+    const { orgs } = await response.json<{
       orgs: { runners: { id: number; lastJobAt: string | null }[] }[];
-    };
+    }>();
 
     const lastJobAt = orgs[0].runners[0].lastJobAt;
     expect(lastJobAt).not.toBeNull();
@@ -364,9 +364,9 @@ describe("adding GitHub runners", () => {
     const response = await testing.call(env, "/machines/github-runners?groups=false", cookie);
     expect(response.status).toBe(200);
 
-    const { orgs } = (await response.json()) as {
+    const { orgs } = await response.json<{
       orgs: { runners: { id: number; blocked: string | null }[] }[];
-    };
+    }>();
 
     expect(orgs[0].runners.map((r) => [r.id, r.blocked])).toEqual([[11, null]]);
     expect(githubPaths.filter((path) => path.includes("/actions/"))).toEqual([
@@ -386,7 +386,7 @@ describe("adding GitHub runners", () => {
 
     expect(added.status).toBe(200);
 
-    const body = (await added.json()) as {
+    const body = await added.json<{
       added: {
         id: string;
         name: string;
@@ -395,7 +395,7 @@ describe("adding GitHub runners", () => {
         os: string;
         arch: string;
       }[];
-    };
+    }>();
 
     expect(body.added).toHaveLength(1);
     const machine = body.added[0];
@@ -417,14 +417,14 @@ describe("adding GitHub runners", () => {
     runners[0].busy = true;
     const listed = await testing.call(env, "/machines", cookie);
 
-    const { machines } = (await listed.json()) as {
+    const { machines } = await listed.json<{
       machines: {
         id: string;
         labels: string[];
         status: { online: boolean; state: string };
         github?: { access: string; missing: boolean };
       }[];
-    };
+    }>();
 
     const row = machines.find((m) => m.id === machine.id)!;
     expect(row.status).toMatchObject({ online: true, state: "busy" });
@@ -484,7 +484,7 @@ describe("adding GitHub runners", () => {
       runnerIds: [11],
     });
 
-    const machine = ((await added.json()) as { added: { id: string; routingLabel: string }[] })
+    const machine = (await added.json<{ added: { id: string; routingLabel: string }[] }>())
       .added[0];
 
     // A member can't remove it, though they can see it.
@@ -515,9 +515,11 @@ describe("adding GitHub runners", () => {
       },
     ]);
 
-    const listed = (await (await testing.call(env, "/machines", cookie)).json()) as {
+    const listed = await (
+      await testing.call(env, "/machines", cookie)
+    ).json<{
       machines: { id: string }[];
-    };
+    }>();
 
     expect(listed.machines.some((m) => m.id === machine.id)).toBe(false);
   });
@@ -530,9 +532,11 @@ describe("adding GitHub runners", () => {
     });
     runners = runners.filter((r) => r.id !== 11);
 
-    const { machines } = (await (await testing.call(env, "/machines", cookie)).json()) as {
+    const { machines } = await (
+      await testing.call(env, "/machines", cookie)
+    ).json<{
       machines: { status: { online: boolean }; github?: { missing: boolean } }[];
-    };
+    }>();
 
     expect(machines[0]).toMatchObject({ status: { online: false }, github: { missing: true } });
   });
@@ -575,9 +579,9 @@ describe("adding GitHub runners", () => {
     repoRunners[`org-${installationId}/site`] = [runner(23, "public-box", "Linux", [])];
     const response = await testing.call(env, "/machines/github-runners", cookie);
 
-    const { orgs } = (await response.json()) as {
+    const { orgs } = await response.json<{
       orgs: { runners: { id: number; access: string; repo: { fullName: string } | null }[] }[];
-    };
+    }>();
 
     expect(orgs[0].runners.map((r) => [r.id, r.repo?.fullName ?? null, r.access])).toEqual([
       [11, null, "Default group · all private repos"],
@@ -593,9 +597,9 @@ describe("adding GitHub runners", () => {
     repoRunners[`org-${installationId}/app`] = [runner(21, "mighty-m1", "macOS", ["self-hosted"])];
     const response = await testing.call(env, "/machines/github-runners", cookie);
 
-    const { orgs } = (await response.json()) as {
+    const { orgs } = await response.json<{
       orgs: { personal: boolean; runners: { id: number }[] }[];
-    };
+    }>();
 
     expect(orgs[0]).toMatchObject({ personal: true, runners: [{ id: 21 }] });
     // A personal account has no org runners to ask for.
@@ -615,7 +619,7 @@ describe("adding GitHub runners", () => {
       runnerIds: [21],
     });
 
-    const machine = ((await added.json()) as { added: { id: string; routingLabel: string }[] })
+    const machine = (await added.json<{ added: { id: string; routingLabel: string }[] }>())
       .added[0];
 
     expect(labelCalls).toEqual([
@@ -628,9 +632,11 @@ describe("adding GitHub runners", () => {
 
     repoRunners[repo][0].busy = true;
 
-    const { machines } = (await (await testing.call(env, "/machines", cookie)).json()) as {
+    const { machines } = await (
+      await testing.call(env, "/machines", cookie)
+    ).json<{
       machines: { id: string; status: { state: string }; github: { repo: string | null } }[];
-    };
+    }>();
 
     expect(machines.find((m) => m.id === machine.id)).toMatchObject({
       status: { state: "busy" },
@@ -684,23 +690,21 @@ describe("adding GitHub runners", () => {
       }[];
     };
 
-    const all = (await (
-      await testing.call(env, "/machines/github-runners", cookie)
-    ).json()) as Body;
+    const all = await (await testing.call(env, "/machines/github-runners", cookie)).json<Body>();
 
     expect(all.orgs[0].moreRepos).toBe(true);
     expect(all.orgs[0].runners.map((r) => r.id)).toEqual([11]);
 
-    const one = (await (
+    const one = await (
       await testing.call(env, "/machines/github-runners?repo=REPO-100", cookie)
-    ).json()) as Body;
+    ).json<Body>();
 
     // Only that repo's runners, not the org's.
     expect(one.orgs[0]).toMatchObject({ repoNotFound: false, runners: [{ id: 31 }] });
 
-    const missing = (await (
+    const missing = await (
       await testing.call(env, "/machines/github-runners?repo=nope", cookie)
-    ).json()) as Body;
+    ).json<Body>();
 
     expect(missing.orgs[0]).toMatchObject({ repoNotFound: true, runners: [] });
   });

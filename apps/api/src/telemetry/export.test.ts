@@ -128,7 +128,7 @@ describe("telemetry settings", () => {
 
     // A header left blank keeps its saved value.
     const kept = await save(cookie, { ...settings, headers: [{ name: "x-honeycomb-team" }] });
-    expect(((await kept.json()) as { headers: unknown }).headers).toEqual([
+    expect((await kept.json<{ headers: unknown }>()).headers).toEqual([
       { name: "x-honeycomb-team", hint: "1234" },
     ]);
     const missing = await save(cookie, { ...settings, headers: [{ name: "x-other" }] });

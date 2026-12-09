@@ -44,18 +44,20 @@ describe("/api/admin/ai", () => {
     const op = await testing.signInOperator(env);
     const { workspace } = await testing.createWorkspace(env, op.cookie, "Acme", "acme-ai");
 
-    const before = (await (await call("", op.cookie)).json()) as {
+    const before = await (
+      await call("", op.cookie)
+    ).json<{
       binding: boolean;
       settings: { enabled: boolean };
       workspaces: { id: string; setting: unknown }[];
-    };
+    }>();
 
     expect(before.binding).toBe(true);
     expect(before.settings.enabled).toBe(false);
     expect(before.workspaces.find((w) => w.id === workspace.id)?.setting).toBeNull();
 
     const off = await call("/test", op.cookie, "POST", { workspaceId: workspace.id, text: "CI" });
-    expect(((await off.json()) as { result: unknown }).result).toEqual({
+    expect((await off.json<{ result: unknown }>()).result).toEqual({
       ok: false,
       reason: "off",
     });
@@ -74,20 +76,22 @@ describe("/api/admin/ai", () => {
       text: "The build failed on lint",
     });
 
-    expect(((await on.json()) as { result: unknown }).result).toEqual({
+    expect((await on.json<{ result: unknown }>()).result).toEqual({
       ok: true,
       answers: { ci: { type: "noul", noul: 0.97 } },
       cached: false,
     });
 
-    const after = (await (await call("", op.cookie)).json()) as {
+    const after = await (
+      await call("", op.cookie)
+    ).json<{
       workspaces: {
         id: string;
         offAt: string | null;
         setting: unknown;
         usage: { calls: number; tokensToday: number };
       }[];
-    };
+    }>();
 
     const row = after.workspaces.find((w) => w.id === workspace.id)!;
     expect(row.offAt).toBeNull();
@@ -102,7 +106,7 @@ describe("/api/admin/ai", () => {
       text: "CI",
     });
 
-    expect(((await blocked.json()) as { result: unknown }).result).toEqual({
+    expect((await blocked.json<{ result: unknown }>()).result).toEqual({
       ok: false,
       reason: "off",
     });

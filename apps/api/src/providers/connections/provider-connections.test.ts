@@ -140,7 +140,7 @@ describe("connecting a provider", () => {
     const { cookie } = await owner();
     const response = await testing.call(env, "/providers/connections", cookie);
     expect(response.status).toBe(200);
-    const { connections } = (await response.json()) as { connections: { provider: string }[] };
+    const { connections } = await response.json<{ connections: { provider: string }[] }>();
     expect(connections.map((c) => c.provider)).toEqual([
       "blacksmith",
       "boat",
@@ -157,7 +157,7 @@ describe("connecting a provider", () => {
     const { workspace, cookie } = await owner();
     const response = await connect(cookie, "depot", { token: " good-token-1234 " });
     expect(response.status).toBe(200);
-    const view = (await response.json()) as JsonObject;
+    const view = await response.json<JsonObject>();
     expect(view).toMatchObject({
       provider: "depot",
       connected: true,

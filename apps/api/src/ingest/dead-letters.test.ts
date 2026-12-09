@@ -203,7 +203,7 @@ describe("/api/admin/webhooks", () => {
 
     const list = await call("/dead-letters");
     expect(list.status).toBe(200);
-    const page = (await list.json()) as { deadLetters: { id: string }[] };
+    const page = await list.json<{ deadLetters: { id: string }[] }>();
     expect(page.deadLetters.map((letter) => letter.id).sort()).toEqual([a.id, b.id].sort());
 
     // Replay sends the original message, delivery ID and all, back to the main queue.

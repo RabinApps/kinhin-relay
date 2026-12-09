@@ -11,9 +11,11 @@ beforeAll(async () => {
 
 const session = async (cookie: string) =>
   (
-    (await (await testing.call(env, "/auth/get-session", cookie)).json()) as {
+    await (
+      await testing.call(env, "/auth/get-session", cookie)
+    ).json<{
       user: { termsVersion?: string | null; privacyVersion?: string | null };
-    }
+    }>()
   ).user;
 
 describe("POST /api/me/legal", () => {
@@ -67,9 +69,11 @@ describe("PUT /api/me/analytics", () => {
 
   const offAt = async (cookie: string) =>
     (
-      (await (await testing.call(env, "/auth/get-session", cookie)).json()) as {
+      await (
+        await testing.call(env, "/auth/get-session", cookie)
+      ).json<{
         user: { analyticsOffAt?: string | null };
-      }
+      }>()
     ).user.analyticsOffAt ?? null;
 
   test("turns analytics off and on again, and puts it on the session", async () => {
@@ -103,9 +107,11 @@ describe("PUT /api/me/time-zone", () => {
 
   const zoneOf = async (cookie: string) =>
     (
-      (await (await testing.call(env, "/auth/get-session", cookie)).json()) as {
+      await (
+        await testing.call(env, "/auth/get-session", cookie)
+      ).json<{
         user: { timeZone?: string | null };
-      }
+      }>()
     ).user.timeZone ?? null;
 
   test("saves a zone and puts it on the session, and null goes back to the browser's", async () => {

@@ -21,7 +21,7 @@ describe("POST /api/feedback", () => {
 
     expect(res.status).toBe(201);
 
-    const body = (await res.json()) as { id: string; redacted: number };
+    const body = await res.json<{ id: string; redacted: number }>();
     expect(body.id).toMatch(/^[0-9a-f-]{36}$/);
     expect(body.redacted).toBe(1);
 

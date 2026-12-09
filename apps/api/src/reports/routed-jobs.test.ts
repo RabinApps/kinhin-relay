@@ -125,7 +125,7 @@ describe("routed jobs", () => {
 
     const res = await testing.call(env, "/usage?days=7", cookie);
     expect(res.status).toBe(200);
-    const { routed } = (await res.json()) as { routed: RoutedTotals };
+    const { routed } = await res.json<{ routed: RoutedTotals }>();
     expect(routed).toMatchObject({ jobs: 4, minutes: 9, prior: { jobs: 0, minutes: 0 } });
     expect(routed.kept).toMatchObject({ jobs: 4, minutes: 9 });
 

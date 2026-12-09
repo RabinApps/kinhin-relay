@@ -149,7 +149,7 @@ async function usage(cookie: string, days = 30) {
   const res = await testing.call(env, `/usage?days=${days}`, cookie);
   expect(res.status).toBe(200);
 
-  return (await res.json()) as UsageReport;
+  return await res.json<UsageReport>();
 }
 
 describe("usage report", () => {

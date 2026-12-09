@@ -37,7 +37,7 @@ const send = <T>(cookie: string, method: string, path: string, body: T) =>
   call(path, cookie, { method, body: JSON.stringify(body) });
 
 async function providers(cookie: string) {
-  return ((await (await call("", cookie)).json()) as { providers: CatalogProvider[] }).providers;
+  return (await (await call("", cookie)).json<{ providers: CatalogProvider[] }>()).providers;
 }
 
 const acme = {
@@ -145,9 +145,11 @@ describe("/api/admin/providers", () => {
     expect((await price("namespace", "runner")).status).toBe(400);
     expect((await price("nobody", "runner")).status).toBe(400);
 
-    const { rates } = (await (await prices()).json()) as {
+    const { rates } = await (
+      await prices()
+    ).json<{
       rates: { provider: string; rate: string; current: number | null }[];
-    };
+    }>();
 
     expect(rates.find((r) => r.provider === "acme-two")).toMatchObject({
       rate: "runner",

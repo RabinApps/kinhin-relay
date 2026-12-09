@@ -46,17 +46,21 @@ describe("/api/admin", () => {
   test("reports routing health over 24 hours or 7 days", async () => {
     const op = await operator();
 
-    const day = (await (await call("/routing", op.cookie)).json()) as {
+    const day = await (
+      await call("/routing", op.cookie)
+    ).json<{
       range: string;
       buckets: unknown[];
-    };
+    }>();
 
     expect(day).toMatchObject({ range: "24h" });
     expect(day.buckets).toHaveLength(24);
 
-    const week = (await (await call("/routing?range=7d", op.cookie)).json()) as {
+    const week = await (
+      await call("/routing?range=7d", op.cookie)
+    ).json<{
       buckets: unknown[];
-    };
+    }>();
 
     expect(week.buckets).toHaveLength(28);
     expect((await call("/routing?range=toString", op.cookie)).status).toBe(400);
@@ -66,18 +70,22 @@ describe("/api/admin", () => {
     const op = await operator();
     const { workspace } = await testing.createWorkspace(env, op.cookie, "Initech", "initech");
 
-    const users = (await (await call("/users", op.cookie)).json()) as {
+    const users = await (
+      await call("/users", op.cookie)
+    ).json<{
       users: { id: string; role: string | null; workspaces: number }[];
-    };
+    }>();
 
     expect(users.users.find((user) => user.id === op.user.id)).toMatchObject({
       role: "operator",
       workspaces: 1,
     });
 
-    const workspaces = (await (await call("/workspaces", op.cookie)).json()) as {
+    const workspaces = await (
+      await call("/workspaces", op.cookie)
+    ).json<{
       workspaces: { id: string; members: { userId: string; role: string }[] }[];
-    };
+    }>();
 
     expect(workspaces.workspaces.find((w) => w.id === workspace.id)?.members).toEqual([
       expect.objectContaining({ userId: op.user.id, role: "owner" }),
@@ -132,7 +140,9 @@ describe("/api/admin", () => {
       job(880_000_004, now - 9 * 24 * hour, ["ubuntu-latest"], null),
     ]);
 
-    const { workspaces } = (await (await call("/workspaces", op.cookie)).json()) as {
+    const { workspaces } = await (
+      await call("/workspaces", op.cookie)
+    ).json<{
       workspaces: {
         id: string;
         internal: boolean;
@@ -141,7 +151,7 @@ describe("/api/admin", () => {
         machineJobs7d: number;
         lastJobAt: string | null;
       }[];
-    };
+    }>();
 
     expect(workspaces.find((w) => w.id === ours.workspace.id)).toMatchObject({
       internal: true,

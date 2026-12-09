@@ -57,7 +57,7 @@ async function startSignIn(body: Record<string, string>) {
     env,
   );
 
-  const { url } = (await started.json()) as { url: string };
+  const { url } = await started.json<{ url: string }>();
   const state = new URL(url).searchParams.get("state")!;
 
   const cookie = started.headers

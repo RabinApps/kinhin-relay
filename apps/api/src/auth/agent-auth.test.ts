@@ -69,7 +69,7 @@ function postForm(path: string, params: Record<string, string>) {
 async function activeWorkspace(cookie: string) {
   const current = await testing.call(env, "/workspaces/current", cookie);
 
-  return ((await current.json()) as { workspace: { id: string } }).workspace.id;
+  return (await current.json<{ workspace: { id: string } }>()).workspace.id;
 }
 
 // The signed query Better Auth hands each sign-in page, from the page URL it redirects to.
@@ -96,7 +96,7 @@ async function signInAgent(
   });
 
   expect(registered.status).toBe(201);
-  const { client_id } = (await registered.json()) as { client_id: string };
+  const { client_id } = await registered.json<{ client_id: string }>();
 
   const verifier = base64url(crypto.getRandomValues(new Uint8Array(32)));
 
@@ -132,7 +132,7 @@ async function signInAgent(
     cookie,
   );
 
-  expect(new URL(((await early.json()) as { url: string }).url, env.BETTER_AUTH_URL).pathname).toBe(
+  expect(new URL((await early.json<{ url: string }>()).url, env.BETTER_AUTH_URL).pathname).toBe(
     AGENT_WORKSPACE_PAGE,
   );
 
@@ -149,7 +149,7 @@ async function signInAgent(
   );
 
   expect(continued.status, await continued.clone().text()).toBe(200);
-  const consentPage = ((await continued.json()) as { url: string }).url;
+  const consentPage = (await continued.json<{ url: string }>()).url;
   expect(new URL(consentPage, env.BETTER_AUTH_URL).pathname).toBe(AGENT_CONSENT_PAGE);
 
   const consented = await post(
@@ -159,7 +159,7 @@ async function signInAgent(
   );
 
   expect(consented.status, await consented.clone().text()).toBe(200);
-  const callback = new URL(((await consented.json()) as { url: string }).url);
+  const callback = new URL((await consented.json<{ url: string }>()).url);
   expect(callback.origin + callback.pathname).toBe(REDIRECT_URI);
   const code = callback.searchParams.get("code")!;
 
@@ -173,7 +173,7 @@ async function signInAgent(
   });
 
   expect(tokens.status, await tokens.clone().text()).toBe(200);
-  const body = (await tokens.json()) as { access_token: string; refresh_token: string };
+  const body = await tokens.json<{ access_token: string; refresh_token: string }>();
 
   return { ...body, client_id };
 }
@@ -220,9 +220,11 @@ describe("agent sign-in", () => {
       expect(response.status, path).toBe(200);
     }
 
-    const current = (await (await asAgent("/workspaces/current", access_token)).json()) as {
+    const current = await (
+      await asAgent("/workspaces/current", access_token)
+    ).json<{
       workspace: { id: string };
-    };
+    }>();
 
     expect(current.workspace.id).toBe(workspace.id);
 
@@ -248,9 +250,11 @@ describe("agent sign-in", () => {
     expect((await asAgent("/auth/get-session", access_token)).status).toBe(403);
 
     // The token still reads the workspace it was granted, not the session's new active one.
-    const after = (await (await asAgent("/workspaces/current", access_token)).json()) as {
+    const after = await (
+      await asAgent("/workspaces/current", access_token)
+    ).json<{
       workspace: { id: string };
-    };
+    }>();
 
     expect(after.workspace.id).toBe(workspace.id);
   });
@@ -311,15 +315,19 @@ describe("agent sign-in", () => {
     });
 
     // What the consent page named.
-    const pending = (await (await testing.call(env, "/agents/grants/pending", jar3)).json()) as {
+    const pending = await (
+      await testing.call(env, "/agents/grants/pending", jar3)
+    ).json<{
       workspaces: { name: string }[];
-    };
+    }>();
 
     expect(pending.workspaces.map((workspace) => workspace.name)).toEqual(["First", "Second"]);
 
-    const me = (await (await asAgent("/me", access_token)).json()) as {
+    const me = await (
+      await asAgent("/me", access_token)
+    ).json<{
       agent: { workspaces: { id: string; name: string }[] };
-    };
+    }>();
 
     expect(me.agent.workspaces).toEqual([
       { id: first.id, name: "First", canWrite: false },
@@ -334,9 +342,7 @@ describe("agent sign-in", () => {
     for (const workspace of [first, second]) {
       const current = await asAgent("/workspaces/current", access_token, {}, workspace.id);
       expect(current.status).toBe(200);
-      expect(((await current.json()) as { workspace: { id: string } }).workspace.id).toBe(
-        workspace.id,
-      );
+      expect((await current.json<{ workspace: { id: string } }>()).workspace.id).toBe(workspace.id);
       const order = await asAgent(`/workspaces/${workspace.id}/runner-order`, access_token);
       expect(order.status).toBe(200);
     }
@@ -346,9 +352,11 @@ describe("agent sign-in", () => {
     expect((await asAgent(`/workspaces/${third.id}/runner-order`, access_token)).status).toBe(404);
 
     // Disconnecting it from one workspace drops that one at once and keeps the other.
-    const listed = (await (await testing.call(env, "/agents", jar3)).json()) as {
+    const listed = await (
+      await testing.call(env, "/agents", jar3)
+    ).json<{
       agents: { id: string }[];
-    };
+    }>();
 
     expect(listed.agents).toEqual([]);
 
@@ -358,9 +366,11 @@ describe("agent sign-in", () => {
 
     const inFirstJar = testing.withSetCookies(jar3, switched);
 
-    const inFirst = (await (await testing.call(env, "/agents", inFirstJar)).json()) as {
+    const inFirst = await (
+      await testing.call(env, "/agents", inFirstJar)
+    ).json<{
       agents: { id: string }[];
-    };
+    }>();
 
     expect(inFirst.agents).toHaveLength(1);
 
@@ -373,7 +383,7 @@ describe("agent sign-in", () => {
     expect(removed.status).toBe(200);
     expect((await asAgent("/workspaces/current", access_token, {}, first.id)).status).toBe(409);
     const only = await asAgent("/workspaces/current", access_token);
-    expect(((await only.json()) as { workspace: { id: string } }).workspace.id).toBe(second.id);
+    expect((await only.json<{ workspace: { id: string } }>()).workspace.id).toBe(second.id);
     // The client can still refresh for the workspace it kept.
     expect((await refresh(client_id, refresh_token)).status).toBe(200);
   });
@@ -433,15 +443,17 @@ describe("agent sign-in", () => {
     const { cookie: jar } = await testing.createWorkspace(env, cookie, "Settings", "agents-list");
     const { refresh_token, client_id } = await signInAgent(jar);
 
-    const listed = (await (await testing.call(env, "/agents", jar)).json()) as {
+    const listed = await (
+      await testing.call(env, "/agents", jar)
+    ).json<{
       agents: { id: string; clientName: string }[];
-    };
+    }>();
 
     expect(listed.agents).toEqual([expect.objectContaining({ clientName: "Test agent" })]);
     // An agent token can't see or change these.
     const refreshed = await refresh(client_id, refresh_token);
     expect(refreshed.status).toBe(200);
-    const next = (await refreshed.json()) as { access_token: string; refresh_token: string };
+    const next = await refreshed.json<{ access_token: string; refresh_token: string }>();
     expect((await asAgent("/agents", next.access_token)).status).toBe(403);
 
     const removed = await app.request(
@@ -452,7 +464,7 @@ describe("agent sign-in", () => {
 
     expect(removed.status).toBe(200);
     expect((await refresh(client_id, next.refresh_token)).status).not.toBe(200);
-    const after = (await (await testing.call(env, "/agents", jar)).json()) as { agents: [] };
+    const after = await (await testing.call(env, "/agents", jar)).json<{ agents: [] }>();
     expect(after.agents).toEqual([]);
   });
 
@@ -463,7 +475,7 @@ describe("agent sign-in", () => {
     );
 
     expect(response?.status).toBe(200);
-    const metadata = (await response!.json()) as { issuer: string; registration_endpoint: string };
+    const metadata = await response!.json<{ issuer: string; registration_endpoint: string }>();
     expect(metadata.issuer).toBe(agentIssuer(env));
     expect(metadata.registration_endpoint).toBe(`${agentIssuer(env)}/oauth2/register`);
     expect(wellKnown(new Request(`${env.BETTER_AUTH_URL}/api/health`), env)).toBeNull();
@@ -517,7 +529,7 @@ describe("agent feedback", () => {
     );
 
     expect(response.status, await response.clone().text()).toBe(201);
-    const body = (await response.json()) as { id: string; redacted: number };
+    const body = await response.json<{ id: string; redacted: number }>();
     expect(body).toEqual({ id: expect.any(String), redacted: 1 });
     expect(JSON.stringify(body)).not.toContain("ghp_");
 
@@ -628,7 +640,7 @@ describe("agent feedback", () => {
     });
 
     expect(response.status, await response.clone().text()).toBe(201);
-    const body = (await response.json()) as { id: string; redacted: number };
+    const body = await response.json<{ id: string; redacted: number }>();
     expect(body).toEqual({ id: expect.any(String), redacted: 1 });
 
     const row = await env.DB.prepare("SELECT * FROM feedback WHERE id = ?")
@@ -693,9 +705,11 @@ describe("agent changes", () => {
     const { workspace, cookie: jar } = await testing.createWorkspace(env, cookie, slug, slug);
     const { access_token } = await signInAgent(jar);
 
-    const listed = (await (await testing.call(env, "/agents", jar)).json()) as {
+    const listed = await (
+      await testing.call(env, "/agents", jar)
+    ).json<{
       agents: { id: string; canWrite: boolean }[];
-    };
+    }>();
 
     return { user, workspace, jar, access_token, listed, agentId: listed.agents[0].id };
   }
@@ -704,9 +718,11 @@ describe("agent changes", () => {
     testing.call(env, `/agents/${agentId}/changes`, jar, { enabled }, "PUT");
 
   async function settingsActivity(jar: string) {
-    const page = (await (await testing.call(env, "/activity?filter=settings", jar)).json()) as {
+    const page = await (
+      await testing.call(env, "/activity?filter=settings", jar)
+    ).json<{
       items: { type: string; data: JsonObject; actor: { id: string } | null }[];
-    };
+    }>();
 
     return page.items;
   }
@@ -729,13 +745,15 @@ describe("agent changes", () => {
     // Past the switch, pausing is the dashboard's route, with its own checks.
     expect((await pause()).status).toBe(404);
 
-    const me = (await (await asAgent("/me", access_token)).json()) as {
+    const me = await (
+      await asAgent("/me", access_token)
+    ).json<{
       agent: { workspaces: { canWrite: boolean }[] };
-    };
+    }>();
 
     expect(me.agent.workspaces).toEqual([expect.objectContaining({ canWrite: true })]);
 
-    const read = (await (await asAgent(orderPath, access_token)).json()) as { version: string };
+    const read = await (await asAgent(orderPath, access_token)).json<{ version: string }>();
     expect(read.version).toBe("default");
 
     const stale = await asAgent(
@@ -754,11 +772,11 @@ describe("agent changes", () => {
     );
 
     expect(saved.status, await saved.clone().text()).toBe(200);
-    const body = (await saved.json()) as { version: string; previous: unknown };
+    const body = await saved.json<{ version: string; previous: unknown }>();
     expect(body.previous).toEqual({ steps: [{ key: "machine" }, { key: "github" }] });
     expect(body.version).toMatch(/^[0-9a-f]{16}$/);
     expect(
-      ((await (await asAgent(orderPath, access_token)).json()) as { version: string }).version,
+      (await (await asAgent(orderPath, access_token)).json<{ version: string }>()).version,
     ).toBe(body.version);
 
     for (const [route, change] of [
@@ -835,17 +853,21 @@ describe("agent changes", () => {
 
     const { access_token } = await signInAgent(jar, { workspaceIds: [workspace.id] });
 
-    const listed = (await (await testing.call(env, "/agents", jar)).json()) as {
+    const listed = await (
+      await testing.call(env, "/agents", jar)
+    ).json<{
       agents: { id: string }[];
-    };
+    }>();
 
     const path = "/me/notifications/weekly-digest";
     const put = (body: unknown) => asAgent(path, access_token, json(body));
 
     // The list names only the granted workspace.
-    const read = (await (await asAgent("/me/notifications", access_token)).json()) as {
+    const read = await (
+      await asAgent("/me/notifications", access_token)
+    ).json<{
       notifications: { type: string; workspaces?: { id: string }[] }[];
-    };
+    }>();
 
     const digest = read.notifications.find(({ type }) => type === "weekly-digest");
     expect(digest?.workspaces?.map(({ id }) => id)).toEqual([workspace.id]);
@@ -873,13 +895,15 @@ describe("agent changes", () => {
 
     expect(connected.status).toBe(200);
 
-    const after = (await (await testing.call(env, "/me/notifications", jar)).json()) as {
+    const after = await (
+      await testing.call(env, "/me/notifications", jar)
+    ).json<{
       notifications: {
         type: string;
         enabled: boolean;
         workspaces?: { id: string; enabled: boolean }[];
       }[];
-    };
+    }>();
 
     const byType = new Map(after.notifications.map((n) => [n.type, n]));
     expect(byType.get("machine-connected")?.enabled).toBe(false);
@@ -896,9 +920,11 @@ describe("agent changes", () => {
     const member = await testing.joinWorkspace(env, workspace.id, "member");
     const { access_token } = await signInAgent(member.cookie, { workspaceIds: [workspace.id] });
 
-    const listed = (await (await testing.call(env, "/agents", member.cookie)).json()) as {
+    const listed = await (
+      await testing.call(env, "/agents", member.cookie)
+    ).json<{
       agents: { id: string }[];
-    };
+    }>();
 
     const allowed = await allowChanges(member.cookie, listed.agents[0].id, true);
     expect(allowed.status).toBe(200);
@@ -933,7 +959,7 @@ describe("agent device sign-in", () => {
 
     expect(registered.status, await registered.clone().text()).toBe(201);
 
-    return ((await registered.json()) as { client_id: string }).client_id;
+    return (await registered.json<{ client_id: string }>()).client_id;
   }
 
   async function requestCode(client_id: string) {
@@ -945,7 +971,7 @@ describe("agent device sign-in", () => {
 
     expect(response.status, await response.clone().text()).toBe(200);
 
-    return (await response.json()) as { device_code: string; user_code: string };
+    return await response.json<{ device_code: string; user_code: string }>();
   }
 
   function poll(client_id: string, device_code: string) {
@@ -977,7 +1003,7 @@ describe("agent device sign-in", () => {
     expect(approved.status, await approved.clone().text()).toBe(200);
     const tokens = await poll(client, device_code);
     expect(tokens.status, await tokens.clone().text()).toBe(200);
-    const body = (await tokens.json()) as { access_token: string; refresh_token: string };
+    const body = await tokens.json<{ access_token: string; refresh_token: string }>();
 
     return { ...body, client_id: client, device_code, user_code };
   }
@@ -1006,7 +1032,7 @@ describe("agent device sign-in", () => {
 
     const refreshed = await refresh(client_id, refresh_token);
     expect(refreshed.status, await refreshed.clone().text()).toBe(200);
-    const next = (await refreshed.json()) as { access_token: string };
+    const next = await refreshed.json<{ access_token: string }>();
     expect((await asAgent("/me", next.access_token)).status).toBe(200);
   });
 
@@ -1032,9 +1058,11 @@ describe("agent device sign-in", () => {
 
     expect(await (await put()).json()).toMatchObject({ error: { code: "AGENT_CHANGES_OFF" } });
 
-    const listed = (await (await testing.call(env, "/agents", jar, undefined, "GET")).json()) as {
+    const listed = await (
+      await testing.call(env, "/agents", jar, undefined, "GET")
+    ).json<{
       agents: { id: string; clientName: string }[];
-    };
+    }>();
 
     expect(listed.agents).toEqual([expect.objectContaining({ clientName: "Kinhin Relay CLI" })]);
     const agentId = listed.agents[0].id;
@@ -1081,9 +1109,11 @@ describe("agent device sign-in", () => {
       });
     const { access_token } = await signInCli(jar, [workspace.id]);
 
-    const listed = (await (await testing.call(env, "/agents", jar, undefined, "GET")).json()) as {
+    const listed = await (
+      await testing.call(env, "/agents", jar, undefined, "GET")
+    ).json<{
       agents: { id: string }[];
-    };
+    }>();
 
     await testing.call(
       env,
@@ -1107,7 +1137,7 @@ describe("agent device sign-in", () => {
 
     const inherited = await send(repoOrder, "GET");
     expect(inherited.status).toBe(200);
-    const read = (await inherited.json()) as { version: string };
+    const read = await inherited.json<{ version: string }>();
     expect(read).toMatchObject({ scope: "workspace", repository: repo.fullName, canEdit: true });
 
     const steps = [{ key: "github", limit: { percent: 80 } }, { key: "machine" }];
@@ -1156,9 +1186,11 @@ describe("agent device sign-in", () => {
     expect((await asAgent("/me", first.access_token)).status).toBe(401);
     expect((await refresh(first.client_id, first.refresh_token)).status).not.toBe(200);
 
-    const listed = (await (await testing.call(env, "/agents", jar, undefined, "GET")).json()) as {
+    const listed = await (
+      await testing.call(env, "/agents", jar, undefined, "GET")
+    ).json<{
       agents: unknown[];
-    };
+    }>();
 
     expect(listed.agents).toHaveLength(1);
   });

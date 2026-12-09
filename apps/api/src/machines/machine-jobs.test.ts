@@ -106,7 +106,7 @@ describe("a machine's own jobs", () => {
 
     const first = await get("/jobs?limit=1", token);
     expect(first.status).toBe(200);
-    const page = (await first.json()) as { jobs: { id: number }[]; next: number | null };
+    const page = await first.json<{ jobs: { id: number }[]; next: number | null }>();
     expect(page.jobs).toEqual([
       {
         id: newer.id,
@@ -125,7 +125,7 @@ describe("a machine's own jobs", () => {
     ]);
     expect(page.next).toBe(newer.completedAt?.getTime());
 
-    const rest = (await (await get(`/jobs?before=${page.next}`, token)).json()) as typeof page;
+    const rest = await (await get(`/jobs?before=${page.next}`, token)).json<typeof page>();
     expect(rest.jobs.map((row) => row.id)).toEqual([older.id]);
     expect(rest.next).toBeNull();
   });
@@ -164,21 +164,23 @@ describe("a machine's own jobs", () => {
 
     await createDb(env.DB).insert(schema.jobTiming).values([done, running, waiting, stuck]);
 
-    const page = (await (await get("/jobs", token)).json()) as {
+    const page = await (
+      await get("/jobs", token)
+    ).json<{
       jobs: { id: number }[];
       active: { id: number }[];
       repos: string[];
       workflows: string[];
-    };
+    }>();
 
     expect(page.jobs.map((row) => row.id)).toEqual([done.id]);
     expect(page.active.map((row) => row.id)).toEqual([running.id, waiting.id]);
     expect(page.repos).toEqual(["acme/app"]);
     expect(page.workflows).toEqual(["CI"]);
 
-    const older = (await (await get(`/jobs?before=${Date.now()}`, token)).json()) as object;
+    const older = await (await get(`/jobs?before=${Date.now()}`, token)).json<object>();
     expect(older).not.toHaveProperty("active");
-    const failed = (await (await get("/jobs?result=failed", token)).json()) as typeof page;
+    const failed = await (await get("/jobs?result=failed", token)).json<typeof page>();
     expect(failed.active).toEqual([]);
   });
 
@@ -199,7 +201,7 @@ describe("a machine's own jobs", () => {
     await createDb(env.DB).insert(schema.jobTiming).values([passed, failed, canceled, api, old]);
 
     const ids = async (query: string) =>
-      ((await (await get(`/jobs?${query}`, token)).json()) as { jobs: { id: number }[] }).jobs.map(
+      (await (await get(`/jobs?${query}`, token)).json<{ jobs: { id: number }[] }>()).jobs.map(
         (row) => row.id,
       );
 
@@ -212,7 +214,7 @@ describe("a machine's own jobs", () => {
       passed.id,
       api.id,
     ]);
-    const facets = (await (await get("/jobs", token)).json()) as { repos: string[] };
+    const facets = await (await get("/jobs", token)).json<{ repos: string[] }>();
     expect(facets.repos).toEqual(["acme/app", "acme/api"]);
     expect((await get("/jobs?result=maybe", token)).status).toBe(400);
   });

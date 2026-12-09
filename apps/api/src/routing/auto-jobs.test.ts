@@ -65,9 +65,11 @@ test("a pinned relay is listed with the providers it names, and an auto pick unp
 
   const list = async () =>
     (
-      (await (await testing.call(env, `/workspaces/${workspace.id}/auto-jobs`, jar)).json()) as {
+      await (
+        await testing.call(env, `/workspaces/${workspace.id}/auto-jobs`, jar)
+      ).json<{
         jobs: { relayJob: string; pinned: string[] | null }[];
-      }
+      }>()
     ).jobs;
 
   expect(await list()).toMatchObject([
@@ -120,10 +122,10 @@ describe("auto jobs", () => {
 
     const listed = await testing.call(env, `/workspaces/${workspace.id}/auto-jobs`, jar);
 
-    const body = (await listed.json()) as {
+    const body = await listed.json<{
       size: number;
       jobs: { id: number; relayJob: string }[];
-    };
+    }>();
 
     expect(body.size).toBe(2);
     expect(body.jobs.map((each) => each.relayJob)).toEqual(["relay-test"]);
@@ -241,9 +243,9 @@ describe("auto job settings for members", () => {
     };
 
     const list = async (cookie: string) =>
-      (await (
+      await (
         await testing.call(env, `/workspaces/${workspace.id}/auto-jobs`, cookie)
-      ).json()) as Listed;
+      ).json<Listed>();
 
     const byRepo = (listed: Listed) =>
       Object.fromEntries(listed.jobs.map((job) => [job.repository, job.canEdit]));
@@ -350,9 +352,11 @@ describe("sizes planned before a repo routes", () => {
     // Not listed until it runs.
     const listed = async () =>
       (
-        (await (await testing.call(env, `/workspaces/${workspace.id}/auto-jobs`, jar)).json()) as {
+        await (
+          await testing.call(env, `/workspaces/${workspace.id}/auto-jobs`, jar)
+        ).json<{
           jobs: { relayJob: string; size: number | null }[];
-        }
+        }>()
       ).jobs;
 
     expect(await listed()).toEqual([]);

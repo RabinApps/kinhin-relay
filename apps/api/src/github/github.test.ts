@@ -154,11 +154,11 @@ async function current(cookie: string) {
   const response = await call("/workspaces/current", cookie);
   expect(response.status).toBe(200);
 
-  return (await response.json()) as {
+  return await response.json<{
     workspace: { id: string; name: string; slug: string; logo: string | null };
     role: string;
     installations: JsonObject[];
-  };
+  }>();
 }
 
 // A GitHub delivery as it reaches the API: through the ingress Worker's message shape and the
@@ -727,9 +727,7 @@ describe("coming back to a dashboard page after the install (next)", () => {
     expect(session).toBeTruthy();
     const cookie = session!.split(";")[0]!;
     const me = await app.request("/api/auth/get-session", { headers: { cookie } }, env);
-    expect(((await me.json()) as { user: { email: string } }).user.email).toBe(
-      "newbie@example.com",
-    );
+    expect((await me.json<{ user: { email: string } }>()).user.email).toBe("newbie@example.com");
 
     // Back at setup, signed in now: the installation's workspace is made, with them as owner.
     const done = await app.request(back, { headers: { cookie } }, env);

@@ -51,7 +51,7 @@ describe("AUTH_LIMITER", () => {
     expect((await post("/api/auth/sign-in/social", limiter)).status).toBe(200);
     const limited = await post("/api/auth/sign-in/social", limiter);
     expect(limited.status).toBe(429);
-    expect(((await limited.json()) as { error: { code: string } }).error.code).toBe("RATE_LIMITED");
+    expect((await limited.json<{ error: { code: string } }>()).error.code).toBe("RATE_LIMITED");
     expect(limited.headers.get("retry-after")).toBe("60");
   });
 

@@ -127,7 +127,7 @@ describe("workflow costs on the Performance page", () => {
     const { cookie } = await seed();
     const res = await testing.call(env, "/job-times", cookie);
     expect(res.status).toBe(200);
-    const report = (await res.json()) as PerformanceReport;
+    const report = await res.json<PerformanceReport>();
     const ci = report.workflows.find((row) => row.workflow === "CI")!;
     expect(ci.environments[0]).toBe("github:linux-2-core");
     expect(ci.environments[1]).toMatch(/^namespace:/);
@@ -171,7 +171,7 @@ describe("one workflow's page", () => {
     );
 
     expect(res.status).toBe(200);
-    const report = (await res.json()) as WorkflowReport;
+    const report = await res.json<WorkflowReport>();
     expect(report).toMatchObject({
       repository: "acme/app",
       workflow: "CI",

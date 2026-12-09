@@ -163,9 +163,11 @@ describe("Connect Boat", () => {
     expect(grant).toMatchObject({ access: "boat_access_1", refresh: "boatrt_1" });
 
     // Settings › Providers leads Boat's card with the same sign-in.
-    const listed = (await (await testing.call(env, "/providers/connections", cookie)).json()) as {
+    const listed = await (
+      await testing.call(env, "/providers/connections", cookie)
+    ).json<{
       signIn: string[];
-    };
+    }>();
 
     expect(listed.signIn).toContain("boat");
   });
@@ -208,15 +210,17 @@ describe("Connect Boat", () => {
     const response = await testing.call(bare, "/providers/boat/connect", active);
     expect(response.status).toBe(404);
 
-    const readiness = (await (
+    const readiness = await (
       await testing.call(bare, "/providers/boat/readiness", active)
-    ).json()) as { signIn: boolean };
+    ).json<{ signIn: boolean }>();
 
     expect(readiness.signIn).toBe(false);
 
-    const listed = (await (await testing.call(bare, "/providers/connections", active)).json()) as {
+    const listed = await (
+      await testing.call(bare, "/providers/connections", active)
+    ).json<{
       signIn: string[];
-    };
+    }>();
 
     expect(listed.signIn).not.toContain("boat");
   });
@@ -240,7 +244,7 @@ describe("Boat readiness", () => {
     const response = await testing.call(env, "/providers/boat/readiness", cookie);
     expect(response.status).toBe(200);
 
-    return (await response.json()) as JsonObject;
+    return await response.json<JsonObject>();
   }
 
   test("not connected", async () => {

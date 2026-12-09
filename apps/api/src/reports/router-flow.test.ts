@@ -126,7 +126,7 @@ describe("router flow", () => {
 
     const res = await testing.call(env, "/usage/flow?days=7", cookie);
     expect(res.status).toBe(200);
-    const body = (await res.json()) as RouterFlow;
+    const body = await res.json<RouterFlow>();
 
     const links = Object.fromEntries(
       body.links.map(({ repository, route, provider, ...sums }) => [

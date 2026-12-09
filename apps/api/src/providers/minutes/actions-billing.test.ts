@@ -931,7 +931,7 @@ describe("GET /api/usage/actions", () => {
     await pollInstallation(db, "tok", { id: installationId, accountLogin: org }, now);
     const res = await testing.call(env, "/usage/actions", cookie);
     expect(res.status).toBe(200);
-    const body = (await res.json()) as { accounts: AccountUsage[] };
+    const body = await res.json<{ accounts: AccountUsage[] }>();
     expect(body.accounts).toHaveLength(1);
     expect(body.accounts[0]).toMatchObject({ installationId, accountLogin: org, usedMinutes: 12 });
   });
@@ -971,7 +971,7 @@ describe("POST /api/usage/actions/refresh", () => {
 
     const res = await refresh();
     expect(res.status).toBe(200);
-    const body = (await res.json()) as { accounts: AccountUsage[] };
+    const body = await res.json<{ accounts: AccountUsage[] }>();
     expect(body.accounts[0]).toMatchObject({
       installationId,
       enterprise: "new-ent",

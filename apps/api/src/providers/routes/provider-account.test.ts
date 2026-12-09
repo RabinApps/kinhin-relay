@@ -69,7 +69,7 @@ describe("/api/provider-account", () => {
     const { cookie } = await providerWorkspace("depot");
     const res = await account(cookie);
     expect(res.status).toBe(200);
-    const body = (await res.json()) as Account;
+    const body = await res.json<Account>();
     expect(body.provider).toMatchObject({ id: "depot", name: "Depot" });
     const current = await (await testing.call(env, "/workspaces/current", cookie)).json();
     expect(current).toMatchObject({ provider: "depot" });
@@ -81,7 +81,7 @@ describe("/api/provider-account", () => {
 
   test("owners edit the listing and it shows in Activity; members only look", async () => {
     const { workspace, cookie } = await providerWorkspace("warpbuild");
-    const before = ((await (await account(cookie)).json()) as Account).provider;
+    const before = (await (await account(cookie)).json<Account>()).provider;
 
     const res = await account(cookie, {
       summary: "Fast runners.",
@@ -91,7 +91,7 @@ describe("/api/provider-account", () => {
     });
 
     expect(res.status).toBe(200);
-    expect(((await res.json()) as Account).provider).toMatchObject({
+    expect((await res.json<Account>()).provider).toMatchObject({
       summary: "Fast runners.",
       docsUrl: "https://warpbuild.example/docs",
       name: before.name,
@@ -118,12 +118,12 @@ describe("/api/provider-account", () => {
     const { cookie } = await providerWorkspace("ubicloud");
     const res = await account(cookie, {}, "POST", "/hide");
     expect(res.status).toBe(200);
-    expect(((await res.json()) as Account).provider.status).toBe("hidden");
+    expect((await res.json<Account>()).provider.status).toBe("hidden");
   });
 
   test("Check now reads the price file, at most once a minute, and a broken file is a problem to tell", async () => {
     const { workspace, cookie } = await providerWorkspace("namespace");
-    const current = ((await (await account(cookie)).json()) as Account).provider;
+    const current = (await (await account(cookie)).json<Account>()).provider;
     await account(cookie, {
       summary: current.summary,
       priceUrl: "https://namespace.example/.well-known/runner-prices.json",
@@ -134,7 +134,7 @@ describe("/api/provider-account", () => {
     );
     const res = await account(cookie, {}, "POST", "/check");
     expect(res.status).toBe(200);
-    const body = (await res.json()) as Account;
+    const body = await res.json<Account>();
     expect(body.check?.error).toBeTruthy();
 
     expect((await account(cookie, {}, "POST", "/check")).status).toBe(429);

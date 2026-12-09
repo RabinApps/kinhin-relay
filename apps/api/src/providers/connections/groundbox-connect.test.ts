@@ -139,9 +139,11 @@ describe("Connect with Groundbox", () => {
     expect(row?.token_hint).toBe("Groundbox sign-in");
     expect(await openToken(env, workspace.id, "groundbox", row!.token)).toBe("gbx_signin_1");
 
-    const listed = (await (await testing.call(env, "/providers/connections", cookie)).json()) as {
+    const listed = await (
+      await testing.call(env, "/providers/connections", cookie)
+    ).json<{
       signIn: string[];
-    };
+    }>();
 
     expect(listed.signIn).toContain("groundbox");
   });
@@ -201,9 +203,11 @@ describe("Connect with Groundbox", () => {
     const { cookie: active } = await testing.createWorkspace(bare, cookie, "Acme", "acme-gbx-bare");
     expect((await testing.call(bare, "/providers/groundbox/connect", active)).status).toBe(404);
 
-    const listed = (await (await testing.call(bare, "/providers/connections", active)).json()) as {
+    const listed = await (
+      await testing.call(bare, "/providers/connections", active)
+    ).json<{
       signIn: string[];
-    };
+    }>();
 
     expect(listed.signIn).not.toContain("groundbox");
   });

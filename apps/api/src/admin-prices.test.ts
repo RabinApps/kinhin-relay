@@ -36,7 +36,7 @@ const add = <T>(cookie: string, body: T) =>
   call("", cookie, { method: "POST", body: JSON.stringify(body) });
 
 async function rateOf(cookie: string, provider: string, rate: string) {
-  const body = (await (await call("", cookie)).json()) as { rates: AdminRate[] };
+  const body = await (await call("", cookie)).json<{ rates: AdminRate[] }>();
 
   return body.rates.find((r) => r.provider === provider && r.rate === rate)!;
 }
@@ -72,7 +72,7 @@ describe("/api/admin/prices", () => {
     const price = { provider: "depot", rate: "linux", usd: 0.002, from: today };
     const res = await add(op.cookie, { ...price, source: "https://depot.dev/pricing" });
     expect(res.status).toBe(201);
-    const { price: row } = (await res.json()) as { price: { id: string } };
+    const { price: row } = await res.json<{ price: { id: string } }>();
     expect((await add(op.cookie, price)).status).toBe(409);
 
     const depot = await rateOf(op.cookie, "depot", "linux");
@@ -101,7 +101,7 @@ describe("/api/admin/prices", () => {
     await pending("p2", "arm", 0.002);
 
     const list = async () =>
-      ((await (await call("", op.cookie)).json()) as { pending: PendingPrice[] }).pending;
+      (await (await call("", op.cookie)).json<{ pending: PendingPrice[] }>()).pending;
 
     expect(await list()).toEqual([
       expect.objectContaining({ id: "p2", rate: "arm", usd: 0.002, current: 0.0015, per: "vcpu" }),

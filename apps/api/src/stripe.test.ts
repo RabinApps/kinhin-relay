@@ -175,7 +175,7 @@ describe("GET /api/admin/stripe", () => {
     const response = await app.request("/api/admin/stripe", { headers }, e);
     expect(response.status).toBe(200);
 
-    return (await response.json()) as AdminStripeStatus;
+    return await response.json<AdminStripeStatus>();
   }
 
   test("says the key works and lists recent events", async () => {

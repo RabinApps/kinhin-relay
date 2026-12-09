@@ -289,7 +289,7 @@ async function report(cookie: string, query = "") {
 
   if (res.status !== 200) throw new Error(await res.text());
 
-  return (await res.json()) as JobTimesReport;
+  return await res.json<JobTimesReport>();
 }
 
 describe("job times report", () => {
@@ -389,7 +389,7 @@ describe("job times report", () => {
     expect(lint["github:linux-2-core"]).toMatchObject({ runs: 8, successes: 7, medianMs: 40_000 });
 
     const machines = await testing.call(env, "/job-times/machines", cookie);
-    const { machines: byMachine } = (await machines.json()) as { machines: Record<string, Stat> };
+    const { machines: byMachine } = await machines.json<{ machines: Record<string, Stat> }>();
     expect(byMachine).toEqual({
       [machine.id]: expect.objectContaining({ runs: 6, medianMs: 10_000 }),
     });
@@ -515,9 +515,9 @@ describe("job times report", () => {
 
     expect(res.status).toBe(200);
 
-    const { runs } = (await res.json()) as {
+    const { runs } = await res.json<{
       runs: { conclusion: string; startedAt: number; completedAt: number; environment: string }[];
-    };
+    }>();
 
     expect(runs.map((run) => (run.completedAt - run.startedAt) / 1000)).toEqual([20, 10, 40]);
     expect(runs[2].conclusion).toBe("failure");
@@ -531,7 +531,7 @@ describe("job times report", () => {
       stranger,
     );
 
-    expect(((await theirs.json()) as { runs: unknown[] }).runs).toHaveLength(0);
+    expect((await theirs.json<{ runs: unknown[] }>()).runs).toHaveLength(0);
   });
 
   test("puts a job on the added GitHub runner that took it", async () => {

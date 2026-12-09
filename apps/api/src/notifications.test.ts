@@ -13,13 +13,15 @@ beforeAll(async () => {
 
 const list = async (cookie: string) =>
   (
-    (await (await testing.call(env, "/me/notifications", cookie)).json()) as {
+    await (
+      await testing.call(env, "/me/notifications", cookie)
+    ).json<{
       notifications: {
         type: string;
         enabled: boolean;
         workspaces?: { id: string; enabled: boolean }[];
       }[];
-    }
+    }>()
   ).notifications;
 
 const set = (cookie: string, type: string, enabled: unknown) =>

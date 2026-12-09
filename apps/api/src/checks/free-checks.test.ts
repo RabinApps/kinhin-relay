@@ -73,7 +73,7 @@ async function get<T>(path: string, cookie: string) {
   const res = await testing.call(env, path, cookie);
   expect(res.status).toBe(200);
 
-  return (await res.json()) as T;
+  return await res.json<T>();
 }
 
 describe("free check savings", () => {

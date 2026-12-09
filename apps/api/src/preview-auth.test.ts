@@ -85,7 +85,7 @@ describe("preview sign-in", () => {
       // 1. The preview starts sign-in. GitHub must be told to return to production.
       const started = await startSignIn(preview);
       expect(started.status).toBe(200);
-      const { url } = (await started.json()) as { url: string };
+      const { url } = await started.json<{ url: string }>();
       const authorize = new URL(url);
       expect(authorize.origin).toBe("https://github.com");
       expect(authorize.searchParams.get("redirect_uri")).toBe(
@@ -138,7 +138,7 @@ describe("preview sign-in", () => {
         env,
       );
 
-      expect(((await session.json()) as { user: { email: string } }).user.email).toBe(
+      expect((await session.json<{ user: { email: string } }>()).user.email).toBe(
         "octo@example.com",
       );
     },
@@ -151,9 +151,7 @@ describe("preview sign-in", () => {
     const evil = "https://feature-x-kinhin-relay-app.evil.workers.dev";
     const started = await startSignIn(evil);
 
-    const state = new URL(((await started.json()) as { url: string }).url).searchParams.get(
-      "state",
-    )!;
+    const state = new URL((await started.json<{ url: string }>()).url).searchParams.get("state")!;
 
     stubGitHub();
 
@@ -170,9 +168,7 @@ describe("preview sign-in", () => {
   test("a replayed hand-off is refused once it is older than a minute", async () => {
     const started = await startSignIn(preview);
 
-    const state = new URL(((await started.json()) as { url: string }).url).searchParams.get(
-      "state",
-    )!;
+    const state = new URL((await started.json<{ url: string }>()).url).searchParams.get("state")!;
 
     stubGitHub();
 

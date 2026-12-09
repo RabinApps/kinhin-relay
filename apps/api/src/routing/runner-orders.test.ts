@@ -172,9 +172,11 @@ describe("a repo's own order through the API", () => {
     const [api, web] = repos;
 
     // Inherited: the workspace's order, in its scope.
-    const inherited = (await (await send(order(api.fullName), owner, "GET")).json()) as {
+    const inherited = await (
+      await send(order(api.fullName), owner, "GET")
+    ).json<{
       version: string;
-    };
+    }>();
 
     expect(inherited).toMatchObject({
       order: DEFAULT_RUNNER_ORDER,
@@ -251,8 +253,7 @@ describe("a repo's own order through the API", () => {
     const steps = [{ key: "github" }];
 
     const read = async (repo: string) =>
-      ((await (await send(order(repo), member.cookie, "GET")).json()) as { canEdit: boolean })
-        .canEdit;
+      (await (await send(order(repo), member.cookie, "GET")).json<{ canEdit: boolean }>()).canEdit;
 
     expect(await read(api.fullName)).toBe(true);
     expect(await read(web.fullName)).toBe(false);

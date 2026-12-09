@@ -245,7 +245,7 @@ async function report(cookie: string, query = "") {
   const res = await testing.call(env, `/signals?days=7${query}`, cookie);
   expect(res.status).toBe(200);
 
-  return (await res.json()) as SignalsReport;
+  return await res.json<SignalsReport>();
 }
 
 describe("day ranges", () => {
@@ -811,7 +811,7 @@ describe("GET /api/signals", () => {
   test("keeps a filtered page to the days single jobs cover", async () => {
     const ctx = await connectedWorkspace();
     const res = await testing.call(env, "/signals?days=90&repo=acme/app", ctx.cookie);
-    expect(((await res.json()) as SignalsReport).days).toBe(30);
+    expect((await res.json<SignalsReport>()).days).toBe(30);
   });
 
   test("is empty before the first rollup", async () => {
@@ -838,7 +838,7 @@ describe("GET /api/signals/runs", () => {
     const res = await testing.call(env, `/signals/runs?days=7&in=acme/app&${query}`, cookie);
     expect(res.status).toBe(200);
 
-    return (await res.json()) as SignalRunsReport;
+    return await res.json<SignalRunsReport>();
   }
 
   test("lists the runs behind a run signal's row, newest first", async () => {

@@ -137,7 +137,7 @@ async function list(cookie: string, query = "") {
 
   if (res.status !== 200) throw new Error(await res.text());
 
-  return (await res.json()) as RunsReport;
+  return await res.json<RunsReport>();
 }
 
 describe("recordWorkflowRun", () => {
@@ -320,11 +320,11 @@ describe("runs list", () => {
     const res = await testing.call(env, `/runs/${installationId * 10}/200/1/jobs`, cookie);
     expect(res.status).toBe(200);
 
-    const { run, jobs, walk } = (await res.json()) as {
+    const { run, jobs, walk } = await res.json<{
       run: RunHeader;
       jobs: RunJob[];
       walk: RouteWalk | null;
-    };
+    }>();
 
     expect(walk).toMatchObject({
       step: "github",
@@ -409,7 +409,7 @@ describe("runs list", () => {
       environments: [],
     });
     const liveRes = await testing.call(env, `/runs/${installationId * 10}/201/1/jobs`, cookie);
-    const liveJobs = (await liveRes.json()) as { environments: { key: string }[]; jobs: RunJob[] };
+    const liveJobs = await liveRes.json<{ environments: { key: string }[]; jobs: RunJob[] }>();
     expect(liveJobs.jobs).toMatchObject([
       { name: "build", status: "in_progress", environment: "github:linux-2-core" },
       { name: "e2e", status: "queued", environment: `machine:${machine.id}`, startedAt: null },
@@ -493,7 +493,7 @@ describe("workflow times and the job list", () => {
     await insert(rows);
 
     const res = await testing.call(env, "/job-times", cookie);
-    const report = (await res.json()) as PerformanceReport;
+    const report = await res.json<PerformanceReport>();
     const ci = report.workflows.find((row) => row.workflow === "CI");
     // First queued (5s before lint started) to test finishing: 5 + 20 + 40 = 65s. test queued
     // while lint ran, so only lint's 5s queue had no job running.
@@ -541,7 +541,7 @@ describe("workflow times and the job list", () => {
     await recordWorkflowRun(createDb(env.DB), runMessage(installationId, { id: 300 }));
     const res = await testing.call(env, "/runs/jobs?days=1", cookie);
     expect(res.status).toBe(200);
-    const body = (await res.json()) as { jobs: HistoryJob[]; truncated: boolean };
+    const body = await res.json<{ jobs: HistoryJob[]; truncated: boolean }>();
     expect(body.jobs.map((job) => job.name)).toEqual(["newer", "older"]);
     expect(body.jobs[0]).toMatchObject({
       repository: "acme/app",
@@ -799,7 +799,7 @@ describe("live jobs", () => {
 
     const res = await testing.call(env, "/runs/live", cookie);
     expect(res.status).toBe(200);
-    const live = (await res.json()) as LiveJobs;
+    const live = await res.json<LiveJobs>();
     expect(live.running.map((job) => job.name)).toEqual(["test", "build"]);
     expect(live.queued).toMatchObject([
       { name: "gpu", labels: ["self-hosted", "gpu"], environment: "self-hosted:default" },

@@ -23,7 +23,7 @@ describe("user role", () => {
     const { user, cookie } = await signIn();
     await env.DB.prepare("update user set role = 'operator' where id = ?").bind(user.id).run();
     const response = await call("/auth/get-session", cookie);
-    const body = (await response.json()) as { user: { role: string | null } };
+    const body = await response.json<{ user: { role: string | null } }>();
     expect(body.user.role).toBe("operator");
   });
 });
@@ -75,7 +75,7 @@ describe("workspaces", () => {
     await createWorkspace((await signIn()).cookie, "Other", "globex-other");
 
     const current = await call("/workspaces/current", jar);
-    const body = (await current.json()) as { installations: { id: number }[] };
+    const body = await current.json<{ installations: { id: number }[] }>();
     expect(body.installations.map((installation) => installation.id)).toEqual([
       workspace.installationId,
     ]);
@@ -139,7 +139,7 @@ describe("runner order", () => {
     const order = { steps: [{ key: "github" }, { key: "machine" }] };
     const saved = await put(workspace.id, jar, order);
     expect(saved.status).toBe(200);
-    const body = (await saved.json()) as { version: string };
+    const body = await saved.json<{ version: string }>();
     expect(body).toEqual({
       order,
       scope: "workspace",
@@ -251,7 +251,7 @@ describe("roles (#134)", () => {
     );
 
   const post = (path: string, cookie: string, body: unknown) => call(path, cookie, body);
-  const code = async (response: Response) => ((await response.json()) as { code?: string }).code;
+  const code = async (response: Response) => (await response.json<{ code?: string }>()).code;
 
   test("a member reads the runner order but only owners and admins change it", async () => {
     const { cookie } = await signIn();
@@ -382,7 +382,7 @@ describe("workspace enterprises", () => {
 
     const response = await call("/workspaces/enterprises", cookie);
     expect(response.status).toBe(200);
-    const body = (await response.json()) as { workspaces: unknown[] };
+    const body = await response.json<{ workspaces: unknown[] }>();
     expect(body.workspaces).toHaveLength(2);
     expect(body.workspaces).toEqual(
       expect.arrayContaining([

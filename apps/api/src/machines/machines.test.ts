@@ -76,12 +76,12 @@ async function requestCode(
 
   return {
     status: response.status,
-    body: (await response.json()) as {
+    body: await response.json<{
       device_code: string;
       user_code: string;
       verification_uri_complete: string;
       error?: string;
-    },
+    }>(),
   };
 }
 
@@ -100,7 +100,7 @@ async function pollToken(deviceCode: string) {
     env,
   );
 
-  return { status: response.status, body: (await response.json()) as Record<string, string> };
+  return { status: response.status, body: await response.json<Record<string, string>>() };
 }
 
 function claim(accessToken: string, body: unknown) {
@@ -155,12 +155,12 @@ async function enrollAs(
 
   expect(claimed.status).toBe(200);
 
-  const body = (await claimed.json()) as {
+  const body = await claimed.json<{
     machine: { id: string; name: string; os: string };
     workspace: { id: string; memberCount: number } | null;
     workspaces: { id: string; name: string; slug: string; memberCount: number }[];
     token: string;
-  };
+  }>();
 
   return { ...body, cookie, workspaceId, accessToken: token.access_token, code };
 }
@@ -312,9 +312,11 @@ describe("machine enrollment", () => {
     // Its owner is in no workspace yet, so it's in none.
     expect(await claimed.json()).toMatchObject({ workspace: null, workspaces: [] });
 
-    const { machines } = (await (await call("/machines", theirs)).json()) as {
+    const { machines } = await (
+      await call("/machines", theirs)
+    ).json<{
       machines: unknown[];
-    };
+    }>();
 
     expect(machines).toEqual([]);
   });
@@ -375,17 +377,17 @@ describe("machine enrollment", () => {
         env,
       );
 
-    const elsewhere = (await (await look("US")).json()) as JsonObject;
+    const elsewhere = await (await look("US")).json<JsonObject>();
     expect(elsewhere.requested_from).toEqual({
       country: "PT",
       city: "Lisbon",
       differentCountry: true,
     });
     expect(typeof elsewhere.requested_at).toBe("string");
-    const near = (await (await look("PT")).json()) as JsonObject;
+    const near = await (await look("PT")).json<JsonObject>();
     expect(near.requested_from).toMatchObject({ differentCountry: false });
     // The approver's own country unknown: no warning either way.
-    const unknown = (await (await look()).json()) as JsonObject;
+    const unknown = await (await look()).json<JsonObject>();
     expect(unknown.requested_from).toMatchObject({ differentCountry: null });
   });
 
@@ -470,9 +472,11 @@ describe("machines in the dashboard", () => {
     // An approved but unclaimed code doesn't show up.
     const { body: code } = await requestCode();
 
-    const { workspace } = (await (await call("/workspaces/current", cookie)).json()) as {
+    const { workspace } = await (
+      await call("/workspaces/current", cookie)
+    ).json<{
       workspace: { id: string };
-    };
+    }>();
 
     await call("/machines/approve", cookie, {
       userCode: code.user_code,
@@ -482,7 +486,7 @@ describe("machines in the dashboard", () => {
 
     const response = await call("/machines", cookie);
     expect(response.status).toBe(200);
-    const { machines } = (await response.json()) as { machines: JsonObject[] };
+    const { machines } = await response.json<{ machines: JsonObject[] }>();
     expect(machines).toEqual([
       expect.objectContaining({
         id: machine.id,
@@ -520,9 +524,11 @@ describe("machines in the dashboard", () => {
       )
       .where(eq(schema.machine.id, machine.id));
 
-    const { machines } = (await (await call("/machines", cookie)).json()) as {
+    const { machines } = await (
+      await call("/machines", cookie)
+    ).json<{
       machines: { device: unknown }[];
-    };
+    }>();
 
     expect(machines[0].device).toEqual({
       kind: "laptop",
@@ -611,9 +617,11 @@ describe("machines in the dashboard", () => {
         .set(helloColumns({ os: "macos", arch: "arm64", cliVersion }, new Date()))
         .where(eq(schema.machine.id, machine.id));
 
-      const { machines } = (await (await call("/machines", cookie)).json()) as {
+      const { machines } = await (
+        await call("/machines", cookie)
+      ).json<{
         machines: { cli: unknown }[];
-      };
+      }>();
 
       return machines[0].cli;
     };
@@ -637,9 +645,11 @@ describe("machines in the dashboard", () => {
         )
         .where(eq(schema.machine.id, machine.id));
 
-      const { machines } = (await (await call("/machines", cookie)).json()) as {
+      const { machines } = await (
+        await call("/machines", cookie)
+      ).json<{
         machines: { macApp: unknown }[];
-      };
+      }>();
 
       return machines[0].macApp;
     };
@@ -661,9 +671,11 @@ describe("machines in the dashboard", () => {
       .set(helloColumns({ os: "macos", arch: "arm64", runnerVersion: "2.329.0" }, new Date()))
       .where(eq(schema.machine.id, machine.id));
 
-    const { machines } = (await (await call("/machines", cookie)).json()) as {
+    const { machines } = await (
+      await call("/machines", cookie)
+    ).json<{
       machines: { runner: unknown }[];
-    };
+    }>();
 
     // 30 days after 2.330.0, the first release past it.
     expect(machines[0].runner).toEqual({
@@ -687,9 +699,11 @@ describe("machines in the dashboard", () => {
     // Its live socket is closed too.
     expect(link(machine.id).revoke).toHaveBeenCalledOnce();
 
-    const { machines } = (await (await call("/machines", cookie)).json()) as {
+    const { machines } = await (
+      await call("/machines", cookie)
+    ).json<{
       machines: unknown[];
-    };
+    }>();
 
     expect(machines).toEqual([]);
   });
@@ -704,7 +718,7 @@ describe("machines in the dashboard", () => {
     );
 
     expect(revoked.status).toBe(200);
-    const { items } = (await (await call("/activity", cookie)).json()) as ActivityPage;
+    const { items } = await (await call("/activity", cookie)).json<ActivityPage>();
     expect(items).toMatchObject([
       { type: "machine.revoked", machine: { id: machine.id, name: "studio" }, actor: {} },
       {
@@ -740,9 +754,11 @@ describe("machines in the dashboard", () => {
       connectedAt: 1,
     } as never);
 
-    const { machines } = (await (await call("/machines", cookie)).json()) as {
+    const { machines } = await (
+      await call("/machines", cookie)
+    ).json<{
       machines: { status: unknown }[];
-    };
+    }>();
 
     expect(machines[0]?.status).toEqual({ online: true, state: "busy", connectedAt: 1 });
   });
@@ -758,9 +774,11 @@ describe("machines and roles (#134)", () => {
 
   const list = async (cookie: string) =>
     (
-      (await (await call("/machines", cookie)).json()) as {
+      await (
+        await call("/machines", cookie)
+      ).json<{
         machines: { id: string; canRevoke: boolean }[];
-      }
+      }>()
     ).machines;
 
   test("a member enrolls a machine and revokes it", async () => {
@@ -833,9 +851,9 @@ describe("machines belong to their user (#318)", () => {
     const { team, own, enrolled } = await inTwo("both");
 
     const ids = async (cookie: string) =>
-      (
-        (await (await call("/machines", cookie)).json()) as { machines: { id: string }[] }
-      ).machines.map((machine) => machine.id);
+      (await (await call("/machines", cookie)).json<{ machines: { id: string }[] }>()).machines.map(
+        (machine) => machine.id,
+      );
 
     expect(await ids(own.cookie)).toEqual([enrolled.machine.id]);
     // The team's owner sees their member's machine, without anyone adding it there.
@@ -854,13 +872,13 @@ describe("machines belong to their user (#318)", () => {
   test("whoami lists the workspaces too", async () => {
     const { team, enrolled } = await inTwo("whoami-list");
 
-    const body = (await (
+    const body = await (
       await app.request(
         "/api/machines/me",
         { headers: { authorization: `Bearer ${enrolled.token}` } },
         env,
       )
-    ).json()) as { workspace: { id: string }; workspaces: unknown[] };
+    ).json<{ workspace: { id: string }; workspaces: unknown[] }>();
 
     expect(body.workspace.id).toBe(team.workspace.id);
     expect(body.workspaces).toHaveLength(2);
@@ -872,7 +890,7 @@ describe("machines belong to their user (#318)", () => {
     expect((await call(`/machines/${enrolled.machine.id}/pause`, ownCookie, {})).status).toBe(200);
 
     for (const cookie of [ownCookie, team.cookie]) {
-      const { items } = (await (await call("/activity", cookie)).json()) as ActivityPage;
+      const { items } = await (await call("/activity", cookie)).json<ActivityPage>();
       expect(items.slice(0, 2)).toMatchObject([
         { type: "machine.paused", machine: { id: enrolled.machine.id } },
         { type: "machine.enrolled", machine: { id: enrolled.machine.id } },
@@ -891,7 +909,7 @@ describe("machines belong to their user (#318)", () => {
 
     const mine = async (cookie: string) =>
       (
-        (await (await call("/machines/mine", cookie)).json()) as { machines: { id: string }[] }
+        await (await call("/machines/mine", cookie)).json<{ machines: { id: string }[] }>()
       ).machines.map((machine) => machine.id);
 
     expect(await mine(own.cookie)).toEqual([enrolled.machine.id]);
@@ -916,9 +934,11 @@ describe("machines belong to their user (#318)", () => {
     expect(await verifyMachineToken(createDb(env.DB), enrolled.token)).not.toBeNull();
     expect(link(enrolled.machine.id).revoke).not.toHaveBeenCalled();
 
-    const { machines } = (await (await call("/machines", team.cookie)).json()) as {
+    const { machines } = await (
+      await call("/machines", team.cookie)
+    ).json<{
       machines: { id: string }[];
-    };
+    }>();
 
     expect(machines.map((machine) => machine.id)).toEqual([enrolled.machine.id]);
   });
@@ -942,15 +962,17 @@ describe("choosing a machine's workspaces (#363)", () => {
   }
 
   const machineIds = async (cookie: string) =>
-    (
-      (await (await call("/machines", cookie)).json()) as { machines: { id: string }[] }
-    ).machines.map((machine) => machine.id);
+    (await (await call("/machines", cookie)).json<{ machines: { id: string }[] }>()).machines.map(
+      (machine) => machine.id,
+    );
 
   const others = async (cookie: string) =>
     (
-      (await (await call("/machines", cookie)).json()) as {
+      await (
+        await call("/machines", cookie)
+      ).json<{
         others: { id: string; workspaces: string[] }[];
-      }
+      }>()
     ).others;
 
   const startAsCli = (token: string, workspace: string) =>
@@ -993,7 +1015,7 @@ describe("choosing a machine's workspaces (#363)", () => {
     const { team, own } = await ownAndJoined("device-list");
     const { body: code } = await requestCode();
     const response = await call(`/machines/device?user_code=${code.user_code}`, own.cookie);
-    const body = (await response.json()) as { workspaces: { id: string; joined: boolean }[] };
+    const body = await response.json<{ workspaces: { id: string; joined: boolean }[] }>();
     expect(body.workspaces).toEqual([
       expect.objectContaining({ id: team.workspace.id, joined: true }),
       expect.objectContaining({ id: own.workspace.id, joined: false }),
@@ -1012,9 +1034,9 @@ describe("choosing a machine's workspaces (#363)", () => {
     expect(approved.status).toBe(200);
     const { body: token } = await pollToken(code.device_code);
 
-    const claimed = (await (
+    const claimed = await (
       await claim(token.access_token, { deviceCode: code.device_code, os: "macos", arch: "arm64" })
-    ).json()) as { machine: { id: string }; workspaces: { id: string }[] };
+    ).json<{ machine: { id: string }; workspaces: { id: string }[] }>();
 
     expect(claimed.workspaces.map((w) => w.id)).toEqual([own.workspace.id]);
     expect(await machineIds(own.cookie)).toEqual([claimed.machine.id]);
@@ -1062,7 +1084,7 @@ describe("choosing a machine's workspaces (#363)", () => {
     expect(await added.json()).toEqual({ added: [machine.id] });
     expect(await others(teamCookie)).toEqual([]);
     expect(await machineIds(team.cookie)).toEqual([machine.id]);
-    const { items } = (await (await call("/activity", team.cookie)).json()) as ActivityPage;
+    const { items } = await (await call("/activity", team.cookie)).json<ActivityPage>();
     expect(items[0]).toMatchObject({
       type: "machine.workspace_added",
       machine: { id: machine.id },
@@ -1085,7 +1107,7 @@ describe("choosing a machine's workspaces (#363)", () => {
     ).toBe(200);
     expect(await machineIds(team.cookie)).toEqual([]);
     expect(await machineIds(own.cookie)).toEqual([machine.id]);
-    const { items } = (await (await call("/activity", team.cookie)).json()) as ActivityPage;
+    const { items } = await (await call("/activity", team.cookie)).json<ActivityPage>();
     expect(items[0]).toMatchObject({
       type: "machine.workspace_removed",
       machine: { id: machine.id },
@@ -1097,10 +1119,10 @@ describe("choosing a machine's workspaces (#363)", () => {
     const { token } = await enrollAs(own.cookie, own.workspace.id, "studio");
 
     const read = async (response: Response) =>
-      (await response.json()) as {
+      await response.json<{
         workspaces: { id: string }[];
         others: { id: string; joined: boolean }[];
-      };
+      }>();
 
     const ids = (list: { id: string }[]) => list.map((w) => w.id);
 
@@ -1142,7 +1164,7 @@ describe("choosing a machine's workspaces (#363)", () => {
     const read = async (response: Response) => {
       expect(response.status).toBe(200);
 
-      return (await response.json()) as Settings;
+      return await response.json<Settings>();
     };
 
     let body = await read(await send("GET", "/machines/me/settings", { token }));
@@ -1310,7 +1332,7 @@ describe("choosing a machine's workspaces (#363)", () => {
     });
 
     const ids = async (response: Response) =>
-      ((await response.json()) as { evaluations: { id: string }[] }).evaluations.map((e) => e.id);
+      (await response.json<{ evaluations: { id: string }[] }>()).evaluations.map((e) => e.id);
 
     // Two workspaces and nothing to pick one by: the CLI is told to name one.
     const unclear = await send("GET", "/machines/me/evaluations", { token });
@@ -1338,7 +1360,7 @@ describe("choosing a machine's workspaces (#363)", () => {
     // The provider step says who can start one: the owner can in their own workspace, a member
     // can't in the team's, and starting there is refused as on the dashboard.
     const providerApp = async (workspace: string) =>
-      (await (
+      await (
         await send(
           "GET",
           `/machines/me/evaluations/provider-app?provider=depot&workspace=${workspace}`,
@@ -1346,7 +1368,7 @@ describe("choosing a machine's workspaces (#363)", () => {
             token,
           },
         )
-      ).json()) as { canStart: boolean; workspace: { id: string } };
+      ).json<{ canStart: boolean; workspace: { id: string } }>();
 
     expect(await providerApp(own.workspace.slug)).toMatchObject({
       canStart: true,
@@ -1497,9 +1519,11 @@ describe("sharing a machine (#242)", () => {
   test("a new machine runs only its owner's jobs", async () => {
     const { cookie, machine } = await enroll("share-default");
 
-    const { machines } = (await (await call("/machines", cookie)).json()) as {
+    const { machines } = await (
+      await call("/machines", cookie)
+    ).json<{
       machines: { id: string; sharing: string }[];
-    };
+    }>();
 
     expect(machines).toEqual([expect.objectContaining({ id: machine.id, sharing: "only_me" })]);
   });
@@ -1508,12 +1532,12 @@ describe("sharing a machine (#242)", () => {
     const { cookie, machine } = await enroll("share-owner", "studio");
     const shared = await share(machine.id, cookie, "anyone");
     expect(shared.status).toBe(200);
-    expect(((await shared.json()) as SharedMachine).machine.sharing).toBe("anyone");
+    expect((await shared.json<SharedMachine>()).machine.sharing).toBe("anyone");
     // Setting what's already the case logs nothing.
     expect((await share(machine.id, cookie, "anyone")).status).toBe(200);
     expect((await share(machine.id, cookie, "only_me")).status).toBe(200);
 
-    const { items } = (await (await call("/activity", cookie)).json()) as ActivityPage;
+    const { items } = await (await call("/activity", cookie)).json<ActivityPage>();
     const changes = items.filter((item) => item.type === "machine.sharing_changed");
     expect(changes).toMatchObject([
       { data: { machineName: "studio", sharing: "only_me", via: "dashboard" }, actor: {} },
@@ -1542,12 +1566,12 @@ describe("sharing a machine (#242)", () => {
 
     type Listed = { machines: { id: string; owner: string; ownerImage: unknown; mine: boolean }[] };
 
-    const mine = (await (await call("/machines", cookie)).json()) as Listed;
+    const mine = await (await call("/machines", cookie)).json<Listed>();
     expect(mine.machines).toEqual([
       expect.objectContaining({ id: machine.id, owner: expect.any(String), mine: true }),
     ]);
     expect(mine.machines[0]).toHaveProperty("ownerImage");
-    const theirs = (await (await call("/machines", member.cookie)).json()) as Listed;
+    const theirs = await (await call("/machines", member.cookie)).json<Listed>();
     expect(theirs.machines).toEqual([expect.objectContaining({ id: machine.id, mine: false })]);
   });
 
@@ -1572,9 +1596,9 @@ describe("sharing from the machine's own CLI (#244)", () => {
     );
 
   const me = async (token: string) =>
-    (await (
+    await (
       await app.request("/api/machines/me", { headers: { authorization: `Bearer ${token}` } }, env)
-    ).json()) as { machine: { sharing: string }; workspace: { memberCount: number } };
+    ).json<{ machine: { sharing: string }; workspace: { memberCount: number } }>();
 
   test("claim reports the workspace's member count, for the connect prompt", async () => {
     const { workspace } = await enroll("cli-share-count");
@@ -1590,12 +1614,12 @@ describe("sharing from the machine's own CLI (#244)", () => {
     expect((await me(token)).machine.sharing).toBe("only_me");
     const response = await fromCli(token, "anyone");
     expect(response.status).toBe(200);
-    expect(((await response.json()) as { machine: { sharing: string } }).machine.sharing).toBe(
+    expect((await response.json<{ machine: { sharing: string } }>()).machine.sharing).toBe(
       "anyone",
     );
     expect((await me(token)).machine.sharing).toBe("anyone");
 
-    const { items } = (await (await call("/activity", cookie)).json()) as ActivityPage;
+    const { items } = await (await call("/activity", cookie)).json<ActivityPage>();
     const [change] = items.filter((item) => item.type === "machine.sharing_changed");
     expect(change).toMatchObject({
       data: { machineName: "studio", sharing: "anyone", via: "cli" },
@@ -1635,17 +1659,19 @@ describe("pausing a machine", () => {
     const response = await call(`/machines/${machine.id}/pause`, cookie, {});
     expect(response.status).toBe(200);
 
-    const { machine: paused } = (await response.json()) as {
+    const { machine: paused } = await response.json<{
       machine: { paused: { at: string; by: string | null } | null };
-    };
+    }>();
 
     expect(paused.paused).toEqual({ at: expect.any(String), by: expect.any(String) });
     // Still enrolled: the token works and the machine is listed.
     expect(await verifyMachineToken(createDb(env.DB), token)).not.toBeNull();
 
-    const { machines } = (await (await call("/machines", cookie)).json()) as {
+    const { machines } = await (
+      await call("/machines", cookie)
+    ).json<{
       machines: { id: string; paused: unknown }[];
-    };
+    }>();
 
     expect(machines).toEqual([expect.objectContaining({ id: machine.id, paused: paused.paused })]);
     // Its open connection hears about it, with who did it.
@@ -1659,13 +1685,13 @@ describe("pausing a machine", () => {
     await call(`/machines/${machine.id}/pause`, cookie, {});
     const resumed = await call(`/machines/${machine.id}/resume`, cookie, {});
     expect(resumed.status).toBe(200);
-    expect(((await resumed.json()) as { machine: { paused: unknown } }).machine.paused).toBeNull();
+    expect((await resumed.json<{ machine: { paused: unknown } }>()).machine.paused).toBeNull();
     expect(link(machine.id).notifyPaused.mock.calls).toEqual([
       [true, expect.any(String)],
       [false, null],
     ]);
 
-    const { items } = (await (await call("/activity", cookie)).json()) as ActivityPage;
+    const { items } = await (await call("/activity", cookie)).json<ActivityPage>();
     expect(items.slice(0, 2)).toMatchObject([
       { type: "machine.resumed", data: { machineName: "studio", via: "dashboard" }, actor: {} },
       { type: "machine.paused", data: { machineName: "studio", via: "dashboard" }, actor: {} },
@@ -1679,12 +1705,12 @@ describe("pausing a machine", () => {
     const paused = await fromCli(token, "pause");
     expect(paused.status).toBe(200);
     expect(
-      ((await paused.json()) as { machine: { paused: { by: string | null } } }).machine.paused.by,
+      (await paused.json<{ machine: { paused: { by: string | null } } }>()).machine.paused.by,
     ).toBeNull();
     expect(link(machine.id).notifyPaused).toHaveBeenCalledWith(true, null);
     expect((await fromCli(token, "resume")).status).toBe(200);
 
-    const { items } = (await (await call("/activity", cookie)).json()) as ActivityPage;
+    const { items } = await (await call("/activity", cookie)).json<ActivityPage>();
     expect(items.slice(0, 2)).toMatchObject([
       { type: "machine.resumed", data: { via: "cli" }, actor: null },
       { type: "machine.paused", data: { via: "cli" }, actor: null },
@@ -1733,7 +1759,7 @@ describe("pausing a machine", () => {
       env,
     );
 
-    const body = (await response.json()) as { machine: { paused: unknown } };
+    const body = await response.json<{ machine: { paused: unknown } }>();
     expect(body.machine.paused).toEqual({ at: expect.any(String), by: null });
   });
 });
@@ -1751,7 +1777,7 @@ describe("a machine looking itself up", () => {
     } as never);
     const response = await me({ authorization: `Bearer ${token}` });
     expect(response.status).toBe(200);
-    const body = (await response.json()) as Record<string, JsonObject>;
+    const body = await response.json<Record<string, JsonObject>>();
     expect(body.machine).toMatchObject({
       id: machine.id,
       name: "build-box",
@@ -1814,7 +1840,7 @@ describe("feedback from the machine's own CLI", () => {
     );
 
     expect(response.status, await response.clone().text()).toBe(201);
-    const body = (await response.json()) as { id: string; redacted: number };
+    const body = await response.json<{ id: string; redacted: number }>();
     expect(body).toEqual({ id: expect.any(String), redacted: 1 });
 
     const row = await env.DB.prepare("SELECT * FROM feedback WHERE id = ?")
@@ -1856,7 +1882,7 @@ describe("feedback from the machine's own CLI", () => {
     );
 
     expect(response.status, await response.clone().text()).toBe(201);
-    const { id } = (await response.json()) as { id: string };
+    const { id } = await response.json<{ id: string }>();
 
     const row = await env.DB.prepare("SELECT * FROM feedback WHERE id = ?")
       .bind(id)

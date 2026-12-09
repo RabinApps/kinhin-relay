@@ -219,7 +219,7 @@ describe("queueing", () => {
     await save(cookie, settings);
     await save(cookie, settings);
     const response = await testing.call(env, "/activity?filter=settings", cookie);
-    const { items } = (await response.json()) as { items: { type: string; data: unknown }[] };
+    const { items } = await response.json<{ items: { type: string; data: unknown }[] }>();
     expect(items.filter((item) => item.type === "settings.job_logs")).toEqual([
       expect.objectContaining({ data: expect.objectContaining({ logs: "failed" }) }),
     ]);
@@ -431,7 +431,7 @@ function stubBucket(status = 200) {
 /** The workspace's settings.log_destination entries, newest first, as [target, change, name]. */
 async function destinations(cookie: string) {
   const response = await testing.call(env, "/activity?filter=settings", cookie);
-  const { items } = (await response.json()) as { items: { type: string; data: any }[] };
+  const { items } = await response.json<{ items: { type: string; data: any }[] }>();
 
   return items
     .filter((item) => item.type === "settings.log_destination")
@@ -547,7 +547,7 @@ describe("bucket", () => {
     await saveBucket(cookie, bucketSettings);
     await testing.call(env, "/log-bucket", cookie, {}, "DELETE");
     const response = await testing.call(env, "/activity?filter=settings", cookie);
-    const { items } = (await response.json()) as { items: { type: string; data: any }[] };
+    const { items } = await response.json<{ items: { type: string; data: any }[] }>();
     expect(
       items.filter((item) => item.type === "settings.log_bucket").map((item) => item.data.logs),
     ).toEqual(["off", "failed"]);

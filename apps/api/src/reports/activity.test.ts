@@ -40,7 +40,7 @@ async function activity(cookie: string, query = "") {
   const res = await testing.call(env, `/activity${query}`, cookie);
   expect(res.status).toBe(200);
 
-  return (await res.json()) as ActivityPage;
+  return await res.json<ActivityPage>();
 }
 
 describe("Activity log", () => {

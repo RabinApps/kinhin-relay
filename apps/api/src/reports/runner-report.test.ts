@@ -88,7 +88,7 @@ async function report(cookie: string, key: string, query = "") {
 
   if (res.status !== 200) throw new Error(await res.text());
 
-  return (await res.json()) as RunnerReport;
+  return await res.json<RunnerReport>();
 }
 
 describe("runner report", () => {

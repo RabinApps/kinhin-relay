@@ -292,7 +292,7 @@ describe("membership from GitHub (#317)", () => {
       const response = await testing.call(env, "/auth/organization/list", cookie);
       expect(response.status).toBe(200);
 
-      return ((await response.json()) as { id: string }[]).map((workspace) => workspace.id);
+      return (await response.json<{ id: string }[]>()).map((workspace) => workspace.id);
     };
 
     // testing.signIn marks them as just synced.
@@ -334,7 +334,7 @@ describe("membership from GitHub (#317)", () => {
 
       expect(response.status).toBe(200);
 
-      return ((await response.json()) as { id: string }[]).map((workspace) => workspace.id);
+      return (await response.json<{ id: string }[]>()).map((workspace) => workspace.id);
     };
 
     // The sync hasn't run yet, so the new install isn't listed...

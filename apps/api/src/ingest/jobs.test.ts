@@ -94,7 +94,7 @@ function jobEvent(
 async function activity(cookie: string, query = "") {
   const res = await testing.call(env, `/activity${query}`, cookie);
   expect(res.status).toBe(200);
-  const page = (await res.json()) as ActivityPage;
+  const page = await res.json<ActivityPage>();
 
   return {
     items: page.items,

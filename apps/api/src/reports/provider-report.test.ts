@@ -49,7 +49,7 @@ function timing(installationId: number, seconds: number, job: Partial<Timing> = 
 async function report<T = ProviderReport>(cookie: string, path: string) {
   const res = await testing.call(env, path, cookie);
 
-  return { status: res.status, body: (await res.json()) as T };
+  return { status: res.status, body: await res.json<T>() };
 }
 
 describe("provider report", () => {
