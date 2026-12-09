@@ -103,6 +103,8 @@ export interface Env extends AccessEnv {
   // The MCP server's URL (apps/agents): the audience agent access tokens are issued for.
   AGENTS_MCP_URL: string;
   BETTER_AUTH_SECRET: string;
+  // "true" only under `alchemy dev`: email sign-in with a logged code (src/auth/local-sign-in.ts).
+  LOCAL_SIGN_IN?: string;
   // Comma-separated origin patterns of dashboard previews allowed to sign in (see auth.ts).
   PREVIEW_ORIGINS?: string;
   // Parent domain the session cookie is shared on for hosts under it (see auth.ts).

@@ -190,6 +190,23 @@ function authSecret(config: DeployConfig, dev: boolean) {
   );
 }
 
+// `alchemy dev` serves everything on http://localhost:3000, which Better Auth needs as its origin.
+function dashboardOrigin(config: DeployConfig, dev: boolean) {
+  return Match.value({ dev, empty: config.dashboardUrl === "" }).pipe(
+    Match.when({ dev: true, empty: true }, () => "http://localhost:3000"),
+    Match.orElse(() => config.dashboardUrl),
+  );
+}
+
+// Email sign-in with a one-time code that the API logs instead of sending (apps/api/src/auth/
+// local-sign-in.ts). Only `alchemy dev` turns it on, for local work and the e2e suite.
+function localSignIn(dev: boolean): { LOCAL_SIGN_IN?: string } {
+  return Match.value(dev).pipe(
+    Match.when(true, () => ({ LOCAL_SIGN_IN: "true" })),
+    Match.orElse(() => ({})),
+  );
+}
+
 // `alchemy dev` serves the dashboard, and so the whole app, on port 3000.
 function devServer(dev: boolean): Partial<Pick<Cloudflare.Website.ViteProps, "dev">> {
   return Match.value(dev).pipe(
@@ -208,6 +225,7 @@ export const kinhinRelay = Effect.gen(function* () {
   if (!dev && missing.length > 0)
     return yield* Effect.die(new Error(`Set ${missing.join(", ")} before deploying.`));
   const prefix = `kinhin-relay-${stage}`;
+  const dashboardUrl = dashboardOrigin(config, dev);
 
   const db = yield* Cloudflare.D1.Database("db", {
     name: prefix,
@@ -300,9 +318,9 @@ export const kinhinRelay = Effect.gen(function* () {
         simple: { limit: 30, period: 60 },
       }),
       AI_GATEWAY_ID: `${prefix}-ai-gateway`,
-      BETTER_AUTH_URL: config.dashboardUrl,
-      DASHBOARD_URL: config.dashboardUrl,
-      AGENTS_MCP_URL: config.dashboardUrl === "" ? "" : `${config.dashboardUrl}/mcp`,
+      BETTER_AUTH_URL: dashboardUrl,
+      DASHBOARD_URL: dashboardUrl,
+      AGENTS_MCP_URL: dashboardUrl === "" ? "" : `${dashboardUrl}/mcp`,
       BETTER_AUTH_SECRET: authSecret(config, dev),
       GITHUB_APP_ID: config.githubAppId,
       GITHUB_APP_SLUG: config.githubAppSlug,
@@ -311,6 +329,7 @@ export const kinhinRelay = Effect.gen(function* () {
       GITHUB_CHECKS_APP_ID: config.githubChecksAppId,
       GITHUB_SPEND_APP_ID: config.githubSpendAppId,
       DEAD_LETTER_ALERT_THRESHOLD: "10",
+      ...localSignIn(dev),
       ...present("BOAT_OAUTH_CLIENT_ID", config.boatOauthClientId, same),
       ...present("GROUNDBOX_OAUTH_CLIENT_ID", config.groundboxOauthClientId, same),
       ...present("FEEDBACK_EMAIL", config.feedbackEmail, same),
@@ -356,8 +375,8 @@ export const kinhinRelay = Effect.gen(function* () {
     rules: [{ type: "Text", globs: ["**/*.md"] }],
     env: {
       API: api,
-      MCP_URL: `${config.dashboardUrl}/mcp`,
-      AUTH_ISSUER: `${config.dashboardUrl}/api/auth`,
+      MCP_URL: `${dashboardUrl}/mcp`,
+      AUTH_ISSUER: `${dashboardUrl}/api/auth`,
       LIMITER: Cloudflare.RateLimit("LIMITER", {
         namespaceId: 4101,
         simple: { limit: 120, period: 60 },

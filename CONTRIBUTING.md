@@ -48,7 +48,7 @@ Write code in TypeScript and put tests next to the code they cover, as `*.test.t
 
 The CLI (`apps/cli`) needs Rust (rustup); `cargo test` there runs its tests, and `nub run kinhin-relay` runs it.
 
-To run the whole app locally, run `nub run dev`. It starts the dashboard, site, API, webhooks and MCP server with `alchemy dev` on http://localhost:3000, with local D1, queues, Durable Objects and Workflows, and it needs no Cloudflare account. Copy [`.env.example`](.env.example) to `.env` only to add optional values, such as your own GitHub App for signing in with GitHub. The CLI reads `KINHIN_RELAY_URL` and `KINHIN_RELAY_HOME` from the shell (see [`apps/cli`](apps/cli)).
+To run the whole app locally, run `nub run dev`. It starts the dashboard, site, API, webhooks and MCP server with `alchemy dev` on http://localhost:3000, with local D1, queues, Durable Objects and Workflows, and it needs no Cloudflare account. Copy [`.env.example`](.env.example) to `.env` only to add optional values, such as your own GitHub App for signing in with GitHub. Without one, sign in on the login page with any email address: `nub run dev:code` prints the code, which the API logs instead of emailing. On `/device`, **Approve without GitHub** approves a machine, such as `kinhin auth relay --server http://localhost:3000`, without a workspace. The CLI reads `KINHIN_RELAY_URL` and `KINHIN_RELAY_HOME` from the shell (see [`apps/cli`](apps/cli)).
 
 ## Commits and pull requests
 

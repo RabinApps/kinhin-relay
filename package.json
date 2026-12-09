@@ -48,7 +48,8 @@
     "infra:plan": "nub run --filter @kinhin-relay/infra plan",
     "infra:deploy": "nub run --filter @kinhin-relay/infra deploy",
     "effect:diagnostics": "nub run --filter @kinhin-relay/webhooks effect:diagnostics",
-    "dev": "nub run --filter @kinhin-relay/infra dev"
+    "dev": "nub run --filter @kinhin-relay/infra dev",
+    "dev:code": "node scripts/dev-sign-in-code.mts"
   },
   "type": "module",
   "devEngines": {

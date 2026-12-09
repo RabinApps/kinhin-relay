@@ -140,7 +140,8 @@ export const Route = createFileRoute("/device")({
       shouldOpenInstall({
         hasWorkspace: workspaces.length > 0,
         outcome: deps.github,
-        opened: deps.install === "opened",
+        // `nub run dev` often has no GitHub App to install, so the page waits for a click instead.
+        opened: deps.install === "opened" || import.meta.env.DEV,
       })
     )
       return openInstall(returnPath(deps));
@@ -442,8 +443,22 @@ function ConnectGitHubStep({ outcome }: { outcome?: GitHubOutcome }) {
           {/* A full page load: this leaves the dashboard for GitHub's install page. */}
           <a href={githubInstallHref(back)}>Install on GitHub</a>
         </Button>
+        {import.meta.env.DEV && <SkipGitHubLocally />}
       </CardContent>
     </Card>
+  );
+}
+
+// Under `nub run dev` there is often no GitHub App. Approving needs no workspace (onboardingStep), so
+// carry on as if an org owner still has to accept the install.
+function SkipGitHubLocally() {
+  const url = new URL(window.location.href);
+  url.searchParams.set("github", "requested");
+
+  return (
+    <Button asChild variant="outline" className="w-full">
+      <a href={`${url.pathname}${url.search}`}>Approve without GitHub (local development)</a>
+    </Button>
   );
 }
 

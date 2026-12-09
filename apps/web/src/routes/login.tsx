@@ -2,6 +2,7 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Brand } from "@/components/brand";
 import { LegalNotice } from "@/components/legal-notice";
+import { LocalSignIn } from "@/components/local-sign-in";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { authDisabled, getSession, signIn } from "@/lib/auth-client";
@@ -102,6 +103,7 @@ function LoginPage() {
               </p>
             )}
             {error && <p className="text-sm text-destructive">{error}</p>}
+            {import.meta.env.DEV && <LocalSignIn next={next ?? "/runners"} />}
             <LegalNotice action="signing in" />
           </CardContent>
         </Card>

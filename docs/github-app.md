@@ -80,7 +80,7 @@ Better Auth uses the App's OAuth client as its GitHub provider (`GITHUB_APP_CLIE
 - Callback URLs, in this order:
   1. `<BETTER_AUTH_URL>/api/github/setup`. **Request user authorization (OAuth) during installation** is on, so GitHub signs the user in as part of the install and then sends them to the _first_ callback URL (with `code` and `installation_id`, plus the install link's `state` when GitHub keeps it). That has to be the setup route, which links the installation, or signs a new user in and hands them back to `/device` (`apps/api/src/routes/github.ts`). It signs a new user in with that `code` only when the signup's `state` came back and matches the browser's signup cookie; otherwise it starts a normal sign-in.
   2. `<BETTER_AUTH_URL>/api/auth/callback/github`, where every sign-in returns. Better Auth names it explicitly, so its place in the list doesn't matter.
-  3. `http://localhost:8787/api/auth/callback/github` for local development.
+  3. `http://localhost:3000/api/auth/callback/github` for local development (`nub run dev`).
 - Setup URL: greyed out while OAuth during installation is on; GitHub uses the first callback URL instead. **Redirect on update** stays on and goes there too.
 
 The private key lives in the Cloudflare Secrets Store as `GITHUB_APP_PRIVATE_KEY`, in PKCS#8 form (see [apps/api/README.md](../apps/api/README.md#deploy)).

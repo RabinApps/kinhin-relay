@@ -158,6 +158,7 @@ const API_EVENTS = [
   "report_cache.put_failed",
   "d1.read_retried",
   "auth.log",
+  "auth.local_sign_in_code",
   "flags.evaluation_failed",
   "admin.change",
   "runner.registered_on_org",
