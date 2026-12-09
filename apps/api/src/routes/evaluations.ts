@@ -96,7 +96,7 @@ export const evaluationHandlers = {
     const { installed, account } = await workspaceProviderApps(c.env, c.var.db, c.var.workspace.id);
 
     return {
-      installed: installed === null ? null : (installed as string[]).includes(provider),
+      installed: installed === null ? null : installed.some((id) => id === provider),
       account,
       workspace: { id: c.var.workspace.id, name: c.var.workspace.name, slug: c.var.workspace.slug },
       canStart: canManage(c.var.role),

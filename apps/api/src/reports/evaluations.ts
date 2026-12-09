@@ -1098,7 +1098,7 @@ export async function evaluationReport(
           .select(jobColumns)
           .from(jobs)
           .where(and(eq(jobs.repositoryId, row.repositoryId), eq(jobs.runId, row.runId)))
-      : Promise.resolve([] as JobRow[]),
+      : Promise.resolve<JobRow[]>([]),
     baselineSpans(db, workspaceId, row.repositoryId, row.workflowPath, row.createdAt.getTime()),
     loadPriceBook(db),
     routedRunsSince(db, workspaceId, {
@@ -1140,7 +1140,7 @@ export async function evaluationReport(
       ms: done ? spanMs(attemptJobs) : null,
       usd: done ? usdOf(attemptJobs) : null,
       jobs: attemptJobs
-        .map((job) => ({
+        .map((job): AttemptJob => ({
           id: job.id,
           name: job.name,
           status: job.completedAt ? "done" : job.startedAt ? "running" : "queued",
@@ -1150,7 +1150,7 @@ export async function evaluationReport(
           usd: job.completedAt ? usdOf([job]) : null,
           onProvider: providerJob(job),
         }))
-        .sort((a, b) => a.name.localeCompare(b.name)) as AttemptJob[],
+        .sort((a, b) => a.name.localeCompare(b.name)),
     };
   });
 
@@ -1292,7 +1292,7 @@ export function jobRate(
 }
 
 function providerRate(book: PriceBook, provider: string, label: string, at: number) {
-  const listed = listRate(book, provider as HostedProviderId, label, at);
+  const listed = listRate(book, provider, label, at);
 
   if (listed !== null) return listed;
   const perMinute = providerPlans(provider)?.perMinute;

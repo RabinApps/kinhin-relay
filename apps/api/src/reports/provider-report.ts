@@ -1,4 +1,3 @@
-import { keysOf } from "@kinhin-relay/api-types";
 // The provider pages: what this workspace's jobs did on each provider over the last few days, in
 // total and per runner type, with an estimated cost. Read from job_timing like Job times
 // (src/reports/job-times.ts), with the same rows, environments and sample buckets, so the numbers match
@@ -7,6 +6,8 @@ import { keysOf } from "@kinhin-relay/api-types";
 // Database cost: one or two statements, each a range of job_timing_installation_idx (the
 // workspace's installations, completed in the window), grouped by the columns environmentFor reads.
 // The provider is worked out from each group's labels afterwards, since it's derived and not stored.
+import { parseStoredLabels } from "../db/labels.ts";
+import { keysOf } from "@kinhin-relay/api-types";
 import { environmentFor } from "./environments.ts";
 import { cents, classRate, pricePeriods, rateFor, runnerClass } from "./runner-rates.ts";
 import {
@@ -270,7 +271,7 @@ async function runnerGroups(db: Db, workspaceId: string, window: Window, now: nu
   const groups = new Map<string, Group>();
 
   for (const row of rows) {
-    const labels = JSON.parse(row.labels) as string[];
+    const labels = parseStoredLabels(row.labels);
     const env = environmentFor(labels, row.runner_group_name, null);
     const provider = providerOfEnvironment(env.key, isCatalogProvider);
 
@@ -430,7 +431,7 @@ export function labelProviders() {
     let provider = seen.get(pair);
 
     if (provider === undefined) {
-      const env = environmentFor(JSON.parse(labels) as string[], runnerGroupName, null);
+      const env = environmentFor(parseStoredLabels(labels), runnerGroupName, null);
       provider = providerOfEnvironment(env.key, isCatalogProvider);
       seen.set(pair, provider);
     }

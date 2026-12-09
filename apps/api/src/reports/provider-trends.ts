@@ -5,6 +5,7 @@
 // Database cost: one statement, a range of job_timing_installation_idx like the rest of the page,
 // grouped by bar and the columns environmentFor reads, with each group's waits and run times
 // concatenated so the percentiles are exact.
+import { parseStoredLabels } from "../db/labels.ts";
 import { environmentFor } from "./environments.ts";
 import { OK, RUNNER_FAILED, WAIT_MS } from "./job-sql.ts";
 import { sql } from "drizzle-orm";
@@ -67,9 +68,9 @@ export function percentilesOf(values: number[]): Percentiles {
   if (values.length < MIN_VALUES) return null;
   const sorted = values.toSorted((a, b) => a - b);
 
-  return Object.fromEntries(
-    PERCENTILES.map((p) => [`p${p}`, quantile(sorted, p / 100)!]),
-  ) as Percentiles;
+  const at = (p: Percentile) => quantile(sorted, p / 100)!;
+
+  return { p50: at(50), p75: at(75), p90: at(90), p95: at(95), p99: at(99) };
 }
 
 /** `provider`'s runner types over `window`, a point each of `buckets`. */
@@ -106,7 +107,7 @@ export async function providerTrends(
 
   for (const row of rows) {
     if (providerOf(row.labels, row.runner_group_name) !== provider) continue;
-    const env = environmentFor(JSON.parse(row.labels) as string[], row.runner_group_name, null);
+    const env = environmentFor(parseStoredLabels(row.labels), row.runner_group_name, null);
 
     const group = groups.get(env.key) ?? {
       env,

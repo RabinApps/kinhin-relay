@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
@@ -17,6 +18,9 @@ import type { Env } from "../env.ts";
 import { log } from "../log.ts";
 import { addLoopsContact } from "../loops.ts";
 import { enqueueOperatorPing } from "../operator/ping-queue.ts";
+
+// The device code Better Auth just issued.
+const DeviceCodeAnswer = z.object({ device_code: z.string() });
 
 // Preview dashboards (Workers preview URLs) reach this Worker through their own API
 // service binding, so requests arrive with the preview host. PREVIEW_ORIGINS lists their origin
@@ -171,10 +175,10 @@ export function createAuth(
 
         if (ctx.path === "/device/code") {
           // Remember where the CLI asked from, for the approval page (src/machines/device-origin.ts).
-          const deviceCode = (ctx.context.returned as { device_code?: unknown } | null)
-            ?.device_code;
+          const answer = DeviceCodeAnswer.safeParse(ctx.context.returned);
 
-          if (typeof deviceCode !== "string") return;
+          if (!answer.success) return;
+          const deviceCode = answer.data.device_code;
           const origin = requestOrigin(ctx.request);
           await createDb(env.DB)
             .update(schema.deviceCode)

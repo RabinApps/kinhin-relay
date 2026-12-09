@@ -14,6 +14,7 @@
 // (feedback/store.ts) changes no workspace state, only records what the agent reports,
 // rate-limited per user.
 
+import { z } from "zod";
 import { bearerToken } from "./bearer.ts";
 import { mcp } from "@better-auth/mcp";
 import { extendOAuthProvider } from "@better-auth/oauth-provider";
@@ -22,7 +23,7 @@ import { AppError } from "@kinhin-relay/errors";
 import { APIError } from "better-auth/api";
 import { verifyJwsAccessToken } from "better-auth/oauth2";
 import { decodeProtectedHeader } from "jose";
-import type { Auth, Session } from "./auth.ts";
+import type { Auth } from "./auth.ts";
 import { createDb, schema, type Db } from "../db/index.ts";
 import type { Env } from "../env.ts";
 import { NOTIFICATION_TYPES, type NotificationType } from "../notifications.ts";
@@ -137,8 +138,8 @@ export async function agentClientName(db: Db, clientId: string) {
 }
 
 /** The grant the workspace picker last wrote for this session, while consent may still use it. */
-export async function pendingGrant(db: Db, sessionId: unknown, userId: string) {
-  if (typeof sessionId !== "string") return null;
+export async function pendingGrant(db: Db, sessionId: string | undefined, userId: string) {
+  if (!sessionId) return null;
 
   const [grant] = await db
     .select({ id: schema.agentGrant.id })
@@ -277,13 +278,14 @@ export async function agentSession(env: Env, auth: Auth, token: string) {
     return null;
   }
 
-  const scopes = typeof claims.scope === "string" ? claims.scope.split(" ") : [];
+  const scopes = z.string().catch("").parse(claims.scope).split(" ").filter(Boolean);
 
   if (!scopes.includes(AGENT_READ_SCOPE)) return null;
   const db = createDb(env.DB);
-  const grantId = claims[GRANT_CLAIM];
+  const grant = z.string().safeParse(claims[GRANT_CLAIM]);
 
-  if (typeof grantId !== "string") return null;
+  if (!grant.success) return null;
+  const grantId = grant.data;
 
   // Read live, so disconnecting a workspace in Settings takes effect on the next request.
   const [workspaces, [user]] = await Promise.all([
@@ -294,7 +296,7 @@ export async function agentSession(env: Env, auth: Auth, token: string) {
   if (workspaces.length === 0 || !user) return null;
 
   return {
-    user: user as Session["user"],
+    user,
     agent: { grantId, clientId: String(claims.azp), workspaces } satisfies AgentPrincipal,
   };
 }

@@ -1,12 +1,8 @@
 import { type MachineRunners, machineRunnersOf } from "@kinhin-relay/runner-order";
 import { and, eq, isNotNull, isNull, or } from "drizzle-orm";
 import { type Db, schema } from "../db/index.ts";
-import {
-  matchLabels,
-  parseStoredLabels,
-  runnerStatus,
-  type GroupAccess,
-} from "../github/github-runners.ts";
+import { parseStoredLabels } from "../db/labels.ts";
+import { matchLabels, runnerStatus, type GroupAccess } from "../github/github-runners.ts";
 import type { GitHubRunner } from "../github/runners-api.ts";
 import { inWorkspace } from "../machines/machines.ts";
 import {

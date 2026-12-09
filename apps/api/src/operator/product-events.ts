@@ -15,7 +15,7 @@
  * names. Someone who turned analytics off (user.analytics_off_at) never appears under their own id:
  * their part in a workspace's event goes to the workspace instead, and their signup isn't sent.
  */
-import type { ActivityEvent } from "@kinhin-relay/activity";
+import { ActivityEvent } from "@kinhin-relay/activity";
 import { and, eq, gte, inArray, isNotNull, like, lt, or, sql } from "drizzle-orm";
 import { type Db, createDb, schema } from "../db/index.ts";
 import type { Env } from "../env.ts";
@@ -269,7 +269,10 @@ export async function collectProductEvents(
 
   for (const row of logged) {
     if (ours.has(row.workspaceId)) continue;
-    const event = activityProductEvent({ type: row.type, data: row.data } as ActivityEvent);
+    // recordEvent checked each row against its type's schema, so only a row older than a schema
+    // change fails here.
+    const parsed = ActivityEvent.safeParse({ type: row.type, data: row.data });
+    const event = parsed.success ? activityProductEvent(parsed.data) : null;
 
     if (!event) continue;
     events.push({
@@ -334,7 +337,7 @@ export function activityProductEvent(
       return {
         name: "runner_order_changed",
         properties: {
-          ...via(row.data),
+          ...via("via" in row.data ? row.data : {}),
           scope: row.data.repository ? "repo" : "workspace",
           action: "set",
           steps: row.data.steps.length,
@@ -370,7 +373,7 @@ export function activityProductEvent(
       return {
         name: "setting_changed",
         properties: {
-          ...via(row.data as { via?: string; agent?: string }),
+          ...via("via" in row.data ? row.data : {}),
           setting: row.type.slice("settings.".length),
         },
       };

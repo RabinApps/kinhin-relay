@@ -1,3 +1,4 @@
+import { z } from "zod";
 import type { RequestContext } from "../request-context.ts";
 import type { RequestInput } from "../effect/request.ts";
 /**
@@ -21,12 +22,16 @@ import { log } from "../log.ts";
 // The most a bulk replay sends at once. Fix the cause first, then replay a slice.
 export const MAX_BULK_REPLAY = 100;
 
-function filterFrom(input: { event?: unknown; repository?: unknown }): DeadLetterFilter {
-  return {
-    event: typeof input.event === "string" && input.event ? input.event : undefined,
-    repository:
-      typeof input.repository === "string" && input.repository ? input.repository : undefined,
-  };
+// A replay's filter: a field that isn't a string reads as left out.
+const FilterBody = z
+  .object({
+    event: z.string().optional().catch(undefined),
+    repository: z.string().optional().catch(undefined),
+  })
+  .catch({});
+
+function filterFrom(input: { event?: string; repository?: string }): DeadLetterFilter {
+  return { event: input.event || undefined, repository: input.repository || undefined };
 }
 
 export const adminWebhookRoutes = {
@@ -42,12 +47,7 @@ export const adminWebhookRoutes = {
   // Bulk replay: everything matching a filter, newest first, up to MAX_BULK_REPLAY. A filter is
   // required, so "replay everything" is never one click.
   postDeadLettersReplay: async (c: RequestContext, input: RequestInput) => {
-    const body = (input.body ?? {}) as {
-      event?: unknown;
-      repository?: unknown;
-    };
-
-    const filter = filterFrom(body);
+    const filter = filterFrom(FilterBody.parse(input.body ?? {}));
 
     if (!filter.event && !filter.repository) {
       throw new AppError("INVALID_REQUEST");

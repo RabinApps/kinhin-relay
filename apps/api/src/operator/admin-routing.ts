@@ -12,8 +12,9 @@ import { type Db, schema } from "../db/index.ts";
 import { internalWorkspaceIds } from "./internal-workspaces.ts";
 import { testAccounts } from "./operator-pings.ts";
 import { ROUTE_LABEL_PREFIX, ROUTE_TTL_MS } from "../routing/routing.ts";
-import { leadReason, type SetupReason } from "../reports/unroutable.ts";
-import type { JsonObject } from "@kinhin-relay/api-types";
+import { type SetupReason, setupReason } from "../reports/unroutable.ts";
+import { type JsonObject, jsonText } from "@kinhin-relay/api-types";
+import { z } from "zod";
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -30,9 +31,17 @@ export type RoutingRange = keyof typeof ROUTING_RANGES;
  * provider the relay set that the order leaves out). `setup`: the pick stopped before the order,
  * because of how the install or repo is set up.
  */
-export type UnroutableReason =
-  | { kind: "routing"; provider: string; reason: string; count: number }
-  | { kind: "setup"; provider: null; reason: SetupReason; count: number };
+export type UnroutableReason = ReasonKey & { count: number };
+
+/** One reason, without its count. */
+type ReasonKey =
+  | { kind: "routing"; provider: string; reason: string }
+  | { kind: "setup"; provider: null; reason: SetupReason };
+
+const keyOf = (r: ReasonKey): ReasonKey =>
+  r.kind === "routing"
+    ? { kind: r.kind, provider: r.provider, reason: r.reason }
+    : { kind: r.kind, provider: r.provider, reason: r.reason };
 
 export interface RoutingBucket {
   start: string;
@@ -56,7 +65,7 @@ export interface RoutingWorkspace {
   unroutable: number;
   p95WaitMs: number | null;
   /** The most common reason its relays couldn't route, or null when none failed. */
-  topReason: Omit<UnroutableReason, "count"> | null;
+  topReason: ReasonKey | null;
 }
 
 export interface RoutingHealth {
@@ -90,13 +99,24 @@ export function p95(values: number[]): number | null {
   return sorted[Math.ceil(sorted.length * 0.95) - 1]!;
 }
 
-type Walk = { skipped?: { key: string; reason: string }[]; notInOrder?: string[] } | null;
+// A stored walk, read leniently: a part that isn't what this build expects reads as missing.
+const Walk = z
+  .object({
+    skipped: z
+      .array(z.object({ key: z.string(), reason: z.string() }))
+      .optional()
+      .catch(undefined),
+    notInOrder: z.array(z.string()).optional().catch(undefined),
+  })
+  .nullable()
+  .catch(null);
 
 /** The distinct reasons one failed relay gives, from its `job.unroutable` event data. */
-export function unroutableReasons(data: JsonObject): Omit<UnroutableReason, "count">[] {
-  const walk = (data.walk ?? null) as Walk;
+export function unroutableReasons(data: JsonObject): ReasonKey[] {
+  const walk = Walk.parse(data.walk ?? null);
 
-  if (!walk) return [leadReason(data) as Omit<UnroutableReason, "count">];
+  if (!walk)
+    return [{ kind: "setup", provider: null, reason: setupReason(jsonText(data.reason) ?? "") }];
 
   const reasons = [
     ...(walk.skipped ?? []).map((step) => ({ provider: step.key, reason: step.reason })),
@@ -115,7 +135,7 @@ export function unroutableReasons(data: JsonObject): Omit<UnroutableReason, "cou
   });
 }
 
-const reasonKey = (r: Omit<UnroutableReason, "count">) => `${r.kind}:${r.provider}:${r.reason}`;
+const reasonKey = (r: ReasonKey) => `${r.kind}:${r.provider}:${r.reason}`;
 
 /** A job on a machine's label: queued at `createdAt`, waiting until `endAt` (null: still waiting). */
 interface MachineJob {
@@ -297,7 +317,7 @@ export async function routingHealth(
       const known = reasonCounts.get(key);
 
       if (known) known.count += 1;
-      else reasonCounts.set(key, { ...reason, count: 1 } as UnroutableReason);
+      else reasonCounts.set(key, { ...reason, count: 1 });
       t.reasons.set(key, (t.reasons.get(key) ?? 0) + 1);
     }
   }
@@ -320,7 +340,7 @@ export async function routingHealth(
     machineJobs.push({ workspaceId, createdAt, startedAt, endAt });
   }
 
-  const waitsByBucket = Array.from({ length: bucketCount }, () => [] as number[]);
+  const waitsByBucket = Array.from({ length: bucketCount }, (): number[] => []);
   const allWaits: number[] = [];
   let waitingNow = 0;
   let oldestWaiting: number | null = null;
@@ -369,13 +389,7 @@ export async function routingHealth(
       queued: t.queued,
       unroutable: t.unroutable,
       p95WaitMs: p95(t.waits),
-      topReason: topReason
-        ? ({
-            kind: topReason.kind,
-            provider: topReason.provider,
-            reason: topReason.reason,
-          } as RoutingWorkspace["topReason"])
-        : null,
+      topReason: topReason ? keyOf(topReason) : null,
     });
   }
 

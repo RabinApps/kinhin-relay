@@ -1,5 +1,5 @@
 // Writes to a workspace's Activity log. Reading it, for the Activity page, is activity.ts.
-import { ActivityEvent } from "@kinhin-relay/activity";
+import { ActivityEvent, type ActivityEventType } from "@kinhin-relay/activity";
 import { type Db, schema } from "../db/index.ts";
 import { enqueueOperatorPing } from "../operator/ping-queue.ts";
 
@@ -18,7 +18,18 @@ export type NewActivityEvent = ActivityEvent & {
  * so a bad event throws here instead of breaking the page later. A job's event is written at most
  * once per type: a repeat (a redelivered webhook) is ignored.
  */
-export async function recordEvent(db: Db, event: NewActivityEvent) {
+export function recordEvent(db: Db, event: NewActivityEvent) {
+  return recordAssembledEvent(db, event);
+}
+
+/**
+ * recordEvent for an event put together from parts, such as a settings change and who made it,
+ * whose type and data TypeScript can't pair up. The schema check is the same.
+ */
+export async function recordAssembledEvent(
+  db: Db,
+  event: Omit<NewActivityEvent, "type" | "data"> & { type: ActivityEventType; data: object },
+) {
   const { type, data } = ActivityEvent.parse({ type: event.type, data: event.data });
   await db
     .insert(table)

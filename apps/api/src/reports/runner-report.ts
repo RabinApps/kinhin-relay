@@ -7,6 +7,7 @@
 // environmentFor reads, like the Performance summary, since the environment is derived and not
 // stored; its recent jobs are a second, newest-first read of that range that stops at RECENT_LIMIT.
 // A machine's connections are a range of activity_event_type_idx.
+import { parseStoredLabels } from "../db/labels.ts";
 import { environmentFor, nameMachines } from "./environments.ts";
 import { FAILED, NOT_PICKED_UP, OK, SAMPLES, windowWhere } from "./job-sql.ts";
 import { and, asc, eq, gte, inArray, lt, type SQL, sql } from "drizzle-orm";
@@ -157,7 +158,7 @@ export async function runnerReport(
     let env = envs.get(combo);
 
     if (!env) {
-      env = environmentFor(JSON.parse(labels) as string[], group, machine);
+      env = environmentFor(parseStoredLabels(labels), group, machine);
       envs.set(combo, env);
     }
 

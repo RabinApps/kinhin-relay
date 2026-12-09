@@ -1,4 +1,4 @@
-import { type NewActivityEvent, recordEvent } from "../ingest/activity-log.ts";
+import { recordAssembledEvent } from "../ingest/activity-log.ts";
 import type { ActivityEvent } from "@kinhin-relay/activity";
 import { agentClientName } from "./agent-auth.ts";
 import type { RequestContext } from "../request-context.ts";
@@ -62,11 +62,11 @@ function insertChange(
   event: SettingsChange,
   { userId, ...via }: ChangeActor,
 ) {
-  // recordEvent checks the data against the type's schema.
-  return recordEvent(c.var.db, {
+  // recordAssembledEvent checks the data against the type's schema.
+  return recordAssembledEvent(c.var.db, {
     workspaceId,
     actorUserId: userId,
     type: event.type,
     data: { ...event.data, ...via },
-  } as NewActivityEvent);
+  });
 }

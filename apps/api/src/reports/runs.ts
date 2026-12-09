@@ -9,6 +9,7 @@
 // an installation index (job_timing_installation_idx, workflow_run_installation_idx) over the
 // window, never a scan. The job list is one range of job_timing_installation_idx, newest first and
 // capped. One run's jobs are a range of job_timing_run_idx.
+import { parseStoredLabels } from "../db/labels.ts";
 import { purgeBefore } from "../ingest/purge.ts";
 import { environmentFor, nameMachines } from "./environments.ts";
 import { DURATION_MS, inWorkspace, PICK, RAN_ON_RUNNER } from "./job-sql.ts";
@@ -630,7 +631,7 @@ export async function listRuns(
 
       if (!env) {
         const [labels, runnerGroup, machine] = raw.split("\u001f");
-        env = environmentFor(JSON.parse(labels) as string[], runnerGroup || null, machine || null);
+        env = environmentFor(parseStoredLabels(labels), runnerGroup || null, machine || null);
         parsed.set(raw, env);
       }
 

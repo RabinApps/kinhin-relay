@@ -4,12 +4,13 @@
 //
 // Database cost: one statement, a range of activity_event_type_idx (the workspace, `job.unroutable`,
 // the window).
-import type { SkipReason } from "@kinhin-relay/activity";
+import { SKIP_REASONS, type SkipReason } from "@kinhin-relay/activity";
 import { and, desc, eq, gte, lt } from "drizzle-orm";
 import { type Db, schema } from "../db/index.ts";
 import { topSkip } from "../routing/routing.ts";
 import type { Window } from "./report-window.ts";
-import type { JsonObject } from "@kinhin-relay/api-types";
+import { type Json, type JsonObject, jsonNumber, jsonText } from "@kinhin-relay/api-types";
+import { z } from "zod";
 
 /** A pick that stopped before the runner order, because of how the install or repo is set up. */
 export type SetupReason =
@@ -62,25 +63,39 @@ export interface UnroutableReport {
   reasons: UnroutableReason[];
 }
 
-type Walk = { skipped?: { key: string; reason: SkipReason }[] } | null;
+// A stored walk, read leniently: a skip whose reason this build doesn't know is left out.
+const Walk = z
+  .object({
+    skipped: z
+      .array(
+        z
+          .object({ key: z.string(), reason: z.enum(SKIP_REASONS) })
+          .nullable()
+          .catch(null),
+      )
+      .optional()
+      .catch(undefined),
+  })
+  .nullable()
+  .catch(null);
 
 /** The reason one failed relay is counted under, from its `job.unroutable` event data. */
 export function leadReason(data: JsonObject): FailureReason | null {
-  const walk = (data.walk ?? null) as Walk;
+  const walk = Walk.parse(data.walk ?? null);
 
   if (!walk) {
-    const message = typeof data.reason === "string" ? data.reason : "";
+    const message = jsonText(data.reason) ?? "";
 
     return { kind: "setup", provider: null, reason: setupReason(message) };
   }
 
-  const top = topSkip(walk.skipped ?? []);
+  const top = topSkip((walk.skipped ?? []).filter((skip) => skip !== null));
 
   return top ? { kind: "routing", provider: top.key, reason: top.reason } : null;
 }
 
-const str = (value: unknown) => (typeof value === "string" ? value : null);
-const num = (value: unknown) => (typeof value === "number" ? value : null);
+const str = (value: Json | undefined) => jsonText(value) ?? null;
+const num = (value: Json | undefined) => jsonNumber(value) ?? null;
 
 export async function unroutableReport(
   db: Db,

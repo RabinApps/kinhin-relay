@@ -6,7 +6,7 @@ import {
   retrySettingsSchema,
   runnerStepSchema,
 } from "@kinhin-relay/runner-order";
-import { TARGET_PLATFORM_NAMES, type TargetPlatform } from "@kinhin-relay/providers";
+import { TARGET_PLATFORMS } from "@kinhin-relay/providers";
 import { z } from "zod";
 
 // The workspace's audit log: one append-only row per thing that happened, newest first on the
@@ -300,9 +300,7 @@ export const RouteWalk = z.object({
       // no_size: the job's size, in vCPUs, and the platform its relay's `os` and `arch` asked
       // for. Left out of a relay with no shape, which is Linux x64.
       vcpus: z.number().optional(),
-      platform: z
-        .enum(Object.keys(TARGET_PLATFORM_NAMES) as [TargetPlatform, ...TargetPlatform[]])
-        .optional(),
+      platform: z.enum(TARGET_PLATFORMS).optional(),
     }),
   ),
   notInOrder: z.array(z.enum(RUNNER_KEYS)),
@@ -312,6 +310,24 @@ export const RouteWalk = z.object({
 });
 
 export type RouteWalk = z.infer<typeof RouteWalk>;
+
+/** A `job.unroutable` event's data. */
+export const UnroutableData = z.object({
+  repository: z.string(),
+  runId: z.number(),
+  runAttempt: z.number(),
+  workflow: z.string().nullable(),
+  // The relay job's name, e.g. "relay".
+  job: z.string().nullable(),
+  reason: z.string(),
+  walk: RouteWalk.nullable(),
+  // Who started the run (github.actor) and this attempt (github.triggering_actor). Missing on
+  // entries logged before #241.
+  startedBy: GithubActor.nullable().optional(),
+  triggeredBy: GithubActor.nullable().optional(),
+});
+
+export type UnroutableData = z.infer<typeof UnroutableData>;
 
 export const ActivityEvent = z.discriminatedUnion("type", [
   // A machine finished `kinhin-relay connect` enrollment and got its token. Actor: the user who
@@ -484,20 +500,7 @@ export const ActivityEvent = z.discriminatedUnion("type", [
   // null when the pick stopped before the order (e.g. Kinhin Relay can't see the repo).
   z.object({
     type: z.literal("job.unroutable"),
-    data: z.object({
-      repository: z.string(),
-      runId: z.number(),
-      runAttempt: z.number(),
-      workflow: z.string().nullable(),
-      // The relay job's name, e.g. "relay".
-      job: z.string().nullable(),
-      reason: z.string(),
-      walk: RouteWalk.nullable(),
-      // Who started the run (github.actor) and this attempt (github.triggering_actor). Missing on
-      // entries logged before #241.
-      startedBy: GithubActor.nullable().optional(),
-      triggeredBy: GithubActor.nullable().optional(),
-    }),
+    data: UnroutableData,
   }),
   // Kinhin Relay re-ran a job whose runner failed it (apps/api/src/routing/retries.ts): the job's relay was re-run
   // once the run finished, so the relay picked again and the job ran in the next attempt. Logged on

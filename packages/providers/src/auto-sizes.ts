@@ -2,7 +2,7 @@
 // and size, so a relay can ask for a shape (`os`, `arch`, `cpus`, or an input of `auto`) rather
 // than a provider's own label. A size the provider doesn't sell rounds up to its next one: the size
 // is "at least N vCPUs".
-import { hasKey, isOneOf } from "@kinhin-relay/json";
+import { hasKey, isOneOf, keysOf } from "@kinhin-relay/json";
 import type { ProviderId } from "./index.ts";
 
 /** The relay's `os` input values. */
@@ -27,6 +27,9 @@ export const TARGET_PLATFORM_NAMES: Record<TargetPlatform, string> = {
   macos: "macOS",
   "macos-intel": "Intel macOS",
 };
+
+/** Every platform, in TARGET_PLATFORM_NAMES order. */
+export const TARGET_PLATFORMS = keysOf(TARGET_PLATFORM_NAMES);
 
 /**
  * The platform hosted providers run a job of this OS and arch on. No OS is Linux. No arch is the

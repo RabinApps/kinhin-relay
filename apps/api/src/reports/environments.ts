@@ -1,6 +1,7 @@
 // The runner environment a job ran on (a machine, a GitHub-hosted class, a provider's runner type,
 // a self-hosted group), worked out from its labels when a report reads it.
-import type { DeviceKind, Environment } from "@kinhin-relay/api-types";
+import type { Environment } from "@kinhin-relay/api-types";
+import { DeviceKind } from "@kinhin-relay/machine-protocol";
 import { and, inArray } from "drizzle-orm";
 import { runnerSize } from "@kinhin-relay/providers";
 import { INSTANCE, usesContainerRunner } from "../routing/container-runner.ts";
@@ -133,8 +134,8 @@ export async function nameMachines(db: Db, workspaceId: string, envs: Map<string
     env.label = machine.name;
     env.machine = {
       source: machine.source === "github" ? "github" : "connect",
-      // Stored only after machine-protocol validated it.
-      kind: machine.kind as DeviceKind | null,
+      // Stored only after machine-protocol validated it; a kind this build doesn't know reads as none.
+      kind: DeviceKind.safeParse(machine.kind).data ?? null,
       model: machine.model,
     };
     env.detail = [machine.model, machine.chip].filter(Boolean).join(" · ") || (machine.os ?? "");

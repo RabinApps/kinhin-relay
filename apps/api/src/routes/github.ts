@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { and, eq } from "drizzle-orm";
 import { pollAccount } from "../providers/minutes/actions-billing.ts";
 import type { RequestInput } from "../effect/request.ts";
@@ -20,6 +21,9 @@ import { ensureWorkspace, upsertInstallation, userGitHubToken } from "../github/
 import { syncMemberships } from "../github/memberships.ts";
 import { AppError } from "@kinhin-relay/errors";
 import { log } from "../log.ts";
+
+// Better Auth's answer to a social sign-in without a redirect.
+const SignInAnswer = z.object({ url: z.string().optional() }).catch({});
 
 // GitHub App installations, each of which is a workspace (#316).
 //
@@ -351,7 +355,7 @@ async function signInWithGitHub(
     asResponse: true,
   });
 
-  const { url } = (await response.json()) as { url?: string };
+  const { url } = SignInAnswer.parse(await response.json());
 
   if (!url) return redirect(answer, `/login?redirect=${encodeURIComponent(callbackURL)}`);
 

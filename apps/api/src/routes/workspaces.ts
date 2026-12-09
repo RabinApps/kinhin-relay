@@ -57,6 +57,9 @@ import { linkedProvider } from "../providers/catalog/provider-listing.ts";
 // Any member of the workspace in the path. Someone outside it gets a 404, so ids don't leak.
 // An agent token (agent-auth.ts) only reaches the workspaces it was granted, and changes one only
 // where it's allowed changes.
+// A switch turned on or off.
+const EnabledBody = z.object({ enabled: z.boolean() });
+
 export const requireMember = async (c: RequestContext, input: RequestInput) => {
   const workspaceId = input.params.id ?? "";
   annotate({ "kinhin-relay.workspace_id": workspaceId });
@@ -303,11 +306,10 @@ export const workspaceRoutes = {
   // The default size for auto jobs. Owners and admins, like the order.
   putByIdAutoSize: async (c: RequestContext, input: RequestInput) => {
     const id = input.params.id ?? "";
-    const body = input.body as { size?: unknown } | null;
-    const parsed = autoSizeSchema.safeParse(body?.size);
+    const parsed = z.object({ size: autoSizeSchema }).safeParse(input.body);
 
     if (!parsed.success) throw new AppError("INVALID_REQUEST");
-    const size = parsed.data;
+    const { size } = parsed.data;
     const previous = (await settings(c.var.db, id)).autoSize;
     await changeSetting(c, id, {
       previous,
@@ -484,10 +486,10 @@ export const workspaceRoutes = {
   },
   // Turns skipping on or off. Owners and admins, like the order.
   putByIdProviderHealth: async (c: RequestContext, input: RequestInput) => {
-    const body = input.body as { enabled?: unknown } | null;
+    const body = EnabledBody.safeParse(input.body);
 
-    if (typeof body?.enabled !== "boolean") throw new AppError("INVALID_REQUEST");
-    const { enabled } = body;
+    if (!body.success) throw new AppError("INVALID_REQUEST");
+    const { enabled } = body.data;
     const id = input.params.id ?? "";
     const previous = (await settings(c.var.db, id)).skipUnhealthy;
     await changeSetting(c, id, {
@@ -513,10 +515,10 @@ export const workspaceRoutes = {
   },
   // Turns AI on or off. Owners and admins, like the order.
   putByIdAi: async (c: RequestContext, input: RequestInput) => {
-    const body = input.body as { enabled?: unknown } | null;
+    const body = EnabledBody.safeParse(input.body);
 
-    if (typeof body?.enabled !== "boolean") throw new AppError("INVALID_REQUEST");
-    const { enabled } = body;
+    if (!body.success) throw new AppError("INVALID_REQUEST");
+    const { enabled } = body.data;
     const id = input.params.id ?? "";
     const previous = !(await settings(c.var.db, id)).aiOffAt;
     // Turning it off again would move its off time, so a repeat changes nothing.
@@ -545,8 +547,8 @@ export const workspaceRoutes = {
   putByIdRetrySettings: async (c: RequestContext, input: RequestInput) => {
     const id = input.params.id ?? "";
     const previous = (await settings(c.var.db, id)).retrySettings;
-    const body = input.body as object | null;
-    const parsed = retrySettingsSchema.safeParse(body && { ...previous, ...body });
+    const body = z.record(z.string(), z.json()).safeParse(input.body);
+    const parsed = retrySettingsSchema.safeParse(body.success && { ...previous, ...body.data });
 
     if (!parsed.success) throw new AppError("INVALID_REQUEST");
     const next = parsed.data;

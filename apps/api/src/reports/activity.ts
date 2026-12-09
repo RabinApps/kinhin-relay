@@ -12,6 +12,7 @@ import {
   activityCursor,
   routedJobId,
   routedJobItemId,
+  UnroutableData,
 } from "@kinhin-relay/activity";
 import {
   type SQL,
@@ -72,14 +73,23 @@ export async function recordMachineEvent(
 
   if (!machine) return;
   // recordEvent checks the assembled data against the type's schema.
-  await recordMachineEvents(db, machine, {
-    machineId,
-    type: event.type,
-    data: { machineName: machine.name, ...event.data },
-  } as Parameters<typeof recordMachineEvents>[2]);
+  const machineName = machine.name;
+
+  await recordMachineEvents(
+    db,
+    machine,
+    event.type === "machine.connected"
+      ? { machineId, type: event.type, data: { machineName, ...event.data } }
+      : { machineId, type: event.type, data: { machineName, ...event.data } },
+  );
 }
 
 export const ACTIVITY_PAGE_SIZE = 50;
+
+// The parts of a `job.unroutable` event's data the feed reads. Starters are missing on entries
+// logged before #241, and read as none when they don't match.
+const UnroutableStarters = UnroutableData.pick({ startedBy: true, triggeredBy: true }).catch({});
+const UnroutableRun = UnroutableData.pick({ repository: true, runId: true, runAttempt: true });
 
 const eventMachine = alias(schema.machine, "event_machine");
 const jobMachine = alias(schema.machine, "job_machine");
@@ -278,10 +288,7 @@ export async function listActivity(
   for (const row of page) {
     if (row.event.type !== "job.unroutable") continue;
 
-    const data = row.event.data as {
-      startedBy?: RunStarters["startedBy"];
-      triggeredBy?: RunStarters["triggeredBy"];
-    };
+    const data = UnroutableStarters.parse(row.event.data);
 
     unroutableStarters.set(row.event.id, {
       startedBy: data.startedBy ?? null,
@@ -429,13 +436,10 @@ async function foldJobsNotRun(
       );
 
     for (const { data } of events) {
-      const { repository, runId, runAttempt } = data as {
-        repository: string;
-        runId: number;
-        runAttempt: number;
-      };
+      const run = UnroutableRun.safeParse(data);
 
-      unroutable.add(runKey(repository, runId, runAttempt));
+      if (run.success)
+        unroutable.add(runKey(run.data.repository, run.data.runId, run.data.runAttempt));
     }
   }
 

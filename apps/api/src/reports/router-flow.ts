@@ -13,6 +13,7 @@
 // run attempt's picks by route_decision_pick_idx, grouped by what prices a job, the repo and the
 // pick's outcome, then one read of the machines that ran them for their VM sizes. Reads
 // job_timing's own rows, so the window keeps to RAW_RETENTION_DAYS.
+import { parseStoredLabels } from "../db/labels.ts";
 import {
   type FlowLink,
   type FlowRoute,
@@ -30,7 +31,7 @@ import { BILLED_MINUTES, windowWhere } from "./job-sql.ts";
 import { jobPerMinute, PUBLIC } from "./provider-report.ts";
 import type { Environment } from "./job-times.ts";
 import type { Window } from "./report-window.ts";
-import { moveReason } from "./route-outcomes.ts";
+import { moveReason, parseSkips } from "./route-outcomes.ts";
 import { cents, pricePeriods } from "./runner-rates.ts";
 import { jobRoutingPick } from "./routed-jobs.ts";
 import { jobFilterSql } from "./run-filters.ts";
@@ -59,7 +60,7 @@ export function flowRoute(skipped: string | null, waited: boolean): FlowRoute {
 
   if (waited) return "waited";
 
-  return moveReason(JSON.parse(skipped) as { reason: string }[]) ?? "first";
+  return moveReason(parseSkips(skipped)) ?? "first";
 }
 
 export async function routerFlow(
@@ -97,7 +98,7 @@ export async function routerFlow(
     let runner = runners.get(key);
 
     if (!runner) {
-      const labels = JSON.parse(row.labels) as string[];
+      const labels = parseStoredLabels(row.labels);
       const env = environmentFor(labels, row.runner_group_name, row.machine_id);
       runner = { labels, env, provider: providerOfEnvironment(env.key, isCatalogProvider) };
       runners.set(key, runner);

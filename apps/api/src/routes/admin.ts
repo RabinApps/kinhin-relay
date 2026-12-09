@@ -1,4 +1,4 @@
-import { isOneOf } from "@kinhin-relay/api-types";
+import { hasKey, isOneOf } from "@kinhin-relay/api-types";
 import type { RequestContext } from "../request-context.ts";
 import type { RequestInput } from "../effect/request.ts";
 /**
@@ -10,7 +10,7 @@ import type { RequestInput } from "../effect/request.ts";
 import { count, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { machineMilestones, workspaceJobs } from "../operator/admin-adoption.ts";
-import { ROUTING_RANGES, type RoutingRange, routingHealth } from "../operator/admin-routing.ts";
+import { ROUTING_RANGES, routingHealth } from "../operator/admin-routing.ts";
 import { deleteUser, deleteWorkspaces } from "../operator/admin-delete.ts";
 import { createDb, schema } from "../db/index.ts";
 import { internalWorkspaceIds } from "../operator/internal-workspaces.ts";
@@ -44,9 +44,9 @@ async function deleteOptions(text: string) {
 export const adminRoutes = {
   // Routing health across workspaces (src/operator/admin-routing.ts), over the last 24 hours or 7 days.
   routing: async (c: RequestContext, input: RequestInput) => {
-    const range = (input.query.range ?? "24h") as RoutingRange;
+    const range = input.query.range ?? "24h";
 
-    if (!Object.hasOwn(ROUTING_RANGES, range)) throw new AppError("INVALID_REQUEST");
+    if (!hasKey(ROUTING_RANGES, range)) throw new AppError("INVALID_REQUEST");
 
     return await routingHealth(createDb(c.env.DB), range, {
       ignoredGithubIds: parseGithubIds(c.env.OPERATOR_PINGS_IGNORE_GITHUB_IDS),

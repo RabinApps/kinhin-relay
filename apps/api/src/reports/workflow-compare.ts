@@ -12,6 +12,7 @@
 // Database cost: workflowCosts is one range of job_timing_installation_idx over the window, grouped
 // by run and runner, so a row per run and runner rather than per job. workflowReport is a range of
 // job_timing_job_idx (repository, workflow) over the window, capped at JOB_LIMIT rows.
+import { parseStoredLabels } from "../db/labels.ts";
 import { environmentFor, environmentProvider, nameMachines } from "./environments.ts";
 import { billedMinutes } from "./runner-rates.ts";
 import { inWorkspace, matrixName, RAN, BILLED_MINUTES } from "./job-sql.ts";
@@ -172,7 +173,7 @@ export async function workflowCosts(
   const runs = new Map<string, WholeRun & { first: number; last: number; runMs: number }>();
 
   for (const part of parts) {
-    const labels = JSON.parse(part.labels) as string[];
+    const labels = parseStoredLabels(part.labels);
     const env = environmentFor(labels, part.runner_group_name, part.machine_id).key;
 
     const rate = jobRate(

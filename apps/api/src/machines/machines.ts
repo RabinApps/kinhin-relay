@@ -6,7 +6,8 @@ import { schema } from "../db/index.ts";
 import type { Env } from "../env.ts";
 import { appInstallationToken } from "../github/github-app.ts";
 import { removeRunnerLabel, type RunnerScope } from "../github/runners-api.ts";
-import { addedRunnerScope, matchLabels, parseStoredLabels } from "../github/github-runners.ts";
+import { addedRunnerScope, matchLabels } from "../github/github-runners.ts";
+import { parseStoredLabels } from "../db/labels.ts";
 import { type Device, isNewerVersion } from "@kinhin-relay/machine-protocol";
 // The CLI on main is the one npm has: the Release workflow publishes it when its version lands.
 import cliPackage from "../../../cli/package.json" with { type: "json" };
@@ -422,7 +423,7 @@ export async function recordMachineEvents(
   event: DistributiveOmit<NewActivityEvent, "workspaceId">,
 ) {
   for (const workspaceId of await machineWorkspaceIds(db, machine))
-    await recordEvent(db, { ...event, workspaceId } as NewActivityEvent);
+    await recordEvent(db, { ...event, workspaceId });
 }
 
 export type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;

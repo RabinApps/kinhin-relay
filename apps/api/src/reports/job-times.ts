@@ -6,6 +6,7 @@
 // Database cost: the summary is one statement, a range of job_timing_installation_idx (the
 // workspace's installations, completed in the window), never a scan of the table. The detail is
 // a range of job_timing_job_idx. job-times.test.ts checks the rows D1 reads.
+import { parseStoredLabels } from "../db/labels.ts";
 import { DAY_MS } from "../time.ts";
 import type { JobUsage } from "@kinhin-relay/machine-protocol";
 import { and, eq, gte, isNotNull, isNull, lt, type SQL, sql } from "drizzle-orm";
@@ -35,7 +36,7 @@ import {
 } from "./job-sql.ts";
 import { environmentFor, MACHINE, nameMachines } from "./environments.ts";
 import { jobFilterSql } from "./run-filters.ts";
-import { type Part, type SetupItem, sortSteps } from "./step-phases.ts";
+import { type Part, sortSteps } from "./step-phases.ts";
 import {
   hasTrend,
   lastDays,
@@ -259,7 +260,7 @@ function collect(rows: WindowRow[], envs: Map<string, Environment>) {
 
   for (const row of rows) {
     const env = environmentFor(
-      JSON.parse(row.labels) as string[],
+      parseStoredLabels(row.labels),
       row.runner_group_name,
       row.machine_id,
     );
@@ -360,7 +361,7 @@ export async function jobTimesReport(
 
   for (const row of missedRows) {
     const env = environmentFor(
-      JSON.parse(row.labels) as string[],
+      parseStoredLabels(row.labels),
       row.runner_group_name,
       row.machine_id,
     );
@@ -398,7 +399,8 @@ export async function jobTimesReport(
       const base = matrixName(name);
 
       if (base) {
-        const matrix = matrices.get(base) ?? { buckets: new Map(), legs: [] as JobRow[] };
+        const legs: JobRow[] = [];
+        const matrix = matrices.get(base) ?? { buckets: new Map(), legs };
 
         for (const [key, bucket] of buckets) add(matrix.buckets, key, bucket);
         matrix.legs.push(row);
@@ -426,11 +428,12 @@ export async function jobTimesReport(
     };
   });
 
-  const environments = [...envs.values()].map((env) => ({
+  // `versus` is filled in below, for the environments a comparison covers.
+  const environments = [...envs.values()].map((env): EnvironmentSummary => ({
     ...env,
     stat: statOf(totals.get(env.key) ?? emptyBucket(), prior?.totals.get(env.key)),
     missed: missed.get(env.key) ?? 0,
-    versus: null as EnvironmentSummary["versus"],
+    versus: null,
   }));
 
   environments.sort((a, b) => b.stat.runs - a.stat.runs);
@@ -719,6 +722,8 @@ async function averageSteps(
     type,
   );
 
+  const cachedParts: ReadonlySet<string> = cached;
+
   return rows.map((row) => {
     const part = parts.get(row.name)!;
 
@@ -726,7 +731,7 @@ async function averageSteps(
       name: row.name,
       part,
       ms: Math.round((Number(row.seconds) * 1000) / Number(row.runs)),
-      ...(cached.has(part as SetupItem) && { cache: true as const }),
+      ...(cachedParts.has(part) && { cache: true as const }),
     };
   });
 }
@@ -867,7 +872,7 @@ export async function typicalJobTimes(
 
   for (const row of results.flat()) {
     const environment = environmentFor(
-      JSON.parse(row.labels) as string[],
+      parseStoredLabels(row.labels),
       row.runner_group_name,
       row.machine_id,
     ).key;

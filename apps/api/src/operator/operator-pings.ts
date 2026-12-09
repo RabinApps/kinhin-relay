@@ -19,6 +19,7 @@
  * (OPERATOR_PINGS_IGNORE_GITHUB_IDS): their signups, their personal account's install, and
  * workspaces where everyone is a test account or an operator.
  */
+import { jsonNumber, jsonText } from "@kinhin-relay/api-types";
 import { HOSTED_PROVIDER_IDS, providerName } from "@kinhin-relay/providers";
 import { and, asc, desc, eq, gte, inArray, isNull, lt, ne, sql } from "drizzle-orm";
 import { type Db, createDb, isMissingTable, schema } from "../db/index.ts";
@@ -253,8 +254,7 @@ export async function renderOperatorPing(
       )
         return null;
 
-      const name =
-        typeof arrival.data.machineName === "string" ? arrival.data.machineName : "a machine";
+      const name = jsonText(arrival.data.machineName) ?? "a machine";
 
       const about = [arrival.deviceModel, arrival.os].filter(Boolean).join(", ");
 
@@ -570,9 +570,9 @@ export async function collectOperatorPings(
 
   for (const rows of byWorkspace.values()) {
     const latest = rows[0]!;
-    const repository = typeof latest.data.repository === "string" ? latest.data.repository : null;
-    const reason = typeof latest.data.reason === "string" ? latest.data.reason : null;
-    const runId = typeof latest.data.runId === "number" ? latest.data.runId : null;
+    const repository = jsonText(latest.data.repository) ?? null;
+    const reason = jsonText(latest.data.reason) ?? null;
+    const runId = jsonNumber(latest.data.runId) ?? null;
     const runs = rows.length === 1 ? "1 run" : `${rows.length} runs`;
 
     const where =

@@ -491,6 +491,7 @@ export {
   TARGET_ARCHES,
   TARGET_OSES,
   TARGET_PLATFORM_NAMES,
+  TARGET_PLATFORMS,
   type TargetArch,
   type TargetOs,
   type TargetPlatform,

@@ -8,6 +8,7 @@
  * quiet until it clears and breaks again. A workspace's owners and admins get the same schedule
  * for its integrations (src/operator/integration-issues.ts) and machines (src/operator/machine-issues.ts).
  */
+import { hasKey } from "@kinhin-relay/api-types";
 import type { WorkspaceProblem } from "@kinhin-relay/email";
 import { and, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import { type Db, createDb, schema } from "../db/index.ts";
@@ -50,8 +51,11 @@ export const HEALTH_ISSUE_KINDS = {
 /** How long after its last alert a workspace problem that comes back continues that schedule. */
 const COMEBACK_MS = 7 * DAY_MS;
 
-const isWorkspaceKind = (kind: HealthIssueKind) =>
-  (HEALTH_ISSUE_KINDS[kind] as { workspace?: true }).workspace === true;
+const isWorkspaceKind = (kind: HealthIssueKind) => {
+  const rules: { threshold: number; workspace?: true } = HEALTH_ISSUE_KINDS[kind];
+
+  return rules.workspace === true;
+};
 
 /**
  * After the first alert, reminders go out 2 days later and 4 days after that (about a week in all),
@@ -139,9 +143,9 @@ export async function recordSweep(
   });
 
   const unchecked = [...open.values()].flatMap((row) =>
-    reported.has(row.key) || checked.has(row.key)
+    reported.has(row.key) || checked.has(row.key) || !hasKey(HEALTH_ISSUE_KINDS, row.kind)
       ? []
-      : [{ key: row.key, kind: row.kind as HealthIssueKind }],
+      : [{ key: row.key, kind: row.kind }],
   );
 
   await recordOutcomes(db, [...changes, ...unchecked], now);
@@ -223,7 +227,9 @@ export async function takeHealthAlerts(db: Db, now = new Date()): Promise<Health
   const told: string[] = [];
 
   for (const row of rows) {
-    const kind = row.kind as HealthIssueKind;
+    // A kind this build no longer has.
+    if (!hasKey(HEALTH_ISSUE_KINDS, row.kind)) continue;
+    const kind = row.kind;
     const rules = HEALTH_ISSUE_KINDS[kind];
 
     const alert = {

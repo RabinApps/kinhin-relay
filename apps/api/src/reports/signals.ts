@@ -19,6 +19,8 @@
  * spot instead, narrowed to the filter's runs, over at most LIVE_DAYS.
  * The runs behind one signal row come from the same queries too (signalRuns).
  */
+import { hasKey, recordOf } from "@kinhin-relay/api-types";
+import { parseStoredLabels } from "../db/labels.ts";
 import { environmentFor } from "./environments.ts";
 import { cents, SHORT_JOB_SECONDS } from "./runner-rates.ts";
 import { minuteRate } from "./provider-report.ts";
@@ -319,7 +321,9 @@ async function pricing(db: Db, installationId: number, now: number) {
       .where(eq(schema.githubRepository.installationId, installationId)),
   ]);
 
-  return { book, privacy: new Map(repos.map((repo) => [repo.id, repo.private])) as Privacy };
+  const privacy: Privacy = new Map(repos.map((repo) => [repo.id, repo.private]));
+
+  return { book, privacy };
 }
 
 // The filter's conditions on a workflow_run row (always true for no filter). Jobs whose run we
@@ -777,7 +781,7 @@ function addRunJobs(scope: Scope, signal: SignalId, found: RunJobRow[], billed: 
 
   for (const job of found) {
     const at = utcDay(job.completedAt);
-    const labels = JSON.parse(job.labels) as string[];
+    const labels = parseStoredLabels(job.labels);
     const perMinute = rate(scope, labels, job.runnerGroupName, job.repositoryId, at);
     const subject = job.workflow ?? "Workflow";
     const key = `${at}:${job.repositoryId}:${subject}:${job.runId}`;
@@ -961,7 +965,7 @@ async function addFlakyJobs(scope: Scope) {
 
   for (const job of found) {
     const at = utcDay(job.passedAt);
-    const labels = JSON.parse(job.labels) as string[];
+    const labels = parseStoredLabels(job.labels);
     const perMinute = rate(scope, labels, job.runnerGroupName, job.repositoryId, at);
     const billed = Math.max(1, Math.ceil(job.runMs / 60_000));
     addJob(scope, "flaky-jobs", at, job, job.runMs, billed * perMinute);
@@ -1231,8 +1235,8 @@ function summarize(found: FoundRow[], days: number, breakdown: boolean): Signals
       continue;
     }
 
-    if (!(row.signal in SIGNALS)) continue;
-    const id = row.signal as SignalId;
+    if (!hasKey(SIGNALS, row.signal)) continue;
+    const id = row.signal;
 
     const signal = bySignal.get(id) ?? {
       id,
@@ -1528,12 +1532,14 @@ type BreakdownSums = { runs: number; minutes: number; cost: number };
 
 type BreakdownName = Pick<BreakdownRow, "name" | "repository" | "workflowPath">;
 
+const BREAKDOWN_VIEWS = [...BREAKDOWNS, "repository"] as const;
+
 // The Breakdown's views summed from signal_day rows over the range. Logins, branches and triggers
 // are stored for the whole installation; workflows and folders per repo, and the repository view
 // sums the workflows. Empty names are the rest of a day's values, and go to `other`.
 class Breakdowns {
   #views = new Map<BreakdownBy, Map<string, BreakdownRow>>(
-    [...BREAKDOWNS, "repository" as const].map((by) => [by, new Map()]),
+    BREAKDOWN_VIEWS.map((by) => [by, new Map()]),
   );
 
   add(
@@ -1572,7 +1578,8 @@ class Breakdowns {
   }
 
   report() {
-    const entries = [...this.#views].map(([by, view]) => {
+    return recordOf(BREAKDOWN_VIEWS, (by) => {
+      const view = this.#views.get(by) ?? new Map<string, BreakdownRow>();
       const rows = [...view.values()].sort((a, b) => b.minutes - a.minutes);
       const named = rows.filter((row) => row.name !== "");
       const rest = [...named.slice(MAX_BREAKDOWN_ROWS), ...rows.filter((row) => row.name === "")];
@@ -1591,10 +1598,8 @@ class Breakdowns {
         other: rest.length ? rounded(other) : null,
       };
 
-      return [by, breakdown] as const;
+      return breakdown;
     });
-
-    return Object.fromEntries(entries) as Record<BreakdownBy, Breakdown>;
   }
 }
 

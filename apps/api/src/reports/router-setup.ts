@@ -5,6 +5,7 @@
 //
 // Database cost: four statements, run together. Three are ranges of job_timing_installation_idx
 // over the window, one a lookup of github_repository_installation_idx; none is a scan.
+import { parseStoredLabels } from "../db/labels.ts";
 import { inWorkspace, matrixName, PICK } from "./job-sql.ts";
 import { DAY_MS } from "../time.ts";
 import { hostedProviderOf, type HostedProviderId } from "@kinhin-relay/providers";
@@ -159,7 +160,7 @@ export async function routerSetup(
       ),
     labels: labels
       .flatMap((row) => {
-        const [label] = JSON.parse(row.labels) as string[];
+        const [label] = parseStoredLabels(row.labels);
         const key = hostedProviderOf(label);
 
         return key ? [{ key, label, jobs: Number(row.jobs) }] : [];
@@ -182,7 +183,7 @@ function setupJobs(
     const seen = merged.get(name);
 
     if (!seen) {
-      const labels = JSON.parse(row.label) as string[];
+      const labels = parseStoredLabels(row.label);
       merged.set(name, {
         name,
         legs: 1,

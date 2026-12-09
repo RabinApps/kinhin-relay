@@ -1,4 +1,3 @@
-import { z } from "zod";
 // Self-hosted runners an org already has, added to Kinhin Relay as they are: registered in the org
 // (#159) or on one of its repos (#162). Kinhin Relay
 // never talks to the machine. It reads the runner from GitHub, adds one label of its own to it
@@ -278,22 +277,6 @@ export async function readRunners(
       : new Map<number, GroupAccess>();
 
   return { token, runners, access };
-}
-
-// Stored labels are strings; anything else in the array is skipped.
-const StoredLabels = z
-  .array(z.string().nullable().catch(null))
-  .transform((labels) => labels.filter((label) => label !== null));
-
-/** A runner's labels as stored on its machine row (a JSON array), or none. */
-export function parseStoredLabels(json: string | null): string[] {
-  if (!json) return [];
-
-  try {
-    return StoredLabels.parse(JSON.parse(json));
-  } catch {
-    return [];
-  }
 }
 
 /** Whether a runner GitHub lists is online and busy, and its labels. */

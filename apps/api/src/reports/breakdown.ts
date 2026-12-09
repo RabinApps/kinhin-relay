@@ -13,6 +13,7 @@
  * to its run by workflow_run's primary key, grouped by the cut's columns, what prices a job, and the
  * day. Reads job_timing's own rows, so the route keeps the window within RAW_RETENTION_DAYS.
  */
+import { parseStoredLabels } from "../db/labels.ts";
 import {
   BREAKDOWN_DEFAULT_ROWS,
   type BreakdownBy,
@@ -21,6 +22,8 @@ import {
   type RunFilters,
   type JsonObject,
   keysOf,
+  jsonNumber,
+  jsonText,
 } from "@kinhin-relay/api-types";
 import { type SQL, sql } from "drizzle-orm";
 import { readJobTypes } from "../ai/job-type.ts";
@@ -190,7 +193,11 @@ type Row = Record<`d${number}`, string | number | null> & {
 type RunRow = Record<`d${number}`, string | number | null> & { day: number; runs: number };
 
 const dims = (row: JsonObject, n: number) =>
-  Array.from({ length: n }, (_, i) => row[`d${i}`] as string | number | null);
+  Array.from({ length: n }, (_, i) => {
+    const value = row[`d${i}`];
+
+    return jsonText(value) ?? jsonNumber(value) ?? null;
+  });
 
 export async function breakdown(
   db: Db,
@@ -356,7 +363,7 @@ export async function breakdown(
     let found = runners.get(id);
 
     if (!found) {
-      const labels = JSON.parse(row.labels) as string[];
+      const labels = parseStoredLabels(row.labels);
       found = {
         labels,
         os: jobOs(labels),

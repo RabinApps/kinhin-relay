@@ -7,6 +7,7 @@
 // The contract is the runner's ResultsHttpClient (actions/runner, src/Sdk/WebApi/WebApi): twirp
 // endpoints with snake_case JSON, and a signed blob URL to PUT each log to.
 
+import type { JsonObject } from "@kinhin-relay/api-types";
 import { userAgent } from "../routing/runner-protocol.ts";
 
 export interface StepLog {
@@ -109,7 +110,7 @@ export async function uploadJobLogs(
 ) {
   const ids = { workflow_run_backend_id: target.planId, workflow_job_run_backend_id: target.jobId };
 
-  const post = async <T>(path: string, body: unknown) => {
+  const post = async <T>(path: string, body: JsonObject) => {
     const response = await fetch(new URL(path, withSlash(target.resultsUrl)), {
       method: "POST",
       signal,
@@ -127,6 +128,8 @@ export async function uploadJobLogs(
     if (!response.ok)
       throw new Error(`${path.split("/").pop()} failed with status ${response.status}`);
 
+    // SAFETY: T is the answer the results service gives this path; the callers read only the
+    // upload URL and storage type from it, and check the URL is there.
     return (text ? JSON.parse(text) : {}) as T;
   };
 

@@ -31,7 +31,9 @@ export type OperatorPingMessage =
  * no queue binding (tests).
  */
 export async function enqueueOperatorPing(message: OperatorPingMessage) {
-  const queue = ((env ?? {}) as Partial<Env>).OPERATOR_PINGS;
+  // Tests run without the Worker's bindings.
+  const bindings: Partial<Env> = env ?? {};
+  const queue = bindings.OPERATOR_PINGS;
 
   if (!queue) return;
 
