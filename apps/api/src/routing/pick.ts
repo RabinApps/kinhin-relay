@@ -1,6 +1,7 @@
 // What a pick runner (src/durable-objects/pick-runner.ts, src/effect/pick-runner.ts) does with the
 // relay job it claimed: route it through the workspace's Router, or answer a native check, and say
 // why when nothing can run it.
+import type { ContextValue } from "./pipeline-context.ts";
 import { isAutoRelay, relayInputs } from "@kinhin-relay/runner-order";
 import { autoPick, relayJobOf, touchPinnedJob } from "./auto-jobs.ts";
 import type { Env } from "../env.ts";
@@ -255,7 +256,7 @@ async function pickRunner(
   env: Env,
   token: string,
   installationId: number,
-  contextData: unknown,
+  contextData: ContextValue | undefined,
   jobDisplayName?: string | null,
 ) {
   const parsed = jobContext(contextData);

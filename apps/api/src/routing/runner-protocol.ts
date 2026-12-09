@@ -4,7 +4,8 @@ import { edgeCache } from "../report-cache.ts";
 import { log } from "../log.ts";
 import { type Db, schema } from "../db/index.ts";
 import { GitHubError } from "../github/github-api.ts";
-import type { JsonObject } from "@kinhin-relay/api-types";
+import { z } from "zod";
+import { ContextValue } from "./pipeline-context.ts";
 
 // A request's headers, by lowercase name.
 interface RequestHeaders {
@@ -15,49 +16,76 @@ interface RequestHeaders {
 
 export const userAgent = "kinhin-relay-gateway/0.1";
 
-interface RsaParameters {
-  d: string;
-  dp: string;
-  dq: string;
-  exponent: string;
-  inverseQ: string;
-  modulus: string;
-  p: string;
-  q: string;
-}
+const RsaParameters = z.object({
+  d: z.string(),
+  dp: z.string(),
+  dq: z.string(),
+  exponent: z.string(),
+  inverseQ: z.string(),
+  modulus: z.string(),
+  p: z.string(),
+  q: z.string(),
+});
+
+type RsaParameters = z.infer<typeof RsaParameters>;
+
+const JitRunner = z.object({ AgentId: z.string(), AgentName: z.string(), ServerUrlV2: z.string() });
+
+const JitCredentials = z.object({
+  Data: z.object({ ClientId: z.string(), AuthorizationUrl: z.string() }),
+});
 
 export interface JitConfig {
-  runner: { AgentId: string; AgentName: string; ServerUrlV2: string };
-  credentials: { Data: { ClientId: string; AuthorizationUrl: string } };
+  runner: z.infer<typeof JitRunner>;
+  credentials: z.infer<typeof JitCredentials>;
   rsa: RsaParameters;
 }
 
-export interface JobRequest {
-  runner_request_id: string;
-  run_service_url: string;
-  billing_owner_id?: string;
-  should_acknowledge?: boolean;
-}
+const JobRequest = z.object({
+  runner_request_id: z.string(),
+  run_service_url: z.string(),
+  billing_owner_id: z.string().optional(),
+  should_acknowledge: z.boolean().optional(),
+});
 
-interface JobMessage {
-  jobId: string;
-  jobDisplayName: string;
-  billingOwnerId?: string;
-  plan: { planId: string };
+export type JobRequest = z.infer<typeof JobRequest>;
+
+const JobMessage = z.object({
+  jobId: z.string(),
+  jobDisplayName: z.string(),
+  billingOwnerId: z.string().optional(),
+  plan: z.object({ planId: z.string() }),
   // The job's steps, as the runner's ActionStep JSON.
-  steps?: unknown[];
+  steps: z.array(ContextValue).optional(),
   // The job's expression contexts (github, needs, ...), as PipelineContextData JSON.
-  contextData?: JsonObject;
+  contextData: ContextValue.optional(),
   // The job's variables. `system.github.token` is the job's own GITHUB_TOKEN.
-  variables?: Record<string, { value?: string } | undefined>;
-  resources: {
-    endpoints: {
-      name: string;
-      url: string;
-      authorization: { parameters: { AccessToken: string } };
-    }[];
-  };
-}
+  variables: z.record(z.string(), z.object({ value: z.string().optional() }).optional()).optional(),
+  resources: z.object({
+    endpoints: z.array(
+      z.object({
+        name: z.string(),
+        url: z.string(),
+        authorization: z.object({ parameters: z.object({ AccessToken: z.string() }) }),
+      }),
+    ),
+  }),
+});
+
+type JobMessage = z.infer<typeof JobMessage>;
+
+const TokenAnswer = z.object({ access_token: z.string(), expires_in: z.number().optional() });
+const SessionAnswer = z.object({ sessionId: z.string() });
+
+const PollAnswer = z
+  .object({ messageType: z.string(), body: z.string(), iv: z.string().optional() })
+  .nullable();
+
+// An answer whose body nothing reads.
+const Ignored = z.json().nullable();
+
+// The JIT config is base64 JSON naming base64 JSON files.
+const JitFiles = z.record(z.string(), z.string());
 
 export interface ClaimedJob {
   message: JobMessage;
@@ -98,19 +126,21 @@ const toBase64Url = (value: string) =>
 const bytesToBase64Url = (bytes: ArrayBuffer | Uint8Array) =>
   toBase64Url(btoa(String.fromCharCode(...new Uint8Array(bytes))));
 
-const jsonToBase64Url = (value: unknown) =>
+const jsonToBase64Url = (value: ContextValue) =>
   bytesToBase64Url(new TextEncoder().encode(JSON.stringify(value)));
 
 const join = (base: string, path: string) => `${base.replace(/\/+$/, "")}/${path}`;
 
 export function decodeJitConfig(encoded: string): JitConfig {
-  const files = JSON.parse(decodeText(base64Bytes(encoded))) as Record<string, string>;
-  const read = <T>(name: string) => JSON.parse(decodeText(base64Bytes(files[name]))) as T;
+  const files = JitFiles.parse(JSON.parse(decodeText(base64Bytes(encoded))));
+
+  const read = <Answer>(name: string, file: z.ZodType<Answer>) =>
+    file.parse(JSON.parse(decodeText(base64Bytes(files[name] ?? ""))));
 
   return {
-    runner: read<JitConfig["runner"]>(".runner"),
-    credentials: read<JitConfig["credentials"]>(".credentials"),
-    rsa: read<RsaParameters>(".credentials_rsaparams"),
+    runner: read(".runner", JitRunner),
+    credentials: read(".credentials", JitCredentials),
+    rsa: read(".credentials_rsaparams", RsaParameters),
   };
 }
 
@@ -186,10 +216,9 @@ export class RunnerClient {
 
     if (!response.ok) throw new Error(`Token request failed with status ${response.status}.`);
 
-    const { access_token: token, expires_in: expiresIn = 300 } = (await response.json()) as {
-      access_token: string;
-      expires_in?: number;
-    };
+    const { access_token: token, expires_in: expiresIn = 300 } = TokenAnswer.parse(
+      await response.json(),
+    );
 
     this.accessToken = token;
     this.accessTokenExpires = Date.now() + expiresIn * 1000;
@@ -197,7 +226,8 @@ export class RunnerClient {
     return token;
   }
 
-  private async request<T>(
+  private async request<Answer>(
+    answer: z.ZodType<Answer>,
     method: string,
     url: string,
     options: { body?: unknown; token?: string; signal?: AbortSignal } = {},
@@ -226,7 +256,7 @@ export class RunnerClient {
         `${method} ${new URL(url).pathname} failed with status ${response.status}: ${text.slice(0, 300)}`,
       );
 
-    return (text ? JSON.parse(text.replace(/^﻿/, "")) : null) as T;
+    return answer.parse(text ? JSON.parse(text.replace(/^﻿/, "")) : null);
   }
 
   private query() {
@@ -244,7 +274,8 @@ export class RunnerClient {
   async openSession() {
     const { AgentId: id, AgentName: name } = this.jit.runner;
 
-    const session = await this.request<{ sessionId: string }>(
+    const session = await this.request(
+      SessionAnswer,
       "POST",
       join(this.jit.runner.ServerUrlV2, "session"),
       {
@@ -269,13 +300,12 @@ export class RunnerClient {
     const query = this.query();
     query.set("disableUpdate", "true");
 
-    const message = await this.request<{
-      messageType: string;
-      body: string;
-      iv?: string;
-    } | null>("GET", join(this.jit.runner.ServerUrlV2, `message?${query}`), {
-      signal,
-    });
+    const message = await this.request(
+      PollAnswer,
+      "GET",
+      join(this.jit.runner.ServerUrlV2, `message?${query}`),
+      { signal },
+    );
 
     if (!message) return null;
 
@@ -292,17 +322,23 @@ export class RunnerClient {
 
     if (message.iv) throw new Error("Encrypted job messages are not supported.");
 
-    return JSON.parse(message.body) as JobRequest;
+    return JobRequest.parse(JSON.parse(message.body));
   }
 
   async claim(request: JobRequest): Promise<ClaimedJob> {
     if (request.should_acknowledge !== false) {
-      await this.request("POST", join(this.jit.runner.ServerUrlV2, `acknowledge?${this.query()}`), {
-        body: { runnerRequestId: request.runner_request_id },
-      });
+      await this.request(
+        Ignored,
+        "POST",
+        join(this.jit.runner.ServerUrlV2, `acknowledge?${this.query()}`),
+        {
+          body: { runnerRequestId: request.runner_request_id },
+        },
+      );
     }
 
-    const message = await this.request<JobMessage>(
+    const message = await this.request(
+      JobMessage,
       "POST",
       join(request.run_service_url, "acquirejob"),
       {
@@ -361,7 +397,7 @@ export class RunnerClient {
     };
 
     const send = (annotations: JobAnnotation[]) =>
-      this.request("POST", url, {
+      this.request(Ignored, "POST", url, {
         token: job.token,
         body: {
           ...body,
@@ -383,6 +419,7 @@ export class RunnerClient {
   async closeSession() {
     if (!this.sessionId) return;
     await this.request(
+      Ignored,
       "DELETE",
       join(this.jit.runner.ServerUrlV2, `session?sessionId=${this.sessionId}`),
     );

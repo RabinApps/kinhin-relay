@@ -15,8 +15,6 @@ import {
   isProviderLabel,
   TARGET_ARCHES,
   TARGET_OSES,
-  type TargetArch,
-  type TargetOs,
   type TargetPlatform,
   SKIPS_PERSONAL_ACCOUNTS,
   SKIPS_PUBLIC_REPOS,
@@ -51,7 +49,8 @@ import type {
 } from "@kinhin-relay/activity";
 import type { AccountUsage } from "../providers/minutes/actions-billing.ts";
 import { minutesCheck, type MinutesSkip, type MinutesUsage } from "./minutes-rule.ts";
-import { context, dictionary, scalar } from "./pipeline-context.ts";
+import { z } from "zod";
+import { type ContextValue, context, dictionary, numeric, text } from "./pipeline-context.ts";
 import * as Match from "effect/Match";
 
 export const ROUTE_LABEL_PREFIX = "rr-";
@@ -292,10 +291,8 @@ export function isolatedLabels(machine: {
 }
 
 /** A relay input's labels: comma-separated, trimmed, empties dropped. */
-export function parseLabels(input: unknown): string[] {
-  if (typeof input !== "string") return [];
-
-  return input
+export function parseLabels(input: string | null | undefined): string[] {
+  return (input ?? "")
     .split(",")
     .map((label) => label.trim())
     .filter(Boolean);
@@ -648,20 +645,15 @@ export interface JobContext extends RelayInputs {
  * A relay's `os`, `arch` and `cpus` inputs, ignoring case and blanks. A value the relay can't mean
  * (an OS it doesn't know, `cpus: 0`) is dropped, so the job routes as if it were left out.
  */
-export function relayTarget(inputs: Map<string, unknown> | null | undefined): RelayTarget {
-  const text = (key: string) => {
-    const value = scalar(inputs?.get(key));
-
-    return typeof value === "string" ? value.trim().toLowerCase() : undefined;
-  };
-
-  const os = text("os");
-  const arch = text("arch");
-  const cpus = Number(scalar(inputs?.get("cpus")));
+export function relayTarget(inputs: Map<string, ContextValue> | null | undefined): RelayTarget {
+  const input = (key: string) => text(inputs?.get(key))?.trim().toLowerCase();
+  const os = z.enum(TARGET_OSES).safeParse(input("os"));
+  const arch = z.enum(TARGET_ARCHES).safeParse(input("arch"));
+  const cpus = numeric(inputs?.get("cpus"));
 
   return {
-    ...(TARGET_OSES.includes(os as TargetOs) && { os: os as TargetOs }),
-    ...(TARGET_ARCHES.includes(arch as TargetArch) && { arch: arch as TargetArch }),
+    ...(os.success && { os: os.data }),
+    ...(arch.success && { arch: arch.data }),
     ...(Number.isSafeInteger(cpus) && cpus > 0 && cpus <= 1_024 && { cpus }),
   };
 }
@@ -669,64 +661,57 @@ export function relayTarget(inputs: Map<string, unknown> | null | undefined): Re
 // Reads the job message's `contextData` (src/routing/pipeline-context.ts). Returns null when
 // `github.repository` or `github.run_id` is missing.
 // Missing `inputs` (a relay older than per-provider inputs) reads as no labels.
-export function jobContext(contextData: unknown): JobContext | null {
+export function jobContext(contextData: ContextValue | undefined): JobContext | null {
   const github = context(contextData, "github");
 
   if (!github) return null;
-  const repo = scalar(github.get("repository"));
-  const runId = Number(scalar(github.get("run_id")));
+  const repo = text(github.get("repository"));
+  const runId = numeric(github.get("run_id"));
 
-  if (typeof repo !== "string" || !repo.includes("/") || !Number.isSafeInteger(runId) || runId <= 0)
-    return null;
+  if (!repo?.includes("/") || !Number.isSafeInteger(runId) || runId <= 0) return null;
   const inputs = context(contextData, "inputs");
   const target = relayTarget(inputs);
-  const runAttempt = Number(scalar(github.get("run_attempt")));
-  const workflow = scalar(github.get("workflow"));
-  const startedBy = actorOf(scalar(github.get("actor")), scalar(github.get("actor_id")));
-  const triggeringLogin = scalar(github.get("triggering_actor"));
-  const sha = scalar(github.get("sha"));
+  const runAttempt = numeric(github.get("run_attempt"));
+  const workflow = text(github.get("workflow"));
+  const startedBy = actorOf(text(github.get("actor")), numeric(github.get("actor_id")));
+  const triggeringLogin = text(github.get("triggering_actor"));
+  const sha = text(github.get("sha"));
 
-  const triggeredBy =
-    typeof triggeringLogin === "string" && triggeringLogin
-      ? {
-          login: triggeringLogin,
-          id: startedBy && sameLogin(startedBy.login, triggeringLogin) ? startedBy.id : null,
-        }
-      : startedBy;
+  const triggeredBy = triggeringLogin
+    ? {
+        login: triggeringLogin,
+        id: startedBy && sameLogin(startedBy.login, triggeringLogin) ? startedBy.id : null,
+      }
+    : startedBy;
 
   return {
     repo,
     runId,
     runAttempt: Number.isSafeInteger(runAttempt) && runAttempt > 0 ? runAttempt : 1,
-    workflow: typeof workflow === "string" && workflow ? workflow : null,
-    workflowPath: workflowPathOf(scalar(github.get("workflow_ref")), repo),
-    ...byRunnerKey((key) => parseLabels(scalar(inputs?.get(key)))),
+    workflow: workflow || null,
+    workflowPath: workflowPathOf(text(github.get("workflow_ref")), repo),
+    ...byRunnerKey((key) => parseLabels(text(inputs?.get(key)))),
     startedBy,
     triggeredBy,
-    ...(typeof sha === "string" && /^[0-9a-f]{40}$/i.test(sha) && { sha: sha.toLowerCase() }),
+    ...(sha && /^[0-9a-f]{40}$/i.test(sha) && { sha: sha.toLowerCase() }),
     ...(hasTarget(target) && { target }),
     ...(onDefaultBranch(github) && { onDefaultBranch: true as const }),
   };
 }
 
-function onDefaultBranch(github: Map<string, unknown>): boolean {
-  const ref = scalar(github.get("ref"));
+function onDefaultBranch(github: Map<string, ContextValue>): boolean {
+  const ref = text(github.get("ref"));
 
-  const branch = scalar(
+  const branch = text(
     dictionary(dictionary(github.get("event"))?.get("repository"))?.get("default_branch"),
   );
 
-  return (
-    typeof ref === "string" &&
-    typeof branch === "string" &&
-    !!branch &&
-    ref === `refs/heads/${branch}`
-  );
+  return !!branch && ref === `refs/heads/${branch}`;
 }
 
 // `acme/app/.github/workflows/ci.yml@refs/heads/main` is `.github/workflows/ci.yml`.
-function workflowPathOf(ref: unknown, repo: string): string | null {
-  if (typeof ref !== "string") return null;
+function workflowPathOf(ref: string | undefined, repo: string): string | null {
+  if (ref === undefined) return null;
   const path = ref.split("@")[0];
   const prefix = `${repo}/`;
 
@@ -735,14 +720,10 @@ function workflowPathOf(ref: unknown, repo: string): string | null {
     : null;
 }
 
-function actorOf(login: unknown, id: unknown): GithubActor | null {
-  if (typeof login !== "string" || !login) return null;
-  const n = Number(id);
+function actorOf(login: string | undefined, id: number): GithubActor | null {
+  if (!login) return null;
 
-  return {
-    login,
-    id: id !== undefined && id !== "" && Number.isSafeInteger(n) && n > 0 ? n : null,
-  };
+  return { login, id: Number.isSafeInteger(id) && id > 0 ? id : null };
 }
 
 // GitHub logins are case-insensitive.

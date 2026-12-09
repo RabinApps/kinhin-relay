@@ -13,7 +13,7 @@ import {
 import type { Json, JsonObject } from "@kinhin-relay/api-types";
 
 // A step as the job message carries it: the runner's ActionStep JSON.
-interface ActionStep {
+interface ActionStep extends JsonObject {
   type: string;
   reference: { type: string; name: string; ref: string; repositoryType: string; path: string };
   inputs?: Json;

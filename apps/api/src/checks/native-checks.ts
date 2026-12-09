@@ -8,20 +8,58 @@
 // demand. The commit is read with the job's own GITHUB_TOKEN, so the repo needs no App that can
 // read its code.
 
-import { LINT_TOOLS, type LintTool } from "@kinhin-relay/lint-runner/protocol";
+import { LINT_TOOLS } from "@kinhin-relay/lint-runner/protocol";
+import { z } from "zod";
 import type { FreeCheck as FreeCheckData } from "./free-checks.ts";
-import { context, dictionary, isRecord, scalar } from "../routing/pipeline-context.ts";
+import { ContextValue, context, numeric, dictionary, text } from "../routing/pipeline-context.ts";
 import type { JobAnnotation } from "../routing/runner-protocol.ts";
 
 const CHECKS_REPO = "rabinapps/kinhin-relay-actions";
 const CHECKS_PATH = "checks/";
 
-const CHECKS = ["pr-title", "lint"] as const;
+const CheckName = z.enum(["pr-title", "lint"]);
+const LintTool = z.enum(LINT_TOOLS);
 
-export type CheckName = (typeof CHECKS)[number];
+export type CheckName = z.infer<typeof CheckName>;
 
-const isCheckName = (name: string): name is CheckName =>
-  (CHECKS as readonly string[]).includes(name);
+// A literal in a step's template tokens: a bare string or a string token {type: 0, lit}.
+const Literal = z.union([z.string(), z.object({ lit: z.string() }).transform(({ lit }) => lit)]);
+
+// A step's `inputs` is a template mapping token: {type: 2, map: [{Key, Value}]}, where each key
+// and value is a literal. An expression ({type: 3, expr}) or any other token can't be evaluated
+// here, so it doesn't parse.
+const LiteralInputs = z.object({
+  map: z.array(
+    z.object({
+      Key: Literal.optional(),
+      key: Literal.optional(),
+      Value: Literal.optional(),
+      value: Literal.optional(),
+    }),
+  ),
+});
+
+const optionalText = z.string().optional().catch(undefined);
+
+// A step of the job message, as the runner's ActionStep JSON. Fields of another shape read as
+// missing, so a step GitHub adds fields to still reads.
+const JobStep = z
+  .object({
+    id: optionalText,
+    name: Literal.optional().catch(undefined),
+    displayName: Literal.optional().catch(undefined),
+    reference: z
+      .object({ name: optionalText, path: optionalText, ref: optionalText })
+      .optional()
+      .catch(undefined),
+    inputs: ContextValue.optional(),
+  })
+  .catch({});
+
+type JobStep = z.infer<typeof JobStep>;
+
+const readSteps = (steps: ContextValue[] | undefined): JobStep[] | null =>
+  steps ? steps.map((step) => JobStep.parse(step)) : null;
 
 export interface CheckStep {
   check: CheckName;
@@ -43,7 +81,7 @@ export type CheckResult = ({ ok: true } | { ok: false; reason: string }) & {
 export interface CheckDeps {
   lint(
     target: { repo: string; headSha: string },
-    tools: LintTool[],
+    tools: z.infer<typeof LintTool>[],
     paths: string[],
   ): Promise<CheckResult>;
   // Told each step's result as it finishes, by the step's place in the job.
@@ -54,8 +92,10 @@ export interface CheckDeps {
  * Reads the job message's steps. A job with no kinhin-relay check step is not native (null). A job
  * with one must be all check steps with literal inputs, since a Worker can't run anything else.
  */
-export function nativeJob(steps: unknown): NativeJob | null {
-  if (!Array.isArray(steps)) return null;
+export function nativeJob(message: ContextValue[] | undefined): NativeJob | null {
+  const steps = readSteps(message);
+
+  if (!steps) return null;
   const parsed = steps.map((step) => ({ step, check: checkReference(step) }));
 
   if (parsed.every(({ check }) => check === null)) return null;
@@ -69,19 +109,21 @@ export function nativeJob(steps: unknown): NativeJob | null {
         reason: `Kinhin Relay runs a job natively only when every step is a Kinhin Relay check. Step ${index + 1} (${stepLabel(step)}) isn't, so move it to another job or route this job with the relay.`,
       };
 
-    if (!isCheckName(check))
+    const name = CheckName.safeParse(check);
+
+    if (!name.success)
       return {
         kind: "unsupported",
         reason: `Kinhin Relay doesn't run the \`${check}\` check natively yet.`,
       };
-    const inputs = literalInputs(isRecord(step) ? step.inputs : undefined);
+    const inputs = literalInputs(step.inputs);
 
     if (!inputs)
       return {
         kind: "unsupported",
         reason: `The \`${check}\` check takes only literal inputs when Kinhin Relay runs it natively.`,
       };
-    checks.push({ check, inputs });
+    checks.push({ check: name.data, inputs });
   }
 
   return { kind: "checks", steps: checks };
@@ -92,8 +134,8 @@ export function nativeJob(steps: unknown): NativeJob | null {
  * checks it ran and whether they passed. A job we can't run natively fails with the reason.
  */
 export async function nativeVerdict(
-  steps: unknown,
-  contextData: unknown,
+  steps: ContextValue[] | undefined,
+  contextData: ContextValue | undefined,
   deps: CheckDeps,
 ): Promise<{ checks: CheckName[]; result: CheckResult } | null> {
   const job = nativeJob(steps);
@@ -110,7 +152,7 @@ export async function nativeVerdict(
 
 async function runCheck(
   step: CheckStep,
-  contextData: unknown,
+  contextData: ContextValue | undefined,
   deps: CheckDeps,
 ): Promise<CheckResult> {
   switch (step.check) {
@@ -123,7 +165,7 @@ async function runCheck(
           reason: "Kinhin Relay couldn't read this job's repository and commit.",
         };
       const tools = parseList(step.inputs.tools);
-      const unknown = tools.filter((tool) => !(LINT_TOOLS as readonly string[]).includes(tool));
+      const unknown = tools.filter((tool) => !LintTool.safeParse(tool).success);
 
       if (tools.length === 0 || unknown.length > 0)
         return {
@@ -131,7 +173,11 @@ async function runCheck(
           reason: `The lint check's \`tools\` input takes a list of: ${LINT_TOOLS.join(", ")}.${unknown.length ? ` Unknown: ${unknown.join(", ")}.` : ""}`,
         };
 
-      return deps.lint(target, [...new Set(tools)] as LintTool[], parseList(step.inputs.paths));
+      return deps.lint(
+        target,
+        [...new Set(tools)].map((tool) => LintTool.parse(tool)),
+        parseList(step.inputs.paths),
+      );
     }
 
     case "pr-title": {
@@ -152,7 +198,7 @@ async function runCheck(
 /** Runs each check in order and stops at the first failure, keeping every step's annotations. */
 export async function runChecks(
   steps: CheckStep[],
-  contextData: unknown,
+  contextData: ContextValue | undefined,
   deps: CheckDeps,
 ): Promise<CheckResult> {
   const annotations: JobAnnotation[] = [];
@@ -211,13 +257,10 @@ export function checkConventionalTitle(title: string, types: string[] = []): Che
 }
 
 // `RabinApps/kinhin-relay-actions/checks/<name>` on any ref, or null for any other step.
-function checkReference(step: unknown): string | null {
-  if (!isRecord(step) || !isRecord(step.reference)) return null;
-  const { name, path } = step.reference;
+function checkReference(step: JobStep): string | null {
+  const { name, path } = step.reference ?? {};
 
-  if (typeof name !== "string" || name.toLowerCase() !== CHECKS_REPO) return null;
-
-  if (typeof path !== "string") return null;
+  if (name?.toLowerCase() !== CHECKS_REPO || path === undefined) return null;
   const trimmed = path.replace(/^\/+|\/+$/g, "").toLowerCase();
 
   if (!trimmed.startsWith(CHECKS_PATH)) return null;
@@ -227,87 +270,68 @@ function checkReference(step: unknown): string | null {
 }
 
 /** Each step's id and name in the job message, for the job's step list. */
-export function jobSteps(steps: unknown): { id?: string; name: string }[] {
-  if (!Array.isArray(steps)) return [];
-
-  return steps.map((step) => ({
-    id: isRecord(step) && typeof step.id === "string" ? step.id : undefined,
-    name: stepName(step),
-  }));
+export function jobSteps(message: ContextValue[] | undefined): { id?: string; name: string }[] {
+  return (readSteps(message) ?? []).map((step) => ({ id: step.id, name: stepName(step) }));
 }
 
 // The name GitHub's runner gives a step: its `name:` from the workflow, or `Run owner/repo@ref`
 // for an action. The step's own `name` field is an internal id, so it is never shown.
-function stepName(step: unknown) {
-  if (!isRecord(step)) return "Run step";
-  const displayName = literal(step.displayName);
+function stepName(step: JobStep) {
+  if (step.displayName) return step.displayName;
+  const { name, path, ref } = step.reference ?? {};
 
-  if (displayName) return displayName;
-  const { name, path, ref } = isRecord(step.reference) ? step.reference : {};
+  if (name === undefined) return "Run step";
+  const action = path ? `${name}/${path}` : name;
 
-  if (typeof name !== "string") return "Run step";
-  const action = typeof path === "string" && path ? `${name}/${path}` : name;
-
-  return `Run ${action}${typeof ref === "string" && ref ? `@${ref}` : ""}`;
+  return `Run ${action}${ref ? `@${ref}` : ""}`;
 }
 
-function stepLabel(step: unknown) {
-  if (!isRecord(step)) return "unknown";
-  const name = literal(step.displayName) ?? literal(step.name);
+function stepLabel(step: JobStep) {
+  const name = step.displayName ?? step.name;
 
   if (name) return name;
-  const reference = isRecord(step.reference) ? step.reference : undefined;
+  const reference = step.reference;
 
-  if (reference && typeof reference.name === "string")
+  if (reference?.name !== undefined)
     return reference.path ? `${reference.name}/${reference.path}` : reference.name;
 
   return "a run step";
 }
 
-// A step's `inputs` is a template mapping token: {type: 2, map: [{Key, Value}]}, where each key
-// and value is a bare string or a string token {type: 0, lit}. An expression ({type: 3, expr}) or
-// any other token can't be evaluated here, so the inputs read as null.
-function literalInputs(token: unknown): Record<string, string> | null {
+// The step's literal inputs, or null when any input is an expression.
+function literalInputs(token: ContextValue | undefined): Record<string, string> | null {
   if (token === undefined || token === null) return {};
+  const parsed = LiteralInputs.safeParse(token);
 
-  if (!isRecord(token) || !Array.isArray(token.map)) return null;
+  if (!parsed.success) return null;
   const inputs: Record<string, string> = {};
 
-  for (const pair of token.map) {
-    if (!isRecord(pair)) return null;
-    const key = literal(pair.Key ?? pair.key);
-    const value = literal(pair.Value ?? pair.value);
+  for (const pair of parsed.data.map) {
+    const key = pair.Key ?? pair.key;
+    const value = pair.Value ?? pair.value;
 
-    if (key === null || value === null) return null;
+    if (key === undefined || value === undefined) return null;
     inputs[key] = value;
   }
 
   return inputs;
 }
 
-function literal(token: unknown): string | null {
-  if (typeof token === "string") return token;
-
-  if (isRecord(token) && typeof token.lit === "string") return token.lit;
-
-  return null;
-}
-
 // `github.event.pull_request.title` from the job's PipelineContextData.
-export function pullRequestTitle(contextData: unknown): string | null {
+export function pullRequestTitle(contextData: ContextValue | undefined): string | null {
   const event = dictionary(context(contextData, "github")?.get("event"));
   const pullRequest = dictionary(event?.get("pull_request"));
-  const title = scalar(pullRequest?.get("title"));
 
-  return typeof title === "string" ? title : null;
+  return text(pullRequest?.get("title")) ?? null;
 }
 
 /** The pull request number a job ran for, or null when its event isn't a pull request's. */
-export function jobPullRequest(contextData: unknown): number | null {
+export function jobPullRequest(contextData: ContextValue | undefined): number | null {
   const event = dictionary(context(contextData, "github")?.get("event"));
-  const number = scalar(dictionary(event?.get("pull_request"))?.get("number"));
+  const pullRequest = dictionary(event?.get("pull_request"));
+  const number = numeric(pullRequest?.get("number"));
 
-  return typeof number === "number" ? number : null;
+  return Number.isSafeInteger(number) ? number : null;
 }
 
 /**
@@ -318,7 +342,7 @@ export function jobPullRequest(contextData: unknown): number | null {
 export function nativeFreeCheck(
   checks: CheckName[],
   ok: boolean,
-  contextData: unknown,
+  contextData: ContextValue | undefined,
 ): { repository: string; check: Omit<FreeCheckData, "repository" | "repositoryId"> } | null {
   const commit = jobCommit(contextData);
 
@@ -338,16 +362,16 @@ export function nativeFreeCheck(
 
 // The job's repo and the commit to check: a pull request's head, so check runs land on the pull
 // request, otherwise `github.sha`.
-export function jobCommit(contextData: unknown): { repo: string; headSha: string } | null {
+export function jobCommit(
+  contextData: ContextValue | undefined,
+): { repo: string; headSha: string } | null {
   const github = context(contextData, "github");
-  const repo = scalar(github?.get("repository"));
+  const repo = text(github?.get("repository"));
   const event = dictionary(github?.get("event"));
   const head = dictionary(dictionary(event?.get("pull_request"))?.get("head"));
-  const sha = scalar(head?.get("sha")) ?? scalar(github?.get("sha"));
+  const sha = text(head?.get("sha")) ?? text(github?.get("sha"));
 
-  return typeof repo === "string" && repo.includes("/") && typeof sha === "string" && sha
-    ? { repo, headSha: sha }
-    : null;
+  return repo?.includes("/") && sha ? { repo, headSha: sha } : null;
 }
 
 // Comma- or newline-separated, as commitlint-style actions take lists.

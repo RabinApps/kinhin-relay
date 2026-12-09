@@ -2,6 +2,7 @@
 // it failed after a second, so this one names the reason in its title, where the pull request's
 // checks list shows it. A later attempt of the run that routes turns it green.
 
+import type { ContextValue } from "./pipeline-context.ts";
 import { and, eq, isNotNull, lt } from "drizzle-orm";
 import { jobCommit } from "../checks/native-checks.ts";
 import { type Db, schema } from "../db/index.ts";
@@ -22,7 +23,7 @@ export interface RunAttempt {
 }
 
 /** The run attempt and commit a claimed job's check goes on, or null when the job doesn't say. */
-export function routeCheckTarget(contextData: unknown): RunAttempt | null {
+export function routeCheckTarget(contextData: ContextValue | undefined): RunAttempt | null {
   const commit = jobCommit(contextData);
   const context = jobContext(contextData);
 
