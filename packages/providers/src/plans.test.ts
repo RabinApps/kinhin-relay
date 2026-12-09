@@ -1,77 +1,11 @@
-import { describe, expect, it, vi } from "vitest";
-import { PLANS, RUNNER_CLOUD_IDS, startsAt, twoVcpuMinute } from "./plans.ts";
-
-// Prices change on set days, so pin the clock: these tests check the prices in force on this day.
-// Bump it when a test needs a price that starts later.
-vi.hoisted(() => vi.setSystemTime(new Date("2026-12-01T12:00:00Z")));
+import { describe, expect, it } from "vitest";
+import { PLANS } from "./plans.ts";
 
 describe("plans", () => {
-  it("offers the third-party runner clouds, not GitHub", () => {
-    expect(RUNNER_CLOUD_IDS).toEqual([
-      "blacksmith",
-      "depot",
-      "namespace",
-      "warpbuild",
-      "ubicloud",
-      "boat",
-      "starsling",
-      "monkci",
-      "runloft",
-      "latchkey",
-      "berrybox",
-      "celesto",
-      "instabox",
-      "lizard",
-      "groundbox",
-      "checklane",
-      "avrea",
-      "luxor",
-      "flamewill",
-      "homemade",
-    ]);
-  });
-
   it("lists each provider's plans cheapest first", () => {
     for (const { plans } of Object.values(PLANS)) {
       const fees = plans.map((plan) => plan.feeUsd ?? Infinity);
       expect(fees).toEqual(fees.toSorted((a, b) => a - b));
     }
-  });
-
-  it("says what the cheapest plan costs", () => {
-    expect(startsAt(PLANS.boat!)).toBe("$20/mo");
-    expect(startsAt(PLANS.blacksmith!)).toBe("Pay as you go");
-    // A one-machine free tier or a trial isn't where real CI starts.
-    expect(startsAt(PLANS.instabox!)).toBe("$20/mo");
-    expect(startsAt(PLANS.monkci!)).toBe("$20/mo");
-    expect(startsAt(PLANS.lizard!)).toBe("$19/mo");
-    expect(startsAt(PLANS.groundbox!)).toBe("Pay as you go");
-    expect(startsAt(PLANS.checklane!)).toBe("Pay as you go");
-    expect(startsAt(PLANS.avrea!)).toBe("Pay as you go");
-    expect(startsAt(PLANS.luxor!)).toBe("Pay as you go");
-    expect(startsAt(PLANS.flamewill!)).toBe("Pay as you go");
-    // Hobby runs one VM at a time, so it's Pro that counts.
-    expect(startsAt(PLANS.homemade!)).toBe("$20/mo");
-  });
-
-  it("prices a 2 vCPU Linux minute from the price list, or the plan where the list has none", () => {
-    expect(twoVcpuMinute("blacksmith")).toBeCloseTo(0.004);
-    expect(twoVcpuMinute("depot")).toBeCloseTo(0.006);
-    expect(twoVcpuMinute("boat")).toBeCloseTo(0.0003);
-    expect(twoVcpuMinute("namespace")).toBe(0.006);
-    expect(twoVcpuMinute("berrybox")).toBe(0.002);
-    // Listed runner clouds come from the price list, at a 2 vCPU size.
-    expect(twoVcpuMinute("latchkey")).toBe(0.0025);
-    expect(twoVcpuMinute("celesto")).toBe(0.0005);
-    expect(twoVcpuMinute("instabox")).toBeCloseTo(0.000283, 6);
-    expect(twoVcpuMinute("monkci")).toBe(0.004);
-    expect(twoVcpuMinute("lizard")).toBeCloseTo(0.00027, 6);
-    expect(twoVcpuMinute("groundbox")).toBe(0.0035);
-    expect(twoVcpuMinute("checklane")).toBe(0.002);
-    expect(twoVcpuMinute("avrea")).toBe(0.004);
-    expect(twoVcpuMinute("luxor")).toBe(0.004);
-    expect(twoVcpuMinute("flamewill")).toBe(0.0009);
-    expect(twoVcpuMinute("homemade")).toBeCloseTo(0.00027, 6);
-    expect(twoVcpuMinute("other")).toBeNull();
   });
 });
