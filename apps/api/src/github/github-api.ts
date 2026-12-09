@@ -3,7 +3,8 @@
 // installations), actions-api.ts, runners-api.ts, repos-api.ts and billing-api.ts.
 
 import { AppError } from "@kinhin-relay/errors";
-import type { JsonObject } from "@kinhin-relay/api-types";
+import { type Json, jsonObject } from "@kinhin-relay/api-types";
+import { z } from "zod";
 
 const API = "https://api.github.com";
 
@@ -34,7 +35,7 @@ export async function githubFetch(
     headers: {
       accept: accept ?? "application/vnd.github+json",
       authorization:
-        typeof token === "string" ? `Bearer ${token}` : `Basic ${btoa(token.basic.join(":"))}`,
+        token instanceof Object ? `Basic ${btoa(token.basic.join(":"))}` : `Bearer ${token}`,
       "user-agent": "kinhin-relay-gateway",
       "x-github-api-version": "2022-11-28",
       ...(body !== undefined && { "content-type": "application/json" }),
@@ -60,7 +61,12 @@ export async function getJsonOrNull<T>(token: string, path: string) {
   return response.status === 404 ? null : readJson<T>("GET", path, response);
 }
 
-export async function sendJson<T>(token: string, method: string, path: string, body?: unknown) {
+export async function sendJson<T, Body extends object = object>(
+  token: string,
+  method: string,
+  path: string,
+  body?: Body,
+) {
   return readJson<T>(method, path, await githubFetch(token, path, { method, body }));
 }
 
@@ -70,6 +76,8 @@ async function readJson<T>(method: string, path: string, response: Response): Pr
   const text = await response.text();
 
   try {
+    // SAFETY: T is the caller's reading of GitHub's documented answer for this route; GitHub's REST
+    // API versions its answers (x-github-api-version), and callers check fields they can't rely on.
     return JSON.parse(text) as T;
   } catch {
     throw new GitHubError(
@@ -79,13 +87,13 @@ async function readJson<T>(method: string, path: string, response: Response): Pr
   }
 }
 
+const Refusal = z.object({ message: z.string() });
+
 /** GitHub's own words for a refused call, else `fallback`. */
 export async function refusalMessage(response: Response, fallback: string) {
-  const body = (await response.json().catch(() => null)) as {
-    message?: unknown;
-  } | null;
+  const body = Refusal.safeParse(await response.json().catch(() => null));
 
-  return typeof body?.message === "string" ? body.message : fallback;
+  return body.success ? body.data.message : fallback;
 }
 
 /** A DELETE where already gone (404) counts as done. */
@@ -113,11 +121,11 @@ export async function listAll<T>(
     const separator = path.includes("?") ? "&" : "?";
     const pagePath = `${path}${separator}per_page=100&page=${page}`;
 
-    const body = (await (cache
-      ? getPage(token, pagePath)
-      : getJson<ListPage>(token, pagePath))) as JsonObject;
-
-    const batch = ((key ? body[key] : body) ?? []) as T[];
+    const body = await (cache ? getPage(token, pagePath) : getJson<ListPage>(token, pagePath));
+    const list = key ? jsonObject(body)?.[key] : body;
+    // SAFETY: a list endpoint answers its items as an array (under `key` when given), and T is the
+    // caller's reading of GitHub's documented item.
+    const batch = (Array.isArray(list) ? list : []) as T[];
     items.push(...batch);
 
     if (batch.length < 100) break;
@@ -131,7 +139,7 @@ export async function listAll<T>(
 // installation's rate limit, so polling runner lists stays nearly free. Oldest dropped past
 // MAX_CACHED_PAGES.
 // A list page: the items, or an object that holds them under a key.
-type ListPage = unknown[] | JsonObject;
+type ListPage = Json;
 
 const listedPages = new Map<string, { etag: string; body: ListPage }>();
 const MAX_CACHED_PAGES = 500;
