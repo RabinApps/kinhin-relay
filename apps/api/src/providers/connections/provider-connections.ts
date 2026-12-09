@@ -13,8 +13,8 @@ import type { SQLiteColumn } from "drizzle-orm/sqlite-core";
 import { type Db, schema } from "../../db/index.ts";
 import type { Env } from "../../env.ts";
 import { enqueueInstallationTasks } from "../../github/installation-queue.ts";
-import { type AdapterContext, ADAPTERS, ProviderAuthError } from "./billing/index.ts";
-import { adapterTools, byConnection, NO_FAILURE, syncTask } from "./provider-sync.ts";
+import { ADAPTERS, ProviderAuthError } from "./billing/index.ts";
+import { byConnection, NO_FAILURE, syncTask } from "./provider-sync.ts";
 import { sealToken, tokenHint } from "./provider-tokens.ts";
 import { connectionBearer } from "./boat-oauth.ts";
 import { errorMessage } from "../../errors.ts";
@@ -186,10 +186,9 @@ export async function verifyToken(
   provider: BillingProviderId,
   token: string,
   options: Record<string, string>,
-  tools: Pick<AdapterContext, "fetch" | "cli"> = { fetch },
 ): Promise<VerifyResult> {
   try {
-    const { accountName } = await ADAPTERS[provider].verify({ token, options, ...tools });
+    const { accountName } = await ADAPTERS[provider].verify({ token, options, fetch });
 
     return { ok: true, accountName };
   } catch (error) {
@@ -243,7 +242,7 @@ export async function connectProvider(
     options = { ...options, organization: login };
   }
 
-  const verified = await verifyToken(provider, token, options, adapterTools(env, workspaceId));
+  const verified = await verifyToken(provider, token, options);
 
   if (!verified.ok) return verified;
 
@@ -291,7 +290,7 @@ export async function testConnection(
 
   if (!row) return null;
   const token = await connectionBearer(env, db, workspaceId, provider, row.token);
-  const verified = await verifyToken(provider, token, row.options, adapterTools(env, workspaceId));
+  const verified = await verifyToken(provider, token, row.options);
 
   const update = verified.ok
     ? { accountName: verified.accountName, ...NO_FAILURE }

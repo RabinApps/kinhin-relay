@@ -1,8 +1,7 @@
 import { fileURLToPath } from "node:url";
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
-import type { CliRequest, CliResponse } from "@kinhin-relay/blacksmith-cli/protocol";
-import { blacksmith } from "./blacksmith.ts";
+import { blacksmith, jobsSince, nextCursor } from "./blacksmith.ts";
 import { boat, boatLimits } from "./boat.ts";
 import { depot } from "./depot.ts";
 import { groundbox, groundboxAccount, parseAccount } from "./groundbox.ts";
@@ -247,66 +246,43 @@ describe("WarpBuild", () => {
 });
 
 describe("Blacksmith", () => {
-  // Captured from a real organization's `blacksmith usage` and `blacksmith jobs list` output.
+  // Captured from a real organization's `blacksmith usage` and `blacksmith jobs list` output, which
+  // carries the API's answers under the same field names.
   const usage = fixture("blacksmith-usage.json");
-  const jobs = fixture<{ jobs: JsonObject[] }>("blacksmith-jobs.json");
+  const jobs = fixture<{ jobs: JsonObject[]; next_cursor: string }>("blacksmith-jobs.json");
+  const whoami = { installation_model_id: 448505, org: "kinhin-relay" };
+  const API = "https://backend.blacksmith.sh/api/cli";
 
-  function fakeCli(answer: CliResponse) {
-    const requests: CliRequest[] = [];
-
-    const cli = async (request: CliRequest) => {
-      requests.push(request);
-
-      return answer;
-    };
-
-    const noFetch = stub<typeof fetch>(async () => {
-      throw new Error("Blacksmith reads go through its CLI");
-    });
-
-    return {
-      requests,
-      ctx: (options: Record<string, string> = { organization: "kinhin-relay" }) => ({
-        ...ctx(noFetch, options),
-        cli,
-      }),
-    };
-  }
-
-  test("verify runs the CLI with the org token and organization, and names the installation", async () => {
-    const { ctx: withCli, requests } = fakeCli({ ok: true, usage, jobPages: [] });
-    expect(await blacksmith.verify(withCli())).toEqual({ accountName: "kinhin-relay" });
-    expect(requests).toEqual([
-      { kind: "verify", token: "tok_secret", organization: "kinhin-relay" },
-    ]);
+  test("verify asks /whoami with the org token as a bearer, and names its organization", async () => {
+    const { fetcher, calls } = fakeFetch([json(whoami)]);
+    expect(await blacksmith.verify(ctx(fetcher))).toEqual({ accountName: "kinhin-relay" });
+    expect(calls.map((call) => call.url)).toEqual([`${API}/whoami`]);
+    expect(calls[0]!.headers.get("authorization")).toBe("Bearer tok_secret");
   });
 
   test("usage keeps billable and runtime minutes per day, and each job in the window", async () => {
     // A job from before the window, and the same job again on a second page.
-    const old = { job_id: 1, created_at: "2026-11-19T10:00:00Z", billable_minutes: 2 };
-    const page = jobs;
+    const old = { job_id: 1, created_at: "2026-11-18T10:00:00Z", billable_minutes: 2 };
 
-    const { ctx: withCli, requests } = fakeCli({
-      ok: true,
-      usage,
-      jobPages: [jobs, { jobs: [page.jobs[0], old] }],
-    });
+    const { fetcher, calls } = fakeFetch([
+      json(whoami),
+      json(usage),
+      json(jobs),
+      json({ jobs: [jobs.jobs[0], old], next_cursor: "next" }),
+    ]);
 
     const window = {
       start: new Date("2026-11-19T12:00:00Z"),
-      end: new Date("2026-11-20T18:59:41Z"),
+      end: new Date("2026-11-20T18:59:41.500Z"),
     };
 
-    const result = await blacksmith.usage(withCli(), window);
-    expect(requests).toEqual([
-      {
-        kind: "usage",
-        token: "tok_secret",
-        organization: "kinhin-relay",
-        // Whole days, from the window's UTC midnight.
-        start: "2026-11-19T00:00:00.000Z",
-        end: "2026-11-20T18:59:41.000Z",
-      },
+    const result = await blacksmith.usage(ctx(fetcher), window);
+    expect(calls.map((call) => call.url)).toEqual([
+      `${API}/whoami`,
+      // Whole days, from the window's UTC midnight.
+      `${API}/installations/448505/usage/actions?start_time=2026-11-19T00%3A00%3A00Z&end_time=2026-11-20T18%3A59%3A41Z&breakdown_by=day`,
+      `${API}/installations/448505/jobs?since=7d&limit=100`,
+      `${API}/installations/448505/jobs?since=7d&limit=100&cursor=${jobs.next_cursor}`,
     ]);
     expect(result.days.slice(0, 2)).toEqual([
       {
@@ -338,16 +314,30 @@ describe("Blacksmith", () => {
     });
   });
 
-  test("a refused token is a ProviderAuthError; other failures and a missing org are ProviderApiError", async () => {
-    const refused = fakeCli({ ok: false, reason: "auth", message: "401 Unauthorized" });
-    await expect(blacksmith.verify(refused.ctx())).rejects.toBeInstanceOf(ProviderAuthError);
-    const broken = fakeCli({ ok: false, reason: "error", message: "timed out" });
-    await expect(blacksmith.verify(broken.ctx())).rejects.toBeInstanceOf(ProviderApiError);
-    const noOrg = fakeCli({ ok: true, usage, jobPages: [] });
-    await expect(blacksmith.verify(noOrg.ctx({}))).rejects.toBeInstanceOf(ProviderApiError);
-    expect(noOrg.requests).toEqual([]);
-    const noCli = { ...ctx(fetch, { organization: "kinhin-relay" }) };
-    await expect(blacksmith.verify(noCli)).rejects.toBeInstanceOf(ProviderApiError);
+  test("paging stops once a page reaches back before the window", () => {
+    const start = new Date("2026-11-20T00:00:00Z");
+    const page = (createdAt: string) => ({ jobs: [{ created_at: createdAt }], next_cursor: "c" });
+
+    expect(nextCursor(page("2026-11-20T01:00:00Z"), start)).toBe("c");
+    expect(nextCursor(page("2026-11-19T23:00:00Z"), start)).toBeNull();
+    expect(nextCursor({ jobs: [], next_cursor: "" }, start)).toBeNull();
+  });
+
+  test("jobs reach back by the smallest lookback that covers the window", () => {
+    const now = new Date("2026-11-20T19:00:00Z");
+    const hoursAgo = (hours: number) => new Date(now.getTime() - hours * 3_600_000);
+
+    expect(jobsSince(hoursAgo(24), now)).toBe("24h");
+    expect(jobsSince(hoursAgo(25), now)).toBe("7d");
+    expect(jobsSince(hoursAgo(10 * 24), now)).toBe("14d");
+    expect(jobsSince(hoursAgo(89 * 24), now)).toBe("30d");
+  });
+
+  test("a refused token is a ProviderAuthError; an answer without an installation is a ProviderApiError", async () => {
+    const refused = fakeFetch([json({ error: "unauthorized" }, 401)]);
+    await expect(blacksmith.verify(ctx(refused.fetcher))).rejects.toBeInstanceOf(ProviderAuthError);
+    const odd = fakeFetch([json({ org: "kinhin-relay" })]);
+    await expect(blacksmith.verify(ctx(odd.fetcher))).rejects.toBeInstanceOf(ProviderApiError);
   });
 });
 

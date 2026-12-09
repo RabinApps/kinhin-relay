@@ -141,9 +141,6 @@ importers:
       '@kinhin-relay/api-types':
         specifier: workspace:*
         version: link:../../packages/api-types
-      '@kinhin-relay/blacksmith-cli':
-        specifier: workspace:*
-        version: link:../../packages/blacksmith-cli
       '@kinhin-relay/email':
         specifier: workspace:*
         version: link:../../packages/email
@@ -439,8 +436,6 @@ importers:
       '@kinhin-relay/providers':
         specifier: workspace:*
         version: link:../providers
-
-  packages/blacksmith-cli: {}
 
   packages/email: {}
 

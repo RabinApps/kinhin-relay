@@ -3,7 +3,6 @@ import type { Pipeline } from "cloudflare:pipelines";
 import type { ArchivedJob, ArchivedRun } from "./ingest/archive.ts";
 import type { AccessEnv } from "@kinhin-relay/access";
 import type { WebhookMessage } from "@kinhin-relay/github-webhooks";
-import type { BlacksmithSyncer } from "./durable-objects/blacksmith-syncer.ts";
 import type { ContainerRunner } from "./durable-objects/container-runner.ts";
 import type { LintRunner } from "./durable-objects/lint-runner.ts";
 import type { MachineLink } from "./durable-objects/machine-link.ts";
@@ -67,9 +66,6 @@ export interface Env extends AccessEnv {
   // Lint check runs for the Checks App (src/checks/lint-check.ts), one container each. Gated by
   // CONTAINER_RUNNER_ORGS too.
   LINT_RUNNER: DurableObjectNamespace<LintRunner>;
-  // Blacksmith's CLI in a container, to read a workspace's Blacksmith usage
-  // (src/durable-objects/blacksmith-syncer.ts). Optional so tests run without it.
-  BLACKSMITH_SYNCER?: DurableObjectNamespace<BlacksmithSyncer>;
 
   // Per user and agent grant: caps agent-token requests (middleware/session.ts), from the MCP
   // server or a client calling the API directly. Optional so tests run without it.

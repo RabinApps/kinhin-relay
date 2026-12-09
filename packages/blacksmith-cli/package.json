@@ -1,9 +1,0 @@
-{
-  "name": "@kinhin-relay/blacksmith-cli",
-  "private": true,
-  "license": "Apache-2.0",
-  "type": "module",
-  "exports": {
-    "./protocol": "./src/protocol.ts"
-  }
-}

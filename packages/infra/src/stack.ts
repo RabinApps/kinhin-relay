@@ -39,14 +39,12 @@ const DURABLE_OBJECTS = {
   PROVIDER_TAKEOVER: "ProviderTakeover",
   CONTAINER_RUNNER: "ContainerRunner",
   LINT_RUNNER: "LintRunner",
-  BLACKSMITH_SYNCER: "BlacksmithSyncer",
 } as const;
 
 /** The Durable Object classes that run a container, and the Dockerfile each one builds. */
 const CONTAINERS = [
   { className: "ContainerRunner", id: "container-runner", context: "apps/api/container" },
   { className: "LintRunner", id: "lint-runner", context: "packages/lint-runner" },
-  { className: "BlacksmithSyncer", id: "blacksmith-cli", context: "packages/blacksmith-cli" },
 ] as const;
 
 /** A Worker's env entry for a value that may be unset: the entry, or nothing. */
