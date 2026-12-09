@@ -66,8 +66,7 @@ function addPart(inside: Inside, part: Part, ms: number, cached: boolean) {
 
 /** Adds a job's parts into `into`; `cached` is the setup it has a cache step for. */
 export function addParts(into: Inside, parts: PartTimes, cached: readonly SetupItem[]) {
-  for (const [part, ms] of entriesOf(parts))
-    addPart(into, part, ms, isOneOf(cached, part));
+  for (const [part, ms] of entriesOf(parts)) addPart(into, part, ms, isOneOf(cached, part));
 
   return into;
 }

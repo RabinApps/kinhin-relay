@@ -1,0 +1,19 @@
+/** Whether `value` is one of `options`, narrowing it to their type. */
+export const isOneOf = <const Option extends string | number>(
+  options: readonly Option[],
+  value: string | number | null | undefined,
+): value is Option => options.some((option) => option === value);
+
+/** A constant record's keys, typed as its key union. */
+export function keysOf<Key extends string, Value>(record: { readonly [K in Key]?: Value }): Key[] {
+  // SAFETY: callers pass records built from literals, whose own keys are exactly Key.
+  return Object.keys(record) as Key[];
+}
+
+/** A constant record's entries, typed by its key union. */
+export function entriesOf<Key extends string, Value>(record: {
+  readonly [K in Key]?: Value;
+}): [Key, Value][] {
+  // SAFETY: callers pass records built from literals, whose own keys are exactly Key.
+  return Object.entries(record) as [Key, Value][];
+}

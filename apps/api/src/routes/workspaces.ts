@@ -202,7 +202,10 @@ export const workspaceRoutes = {
     const parsed = runnerOrderBody.safeParse(input.body);
 
     if (!parsed.success) {
-      const issues = parsed.error.issues.map(({ path, message }) => ({ path, message }));
+      const issues = parsed.error.issues.map(({ path, message }) => ({
+        path: path.map((key) => (Number.isInteger(key) ? Number(key) : String(key))),
+        message,
+      }));
       throw new AppError("RUNNER_ORDER_INVALID", {
         message: issues[0]?.message,
         details: { issues },

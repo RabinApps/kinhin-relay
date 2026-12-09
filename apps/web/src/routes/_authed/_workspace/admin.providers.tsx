@@ -1,3 +1,4 @@
+import { onChoice } from "@/lib/search-params";
 import {
   type CatalogProvider,
   FIXED_STATUS,
@@ -265,9 +266,9 @@ function StatusCell({ provider }: { provider: CatalogProvider }) {
     <Select
       value={provider.status}
       disabled={fixed}
-      onValueChange={(status) =>
-        status !== provider.status && setFlags(provider, { status: status as ProviderStatus })
-      }
+      onValueChange={onChoice(PROVIDER_STATUSES, (status) => {
+        if (status !== provider.status) void setFlags(provider, { status });
+      })}
     >
       <SelectTrigger
         size="sm"

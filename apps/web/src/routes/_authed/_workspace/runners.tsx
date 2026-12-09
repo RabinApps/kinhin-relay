@@ -103,7 +103,8 @@ export const Route = createFileRoute("/_authed/_workspace/runners")({
   // Starts every read and shows the page at once: each section fills in when its own comes back
   // (lib/runners-page.ts), instead of the whole page waiting on the slowest.
   loader: ({ context, location }) => {
-    const { cloud } = validateRunnerSearch(location.search as JsonObject);
+    const raw: JsonObject = location.search;
+    const { cloud } = validateRunnerSearch(raw);
     prefetchRunnersPage(
       context.current.workspace.id,
       cloud ?? PROVIDER_DEFAULT_RANGE,

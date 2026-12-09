@@ -1,3 +1,4 @@
+import { isOneOf, ROLES } from "@kinhin-relay/api-types";
 import { createFileRoute } from "@tanstack/react-router";
 import { Count } from "@/components/count";
 import { EllipsisIcon, Trash2Icon } from "lucide-react";
@@ -174,7 +175,9 @@ const columns = column.columns([
         {row.original.members.map((member) => (
           <li key={member.userId} className="flex flex-wrap items-center gap-1.5">
             <span title={member.email}>{member.name}</span>
-            <Badge variant="idle">{ROLE_LABELS[member.role as Role] ?? member.role}</Badge>
+            <Badge variant="idle">
+              {isOneOf(ROLES, member.role) ? ROLE_LABELS[member.role] : member.role}
+            </Badge>
           </li>
         ))}
       </ul>

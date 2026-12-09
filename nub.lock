@@ -438,7 +438,11 @@ importers:
 
   packages/email: {}
 
-  packages/errors: {}
+  packages/errors:
+    dependencies:
+      '@kinhin-relay/api-types':
+        specifier: workspace:*
+        version: link:../api-types
 
   packages/github-webhooks:
     dependencies:

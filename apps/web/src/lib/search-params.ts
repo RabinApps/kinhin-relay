@@ -56,3 +56,10 @@ export function rangeSearch(options: RangeOptions, fallback: TimeRange) {
     toSearch: (range: TimeRange): RangeSearch => ({ range: unlessDefault(range, fallback) }),
   };
 }
+
+/** A Select's change handler that passes on only one of `options`, typed as them. */
+export const onChoice =
+  <const Option extends string>(options: readonly Option[], choose: (value: Option) => void) =>
+  (value: string) => {
+    if (isOneOf(options, value)) choose(value);
+  };

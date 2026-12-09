@@ -1,3 +1,4 @@
+import { type Json } from "@kinhin-relay/api-types";
 import { parseError } from "@kinhin-relay/errors";
 import type { Env } from "./env.ts";
 
@@ -59,7 +60,7 @@ export function apiClient(env: Env, token: string): WorkspaceApi {
     });
 
     if (!response.ok) {
-      throw parseError(await response.json().catch(() => null), response.status);
+      throw parseError(await response.json<Json>().catch(() => null), response.status);
     }
 
     return response.json();

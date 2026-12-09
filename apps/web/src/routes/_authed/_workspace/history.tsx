@@ -58,8 +58,14 @@ import {
   textParam,
   unlessDefault,
   useSetSearch,
+  onChoice,
 } from "@/lib/search-params";
-import { parseRunFilters, type RunFilters, type JsonObject } from "@kinhin-relay/api-types";
+import {
+  parseRunFilters,
+  type RunFilters,
+  type JsonObject,
+  jsonText,
+} from "@kinhin-relay/api-types";
 import { rangePhrase, type TimeRange, trendPhrase } from "@/lib/time-range";
 import { cn, elapsed } from "@/lib/utils";
 
@@ -95,30 +101,33 @@ export type HistorySearch = RunFilters & {
   chart?: string;
 };
 
-export const Route = createFileRoute("/_authed/_workspace/history")({
-  validateSearch: (search: JsonObject): HistorySearch => {
-    const run = parseRunParam(search.run) ? (search.run as string) : undefined;
-    const job = Number(search.job);
+function validateSearch(search: JsonObject): HistorySearch {
+  const run = parseRunParam(search.run) ? jsonText(search.run) : undefined;
+  const job = Number(search.job);
 
-    return {
-      view: viewOf(TABS, search.view),
-      run,
-      job: run && Number.isSafeInteger(job) && job > 0 ? job : undefined,
-      ...ranges.validateSearch(search),
-      repo: textParam(search.repo),
-      result: optionParam(search.result, RESULTS),
-      routed: optionParam(search.routed, ROUTED),
-      sort: optionParam(search.sort, RUN_SORTS),
-      // Not trimmed, so a space typed between words stays.
-      q: typeof search.q === "string" && search.q ? search.q : undefined,
-      chart: textParam(search.chart),
-      ...parseRunFilters(search),
-    };
-  },
+  return {
+    view: viewOf(TABS, search.view),
+    run,
+    job: run && Number.isSafeInteger(job) && job > 0 ? job : undefined,
+    ...ranges.validateSearch(search),
+    repo: textParam(search.repo),
+    result: optionParam(search.result, RESULTS),
+    routed: optionParam(search.routed, ROUTED),
+    sort: optionParam(search.sort, RUN_SORTS),
+    // Not trimmed, so a space typed between words stays.
+    q: jsonText(search.q) || undefined,
+    chart: textParam(search.chart),
+    ...parseRunFilters(search),
+  };
+}
+
+export const Route = createFileRoute("/_authed/_workspace/history")({
+  validateSearch,
   loaderDeps: ({ search }) => ({ view: search.view ?? "workflows" }),
   // Each view loads its first range here, and another range in the page.
   loader: async ({ deps: { view }, location }): Promise<Loaded> => {
-    const search = location.search as HistorySearch;
+    const raw: JsonObject = location.search;
+    const search = validateSearch(raw);
     const range = ranges.rangeOf(search);
     const filters = parseRunFilters(search);
 
@@ -290,7 +299,7 @@ function WorkflowRuns({ loaded }: { loaded: RunsReport }) {
         <TimeRangePicker {...HISTORY_RANGES} value={range} onChange={setRange} />
         <RepoSelect value={repository} repositories={repositories} onChange={setRepository} />
         <RunFilterBar range={range} value={filters} onChange={setSearch} />
-        <Select value={result} onValueChange={(value) => setResult(value as ResultFilter)}>
+        <Select value={result} onValueChange={onChoice(RESULTS, setResult)}>
           <SelectTrigger size="sm" aria-label="Result">
             <SelectValue />
           </SelectTrigger>
@@ -302,7 +311,7 @@ function WorkflowRuns({ loaded }: { loaded: RunsReport }) {
             <SelectItem value="running">In progress</SelectItem>
           </SelectContent>
         </Select>
-        <Select value={routed} onValueChange={(value) => setRouted(value as RoutedFilter)}>
+        <Select value={routed} onValueChange={onChoice(ROUTED, setRouted)}>
           <SelectTrigger size="sm" aria-label="Routing">
             <SelectValue />
           </SelectTrigger>
@@ -311,7 +320,7 @@ function WorkflowRuns({ loaded }: { loaded: RunsReport }) {
             <SelectItem value="routed">Routed by Kinhin Relay</SelectItem>
           </SelectContent>
         </Select>
-        <Select value={sort} onValueChange={(value) => setSort(value as RunSort)}>
+        <Select value={sort} onValueChange={onChoice(RUN_SORTS, setSort)}>
           <SelectTrigger size="sm" aria-label="Sort runs">
             <SelectValue />
           </SelectTrigger>

@@ -1,3 +1,4 @@
+import { onChoice } from "@/lib/search-params";
 import { type FormEvent, useState } from "react";
 import { ExportStatus } from "@/components/export-status";
 import { SignalRow } from "@/components/signal-row";
@@ -21,6 +22,7 @@ import {
   removeLogBucket,
   saveLogBucket,
   testLogBucket,
+  LOG_CHOICES,
 } from "@/lib/telemetry";
 
 type PresetId = (typeof BUCKET_PRESETS)[number]["id"];
@@ -174,7 +176,13 @@ function BucketForm({
         <form onSubmit={submit} className="grid gap-4 text-sm">
           <div className="flex flex-wrap items-end gap-3">
             <Field label="Service">
-              <Select value={preset} onValueChange={(id) => choosePreset(id as PresetId)}>
+              <Select
+                value={preset}
+                onValueChange={onChoice(
+                  BUCKET_PRESETS.map((p) => p.id),
+                  choosePreset,
+                )}
+              >
                 <SelectTrigger className="w-52">
                   <SelectValue />
                 </SelectTrigger>
@@ -263,7 +271,7 @@ function BucketForm({
               label="Job logs"
               description="One file per job, when it finishes. Up to 20 MB a job, and no other copy is kept."
             >
-              <Select value={logs} onValueChange={(value) => setLogs(value as LogChoice)}>
+              <Select value={logs} onValueChange={onChoice(LOG_CHOICES, setLogs)}>
                 <SelectTrigger aria-label="Job logs" className="w-40">
                   <SelectValue />
                 </SelectTrigger>

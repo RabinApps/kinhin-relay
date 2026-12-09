@@ -4,6 +4,8 @@ import { api } from "@/lib/api";
 export type { LogChoice };
 
 /** Whose logs a choice sends, for status lines: "failed jobs' logs". */
+export const LOG_CHOICES = ["off", "failed", "all"] as const satisfies readonly LogChoice[];
+
 export const LOGS_OF: Record<Exclude<LogChoice, "off">, string> = {
   failed: "failed jobs' logs",
   all: "every job's log",

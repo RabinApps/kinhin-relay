@@ -1,3 +1,4 @@
+import { jsonText, jsonObject } from "@kinhin-relay/api-types";
 import { SectionBoundary } from "@/components/error-boundary";
 import { AppError, ERRORS, isErrorCode } from "@kinhin-relay/errors";
 import { BILLING_PROVIDERS, type BillingProviderInfo } from "@kinhin-relay/providers";
@@ -146,7 +147,7 @@ function ProviderCard({
       // A missing scope is the one refusal that says how to fix the token, so name it.
       const reason =
         caught instanceof AppError
-          ? scopeError(String((caught.details as { reason?: unknown })?.reason ?? ""))
+          ? scopeError(jsonText(jsonObject(caught.details)?.reason) ?? "")
           : null;
 
       setNotice({

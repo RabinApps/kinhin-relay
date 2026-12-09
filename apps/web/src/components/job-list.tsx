@@ -48,7 +48,7 @@ import {
   resultOf,
 } from "@/lib/runs";
 import { type ExportColumn, isoTime, seconds } from "@/lib/table-export";
-import { rangeSearch, unlessDefault, useSetSearch } from "@/lib/search-params";
+import { rangeSearch, unlessDefault, useSetSearch, onChoice } from "@/lib/search-params";
 import { rangePhrase, trendPhrase } from "@/lib/time-range";
 import { cn, elapsed, percent } from "@/lib/utils";
 import type { HistorySearch } from "@/routes/_authed/_workspace/history";
@@ -60,6 +60,8 @@ const ranges = rangeSearch(HISTORY_RANGES, HISTORY_DEFAULT_RANGE);
 const history = getRouteApi("/_authed/_workspace/history");
 
 type ResultFilter = "all" | Result;
+
+const RESULT_FILTERS = ["all", "success", "failed", "cancelled"] as const satisfies ResultFilter[];
 
 /**
  * A job with what its row shows worked out once. With `group`, a pull request or branch's summary
@@ -459,7 +461,7 @@ export const JobList = memo(function JobList({ report: first }: { report: JobsRe
           </Select>
         )}
         <RunFilterBar range={range} value={filters} onChange={setSearch} />
-        <Select value={result} onValueChange={(next) => setResult(next as ResultFilter)}>
+        <Select value={result} onValueChange={onChoice(RESULT_FILTERS, setResult)}>
           <SelectTrigger size="sm" aria-label="Result">
             <SelectValue />
           </SelectTrigger>

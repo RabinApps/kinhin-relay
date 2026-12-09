@@ -1,3 +1,4 @@
+import { onChoice } from "@/lib/search-params";
 import { createFileRoute } from "@tanstack/react-router";
 import { ArrowUpRightIcon, PlusIcon, XIcon } from "lucide-react";
 import { type FormEvent, useState } from "react";
@@ -29,6 +30,7 @@ import {
   saveTelemetry,
   type Telemetry,
   testTelemetry,
+  LOG_CHOICES,
 } from "@/lib/telemetry";
 
 export const Route = createFileRoute("/_authed/_workspace/settings/telemetry")({
@@ -232,7 +234,13 @@ function ExportForm({
         <form onSubmit={submit} className="grid gap-4 text-sm">
           <div className="flex flex-wrap items-end gap-3">
             <Field label="Send to">
-              <Select value={preset} onValueChange={(id) => choosePreset(id as PresetId)}>
+              <Select
+                value={preset}
+                onValueChange={onChoice(
+                  PRESETS.map((p) => p.id),
+                  choosePreset,
+                )}
+              >
                 <SelectTrigger className="w-40">
                   <SelectValue />
                 </SelectTrigger>
@@ -346,7 +354,7 @@ function ExportForm({
               label="Job logs"
               description="Each line under its step, when the job finishes. Up to 20 MB a job, and no copy is kept."
             >
-              <Select value={logs} onValueChange={(value) => setLogs(value as LogChoice)}>
+              <Select value={logs} onValueChange={onChoice(LOG_CHOICES, setLogs)}>
                 <SelectTrigger aria-label="Job logs" className="w-40">
                   <SelectValue />
                 </SelectTrigger>

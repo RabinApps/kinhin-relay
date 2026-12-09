@@ -4,7 +4,7 @@ export {
   AppError,
   parseError,
   describeError,
-  isErrorBody,
+  readErrorBody,
   type ErrorBody,
   type AppErrorOptions,
 } from "./app-error.ts";

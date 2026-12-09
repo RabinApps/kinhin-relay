@@ -1,3 +1,4 @@
+import { type Json, jsonObject, jsonText } from "@kinhin-relay/api-types";
 import { ERRORS, isErrorCode, type ErrorCode } from "./codes.ts";
 
 /** The body of every non-2xx API response. */
@@ -6,7 +7,7 @@ export interface ErrorBody {
     /** A code from {@link ERRORS}, or a newer one this build doesn't know yet. */
     code: string;
     message: string;
-    details?: unknown;
+    details?: Json;
   };
 }
 
@@ -14,7 +15,7 @@ export interface AppErrorOptions {
   /** Replaces the code's default message. */
   message?: string;
   /** Structured context for this code, such as validation issues. */
-  details?: unknown;
+  details?: Json;
   /** Seconds to wait before asking again; the API sends it as `Retry-After`. */
   retryAfter?: number;
   cause?: unknown;
@@ -28,7 +29,7 @@ export class AppError extends Error {
   /** A string rather than ErrorCode: a client can receive codes added after it was built. */
   readonly code: string;
   readonly status: number;
-  readonly details?: unknown;
+  readonly details?: Json;
   readonly retryAfter?: number;
 
   constructor(code: ErrorCode, options: AppErrorOptions = {}) {
@@ -49,30 +50,27 @@ export class AppError extends Error {
   }
 }
 
-/** Whether a response body is an {@link ErrorBody}. */
-export function isErrorBody(body: unknown): body is ErrorBody {
-  const error = (body as Partial<ErrorBody> | null)?.error;
+/** A response body as an {@link ErrorBody}, or null when it isn't one. */
+export function readErrorBody(body: Json | undefined): ErrorBody | null {
+  const error = jsonObject(jsonObject(body)?.error);
+  const code = jsonText(error?.code);
+  const message = jsonText(error?.message);
 
-  return (
-    typeof error === "object" &&
-    error !== null &&
-    typeof error.code === "string" &&
-    typeof error.message === "string"
-  );
+  return code === undefined || message === undefined
+    ? null
+    : { error: { code, message, details: error?.details } };
 }
 
 /**
  * Reads a non-2xx response body as an AppError. Never throws: a body that isn't an
  * {@link ErrorBody} (a proxy's HTML page, an empty body) keeps the status with a generic message.
  */
-export function parseError(body: unknown, status: number): AppError {
-  const { code, message, details } = isErrorBody(body)
-    ? body.error
-    : {
-        code: "INTERNAL_ERROR",
-        message: `The request failed with status ${status}.`,
-        details: undefined,
-      };
+export function parseError(body: Json | undefined, status: number): AppError {
+  const { code, message, details } = readErrorBody(body)?.error ?? {
+    code: "INTERNAL_ERROR",
+    message: `The request failed with status ${status}.`,
+    details: undefined,
+  };
 
   const parsed = new AppError(isErrorCode(code) ? code : "INTERNAL_ERROR", { message, details });
 

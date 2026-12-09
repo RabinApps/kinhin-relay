@@ -12,7 +12,7 @@ import { DAY_MS } from "@/lib/job-times";
 import { rangeParam, unlessDefault, useSetSearch } from "@/lib/search-params";
 import { percent } from "@/lib/utils";
 import { dayPreset } from "@/lib/time-range";
-import type { JsonObject } from "@kinhin-relay/api-types";
+import { type JsonObject, jsonFlag } from "@kinhin-relay/api-types";
 
 const RANGES = [1, 7, 30, 90] as const;
 const HOUR_MS = 3_600_000;
@@ -25,7 +25,7 @@ type Search = { days?: number; internal?: true };
 
 const validateSearch = (search: JsonObject): Search => ({
   days: rangeParam(search.days, RANGES, DEFAULT_DAYS),
-  internal: [true, "true", 1, "1"].includes(search.internal as never) || undefined,
+  internal: jsonFlag(search.internal) || undefined,
 });
 
 export const Route = createFileRoute("/_authed/_workspace/admin/jobs")({
