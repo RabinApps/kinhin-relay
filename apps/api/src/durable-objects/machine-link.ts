@@ -460,11 +460,10 @@ export class MachineLink extends DurableObject<Env> {
     const queue: QueueEntry[] = [];
 
     for (const value of stored.values()) {
-      if (typeof value === "number") jobs += value;
-      else {
+      if (Array.isArray(value)) {
         jobs += value.length;
         queue.push(...value);
-      }
+      } else jobs += value;
     }
 
     queue.sort((a, b) => a.since - b.since);

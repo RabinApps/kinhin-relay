@@ -1,6 +1,5 @@
 import type { WebhookMessage } from "@kinhin-relay/github-webhooks";
 import { and, asc, eq, gte, isNotNull, isNull, lt, ne, not, sql } from "drizzle-orm";
-import type { BatchItem } from "drizzle-orm/batch";
 import type { Environment, JsonObject } from "@kinhin-relay/api-types";
 import { type PriceBook, providerOfEnvironment } from "@kinhin-relay/providers";
 import { type Db, prepare, schema } from "../db/index.ts";
@@ -12,7 +11,7 @@ import { jobPerMinute } from "../reports/provider-report.ts";
 import { isCatalogProvider } from "../providers/catalog/provider-catalog.ts";
 import { KINHIN_RELAY_LABEL } from "../routing/labels.ts";
 import { jobFilterSql } from "../reports/run-filters.ts";
-import { hasRunFilters, type RunFilters } from "@kinhin-relay/api-types";
+import { hasRunFilters, recordOf, type RunFilters } from "@kinhin-relay/api-types";
 import {
   classRate,
   cents,
@@ -228,7 +227,7 @@ export async function recordJobTiming(
         jobCountUpsert(db, installationId, job.conclusion, completedAt),
         ...(wait ? [wait] : []),
         ...(spend ? [spend.upsert] : []),
-      ] as [BatchItem<"sqlite">, ...BatchItem<"sqlite">[]]);
+      ]);
     } catch (error) {
       // The row says the job is finished, so the queue's retry would skip the rollups and the job
       // would never be counted. Reopen it so the retry writes it, and counts it, again.
@@ -678,11 +677,16 @@ async function recentUsage(
       schema.githubRepository.private,
     );
 
-  return rows.map(({ period, ...row }) => ({
-    ...row,
-    under: LENGTH_BUCKETS.map((seconds) => Number((row as JsonObject)[`under${seconds}`])),
-    pricedAt: prices.at(Number(period)),
-  }));
+  return rows.map(({ period, ...row }) => {
+    // The under* columns, which the select's type leaves out.
+    const sums: JsonObject = row;
+
+    return {
+      ...row,
+      under: LENGTH_BUCKETS.map((seconds) => Number(sums[`under${seconds}`])),
+      pricedAt: prices.at(Number(period)),
+    };
+  });
 }
 
 // The same sums from job_timing_daily, for whole days that start in the window.
@@ -767,7 +771,7 @@ const total = <T>(rows: T[], value: (row: T) => number) =>
   rows.reduce((sum, row) => sum + value(row), 0);
 
 function zero(): Counters {
-  return Object.fromEntries(COUNTERS.map((key) => [key, 0])) as Counters;
+  return recordOf(COUNTERS, () => 0);
 }
 
 function add(into: Counters, sums: Counters) {

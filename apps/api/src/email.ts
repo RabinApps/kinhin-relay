@@ -238,5 +238,5 @@ export async function emailOperators(env: Env, args: DistributiveOmit<OperatorEm
     });
   }
 
-  await Promise.all([...recipients].map((to) => sendEmail(env, { ...args, to } as EmailArgs)));
+  await Promise.all([...recipients].map((to) => sendEmail(env, { ...args, to })));
 }

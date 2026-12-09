@@ -6,6 +6,7 @@
 // Ids are hashes of GitHub's ids, so a job's spans can go out when the job finishes and the run's
 // when the run does, and the backend joins them into one trace. A redelivered webhook makes the
 // same spans again rather than a second trace.
+import { z } from "zod";
 import type { JobStep, WorkflowJob, WorkflowRun } from "@kinhin-relay/github-webhooks";
 import type { JobUsage } from "@kinhin-relay/machine-protocol";
 import { jobUrl } from "../reports/run-job.ts";
@@ -312,12 +313,14 @@ function encodeValue(value: AttributeValue): EncodedValue {
   if (Array.isArray(value))
     return { arrayValue: { values: value.map((v) => ({ stringValue: v })) } };
 
-  if (typeof value === "boolean") return { boolValue: value };
+  if (value === true || value === false) return { boolValue: value };
+  const number = z.number().safeParse(value);
 
-  if (typeof value === "number")
-    return Number.isInteger(value) ? { intValue: String(value) } : { doubleValue: value };
+  if (!number.success) return { stringValue: String(value) };
 
-  return { stringValue: value };
+  return Number.isInteger(number.data)
+    ? { intValue: String(number.data) }
+    : { doubleValue: number.data };
 }
 
 export function encodeAttributes(attributes: Attributes) {

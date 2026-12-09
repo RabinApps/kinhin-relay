@@ -986,7 +986,8 @@ export async function decideRoute(
       else {
         const pick = await pickMachine(false, runners);
 
-        if (typeof pick === "string") return { runner: pick, step: key, skipped, notInOrder };
+        if (pick !== null && !(pick instanceof Object))
+          return { runner: pick, step: key, skipped, notInOrder };
 
         if (pick && "notShared" in pick && pick.notShared.length > 0)
           skip({ reason: "machine_not_shared", notShared: pick.notShared });
@@ -1113,7 +1114,7 @@ export async function decideRoute(
   if (fallback >= 0 && skipped[fallback].key === "machine") {
     const pick = await pickMachine(true, skipped[fallback].runners);
 
-    if (typeof pick === "string")
+    if (pick !== null && !(pick instanceof Object))
       return { runner: pick, step: "machine", skipped: skipped.slice(0, fallback), notInOrder };
     fallback = skipped.findIndex((step) => step.reason === "provider_unhealthy");
   }

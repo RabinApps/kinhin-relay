@@ -8,6 +8,7 @@
  * vCPUs, never its label, since labels can carry names people chose (Namespace profiles, larger
  * runners) or run ids (RunsOn). Self-hosted runners and machines aren't counted.
  */
+import { entriesOf } from "@kinhin-relay/api-types";
 import { environmentFor, environmentProvider } from "../reports/environments.ts";
 import { utcDay } from "../time.ts";
 import { labelOfEnvironment, runnerPlatform, type RunnerSize } from "@kinhin-relay/providers";
@@ -64,7 +65,7 @@ export function waitKey({ provider, label, size }: HostedRunner) {
   };
 }
 
-const BUCKETS = Object.entries(WAIT_BUCKETS) as [keyof typeof WAIT_BUCKETS, number][];
+const BUCKETS = entriesOf(WAIT_BUCKETS);
 
 /** The wait bucket column a wait lands in. */
 export function waitBucket(waitMs: number): keyof typeof WAIT_BUCKETS {

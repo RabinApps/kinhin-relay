@@ -70,7 +70,7 @@ export async function runHistoryState(db: Db, installationId: number) {
     .where(eq(table.installationId, installationId))
     .get();
 
-  return row ? { state: row.state as RunHistoryState, runs: row.runs } : null;
+  return row ? { state: row.state, runs: row.runs } : null;
 }
 
 const setState = (db: Db, installationId: number, values: Partial<typeof table.$inferInsert>) =>
@@ -205,9 +205,9 @@ async function importRuns(env: Env, db: Db, installationId: number, now: number)
           workflow_run: run,
         }),
         receivedAt,
-      ) as RunMessage | null;
+      );
 
-      return message ? [message] : [];
+      return message?.event === "workflow_run" ? [message] : [];
     });
 
     await writeInBatches(
@@ -247,10 +247,11 @@ async function importRuns(env: Env, db: Db, installationId: number, now: number)
             workflow_job: job,
           }),
           receivedAt,
-        ) as JobMessage | null;
+        );
 
         // Skipped jobs never ran, and reports leave them out (as recordJobTiming does).
-        if (message && message.job.conclusion !== "skipped") jobs.push(message);
+        if (message?.event === "workflow_job" && message.job.conclusion !== "skipped")
+          jobs.push(message);
       }
     }
 

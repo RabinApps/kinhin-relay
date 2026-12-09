@@ -109,7 +109,7 @@ export async function walkOrder(
         runners,
       );
 
-      if (pick && typeof pick === "object" && "full" in pick && pick.machineIds)
+      if (pick instanceof Object && "full" in pick && pick.machineIds)
         spilled.push(...pick.machineIds);
 
       return pick;
@@ -214,14 +214,12 @@ export async function rerunJob(
  * machine can take it, else `routed`.
  */
 export function rerunOutcome(answered: MachinePick) {
-  if (
-    answered &&
-    typeof answered !== "string" &&
-    ("full" in answered || "offline" in answered || "rateLimited" in answered)
-  )
-    return "wait" as const;
+  if (!(answered instanceof Object))
+    return answered === null ? ("none" as const) : ("routed" as const);
 
-  return typeof answered === "string" ? ("routed" as const) : ("none" as const);
+  return "full" in answered || "offline" in answered || "rateLimited" in answered
+    ? ("wait" as const)
+    : ("none" as const);
 }
 
 /** The `routing.decision` line for a re-run on its old label. */

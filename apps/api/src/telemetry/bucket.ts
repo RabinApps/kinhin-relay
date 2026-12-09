@@ -5,6 +5,7 @@
 //
 // An object's key comes from the repository, the day the job finished, the run and the job, so a
 // job's log always lands at the same key and a retry overwrites rather than duplicates it.
+import { z } from "zod";
 import { AwsClient } from "aws4fetch";
 import type { schema } from "../db/index.ts";
 import type { Env } from "../env.ts";
@@ -22,14 +23,13 @@ type BucketRow = typeof schema.logBucket.$inferSelect;
 export const CREDENTIALS_PURPOSE = "log-bucket";
 const PUT_TIMEOUT_MS = 30_000;
 
-export interface Credentials {
-  accessKeyId: string;
-  secretAccessKey: string;
-}
+const Credentials = z.object({ accessKeyId: z.string(), secretAccessKey: z.string() });
+
+export type Credentials = z.infer<typeof Credentials>;
 
 export function openCredentials(env: Env, row: Pick<BucketRow, "workspaceId" | "credentials">) {
-  return openToken(env, row.workspaceId, CREDENTIALS_PURPOSE, row.credentials).then(
-    (json) => JSON.parse(json) as Credentials,
+  return openToken(env, row.workspaceId, CREDENTIALS_PURPOSE, row.credentials).then((json) =>
+    Credentials.parse(JSON.parse(json)),
   );
 }
 

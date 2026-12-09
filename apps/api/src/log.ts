@@ -9,6 +9,7 @@
  * (once they're known), and every line inside carries them.
  */
 import { env } from "cloudflare:workers";
+import { isOneOf } from "@kinhin-relay/api-types";
 import { createLogger, type Level } from "@kinhin-relay/log";
 import type { Env } from "./env.ts";
 
@@ -170,17 +171,17 @@ const API_EVENTS = [
 
 export type ApiEvent = (typeof API_EVENTS)[number];
 
-const LEVELS: readonly string[] = ["debug", "info", "warn", "error"] satisfies Level[];
+const LEVELS = ["debug", "info", "warn", "error"] as const satisfies Level[];
 
 export const log = createLogger<ApiEvent>(() => {
   // Read on the first line, once the Worker's bindings exist; tests get an empty env.
-  const vars = (env ?? {}) as Partial<Env>;
+  const vars: Partial<Env> = env ?? {};
 
   return {
     service: "api",
     env: vars.LOG_ENV ?? "production",
     version: vars.CF_VERSION_METADATA?.id,
-    level: LEVELS.includes(vars.LOG_LEVEL ?? "") ? (vars.LOG_LEVEL as Level) : "info",
+    level: isOneOf(LEVELS, vars.LOG_LEVEL) ? vars.LOG_LEVEL : "info",
     format: vars.LOG_FORMAT === "pretty" ? "pretty" : "json",
   };
 });

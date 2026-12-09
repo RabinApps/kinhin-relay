@@ -1,3 +1,4 @@
+import type { Json } from "@kinhin-relay/api-types";
 import { AppError } from "@kinhin-relay/errors";
 import * as Arr from "effect/Array";
 import * as Cause from "effect/Cause";
@@ -70,8 +71,16 @@ export const requestContext = Effect.gen(function* () {
 export const jsonBody = Effect.gen(function* () {
   const request = yield* HttpServerRequest.HttpServerRequest;
 
-  return yield* Effect.orElseSucceed(request.json, () => null);
+  return parseJson(yield* Effect.orElseSucceed(request.text, () => ""));
 });
+
+function parseJson(text: string): Json {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+}
 
 // No endpoint for this method and path is NOT_FOUND; any other server error is internal.
 const fromServerError = (error: HttpServerError.HttpServerError) =>
@@ -140,7 +149,7 @@ export type ResponseInit = { status: number; readonly headers: Headers };
 export type RequestInput = {
   readonly query: Record<string, string>;
   readonly params: Readonly<Record<string, string | undefined>>;
-  readonly body: unknown;
+  readonly body: Json;
   /** The raw body, for a signature over it (Stripe's webhook). */
   readonly text: string;
   readonly headers: Headers;

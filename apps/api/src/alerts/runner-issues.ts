@@ -108,6 +108,7 @@ async function statuses(env: Env, runners: SharedRunner[]): Promise<Seen[]> {
         read().catch(() => null),
       );
 
+    // SAFETY: a key names one read, so what's kept under it is that read's own promise.
     return reads.get(key) as Promise<T | null>;
   };
 
@@ -202,7 +203,7 @@ export async function runnerAlerts(db: Db, alerts: HealthAlert[]): Promise<Works
     if (alert.state !== "failing" || !isOneOf(RUNNER_KINDS, alert.kind)) return [];
     const named = parseKey(alert.key);
 
-    return named ? [{ ...alert, ...named, kind: alert.kind as RunnerKind }] : [];
+    return named ? [{ ...alert, ...named, kind: alert.kind }] : [];
   });
 
   if (!due.length) return [];

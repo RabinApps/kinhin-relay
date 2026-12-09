@@ -1,3 +1,4 @@
+import type { Json } from "@kinhin-relay/api-types";
 import { and, eq, gt, sql } from "drizzle-orm";
 import { z } from "zod";
 import { agentClientName, agentWorkspaceId } from "../auth/agent-auth.ts";
@@ -81,7 +82,7 @@ export type Entry = {
 export async function sendFeedback(
   c: RequestContext,
   requestedWorkspace: string | undefined,
-  body: unknown,
+  body: Json,
 ) {
   const { agent, user } = c.var;
   const db = createDb(c.env.DB);

@@ -7,9 +7,13 @@
 // Administration, or when the org only allows org-level runners. The caller then falls back to the
 // installation's own scope (the org), logging it so the gap stays visible.
 
+import { z } from "zod";
 import { generateJitConfig, type RunnerScope } from "../github/runners-api.ts";
 import { log } from "../log.ts";
 import type { Fields } from "@kinhin-relay/log";
+
+// An error that carries an HTTP status, as a GitHub refusal does.
+const WithStatus = z.object({ status: z.number() });
 
 type Runner = Parameters<typeof generateJitConfig>[2];
 
@@ -17,7 +21,7 @@ type Jit = Awaited<ReturnType<typeof generateJitConfig>>;
 
 /** Whether an error from generateJitConfig is GitHub refusing the request (a 4xx). */
 export function refusedStatus(cause: unknown) {
-  const status = (cause as { status?: number }).status ?? 0;
+  const status = WithStatus.safeParse(cause).data?.status ?? 0;
 
   return status >= 400 && status < 500 ? status : null;
 }

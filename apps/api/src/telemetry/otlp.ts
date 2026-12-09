@@ -1,6 +1,7 @@
 // What trace export (src/telemetry/export.ts) and log export (src/telemetry/logs.ts) share: which
 // workspaces export, the saved endpoint and its sealed headers, the POST, and the export's health.
 // Both signals go to one endpoint, so one failing or pausing counts for both.
+import { z } from "zod";
 import { and, eq, isNotNull, isNull, lt, ne, or, sql } from "drizzle-orm";
 import { cachedRead } from "../d1-cache.ts";
 import { type Db, schema } from "../db/index.ts";
@@ -32,8 +33,8 @@ type LogChoice = ExportRow["logs"];
 /** Where a workspace's telemetry goes: its OTLP endpoint, or the bucket that archives its logs. */
 export type ExportTable = typeof schema.telemetryExport | typeof schema.logBucket;
 
-// Both tables share the status columns (exportStatus in db/schema.ts), so either can be updated as
-// the other. StatusRow stops compiling if either table loses one of them.
+// SAFETY: both tables share the status columns (exportStatus in db/schema.ts), so either can be
+// updated as the other. StatusRow stops compiling if either table loses one of them.
 const statusColumns = (table: ExportTable) => table as typeof schema.telemetryExport;
 
 type StatusRow = Pick<
@@ -239,7 +240,7 @@ export async function postOtlp(
       headers: {
         ...headers,
         "content-type": "application/json",
-        ...(typeof body !== "string" && { "content-encoding": "gzip" }),
+        ...(body instanceof Uint8Array && { "content-encoding": "gzip" }),
       },
       body,
       signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
@@ -267,8 +268,8 @@ export async function resultOf(response: Response): Promise<SendResult> {
 }
 
 export function openHeaders(env: Env, row: Pick<ExportRow, "workspaceId" | "headers">) {
-  return openToken(env, row.workspaceId, HEADERS_PURPOSE, row.headers).then(
-    (json) => JSON.parse(json) as Record<string, string>,
+  return openToken(env, row.workspaceId, HEADERS_PURPOSE, row.headers).then((json) =>
+    z.record(z.string(), z.string()).parse(JSON.parse(json)),
   );
 }
 

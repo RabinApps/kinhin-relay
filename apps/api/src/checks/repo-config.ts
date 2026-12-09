@@ -136,8 +136,9 @@ export async function loadRepoConfig(token: string, repo: string): Promise<Confi
   // Both at once: most repos have neither file, and every pull request event reads them.
   const texts = await Promise.all(CONFIG_PATHS.map((path) => repoFile(token, repo, path)));
   const found = texts.findIndex((text) => text !== null);
+  const text = texts[found];
 
-  return found === -1
+  return found === -1 || text === null || text === undefined
     ? { kind: "none" }
-    : parseRepoConfig(CONFIG_PATHS[found], texts[found] as string);
+    : parseRepoConfig(CONFIG_PATHS[found], text);
 }

@@ -14,6 +14,7 @@
  * `workflow_job` `queued` can arrive after `in_progress`, so processing must be idempotent and
  * keyed on the job's state, not on arrival order.
  */
+import { z } from "zod";
 import { sendUninstallEvent } from "../operator/product-events.ts";
 import { usesKinhinRelay } from "../routing/labels.ts";
 import { retryDelaySeconds } from "../queue-retry.ts";
@@ -187,17 +188,30 @@ function deadLetter(env: Env, msg: Message<WebhookMessage>) {
 
 // A delivery's message, read loosely: a dead letter can be a message that never had the shape its
 // event promises.
+// A field of the wrong type reads as missing.
+const optionalText = z.string().optional().catch(undefined);
+const optionalCount = z.number().optional().catch(undefined);
+
+const LooseBody = z
+  .object({
+    app: optionalText,
+    event: optionalText,
+    action: optionalText,
+    deliveryId: optionalText,
+    installationId: z.number().nullish().catch(undefined),
+    receivedAt: optionalText,
+    repository: z.object({ fullName: optionalText }).optional().catch(undefined),
+    job: z.object({ id: optionalCount, runId: optionalCount }).optional().catch(undefined),
+  })
+  .catch({});
+
+// What routeJob said about where the job went.
+const RoutedIds = z
+  .object({ machineId: optionalText, routeId: optionalText })
+  .catch({ machineId: undefined, routeId: undefined });
+
 function looseBody(msg: Message<WebhookMessage>) {
-  return (msg.body ?? {}) as {
-    app?: string;
-    event?: string;
-    action?: string;
-    deliveryId?: string;
-    installationId?: number | null;
-    receivedAt?: string;
-    repository?: { fullName?: string };
-    job?: { id?: number; runId?: number };
-  };
+  return LooseBody.parse(msg.body ?? {});
 }
 
 // The ids every line about a delivery carries, so its lines can be found by delivery, repo, job or
@@ -304,13 +318,7 @@ export async function processWebhook(
 
       const fields = await routeJob(env, message, lookup.workspaceId, isPick, retry);
       // A finished job on one of the workspace's machines says whether the machine is healthy.
-      await noteMachineJob(
-        env,
-        db,
-        message,
-        lookup.workspaceId,
-        fields.machineId as string | undefined,
-      );
+      await noteMachineJob(env, db, message, lookup.workspaceId, RoutedIds.parse(fields).machineId);
       await tellJobFinished(env, message, fields);
 
       return { ...job, ...routed, ...fields };
@@ -467,11 +475,11 @@ async function tellJobFinished(
   message: Extract<WebhookMessage, { event: "workflow_job" }>,
   fields: Fields,
 ) {
-  const { machineId, routeId } = fields;
+  const { machineId, routeId } = RoutedIds.parse(fields);
 
-  if (message.action !== "completed" || typeof machineId !== "string") return;
+  if (message.action !== "completed" || machineId === undefined) return;
 
-  if (typeof routeId !== "string") return;
+  if (routeId === undefined) return;
 
   try {
     await env.MACHINE_LINK.getByName(machineId).jobFinished({

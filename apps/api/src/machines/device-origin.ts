@@ -1,4 +1,5 @@
-import type { JsonObject } from "@kinhin-relay/api-types";
+import type { Json } from "@kinhin-relay/api-types";
+import { z } from "zod";
 // Where a device-code request came from, so the /device approval page can show it. Anyone can run
 // `kinhin-relay connect` and send someone else the approval link; showing "Requested from Lisbon,
 // PT" and warning when that's a different country from the approver gives them a reason to stop.
@@ -10,21 +11,24 @@ export interface RequestOrigin {
   city: string | null;
 }
 
-type CfProperties = { country?: unknown; city?: unknown };
+// Each field reads as missing when it isn't a string.
+const Field = z.string().nullish().catch(null);
+const CfProperties = z.object({ country: Field, city: Field }).catch({});
+const OriginJson = z.object({ ip: Field, country: Field, city: Field });
 
-const text = (value: unknown, max: number) =>
-  typeof value === "string" && value.trim() ? value.trim().slice(0, max) : null;
+const text = (value: string | null | undefined, max: number) =>
+  value?.trim() ? value.trim().slice(0, max) : null;
 
 /** The request's IP, country (ISO 3166 alpha-2) and city, each null when Cloudflare didn't say. */
 export function requestOrigin(request: Request<unknown, unknown> | undefined): RequestOrigin {
-  const cf = (request as (Request & { cf?: CfProperties }) | undefined)?.cf;
+  const cf = CfProperties.parse(request?.cf ?? {});
   // XX and T1 are Cloudflare's "unknown" and "Tor", neither a place to show.
-  const country = text(cf?.country, 2)?.toUpperCase() ?? null;
+  const country = text(cf.country, 2)?.toUpperCase() ?? null;
 
   return {
     ip: text(request?.headers.get("cf-connecting-ip"), 64),
     country: country && country !== "XX" && country !== "T1" ? country : null,
-    city: text(cf?.city, 80),
+    city: text(cf.city, 80),
   };
 }
 
@@ -34,7 +38,7 @@ export function requestOrigin(request: Request<unknown, unknown> | undefined): R
  */
 export function originFromJson(json: string | null): RequestOrigin | undefined {
   if (!json) return undefined;
-  let value: unknown;
+  let value: Json;
 
   try {
     value = JSON.parse(json);
@@ -42,8 +46,10 @@ export function originFromJson(json: string | null): RequestOrigin | undefined {
     return undefined;
   }
 
-  if (!value || typeof value !== "object") return undefined;
-  const { ip, country, city } = value as JsonObject;
+  const parsed = OriginJson.safeParse(value);
+
+  if (!parsed.success) return undefined;
+  const { ip, country, city } = parsed.data;
 
   return { ip: text(ip, 64), country: text(country, 2), city: text(city, 80) };
 }

@@ -41,6 +41,7 @@ export const HOLD_KEY = "hold:";
 export const OWN_CLOSE_CODES = new Set<number>(Object.values(CLOSE));
 
 export function attachment(ws: WebSocket) {
+  // SAFETY: this Durable Object only ever serializes a SessionState onto its sockets.
   return ws.deserializeAttachment() as SessionState | null;
 }
 

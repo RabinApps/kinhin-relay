@@ -11,7 +11,8 @@ const RETRY_DELAYS_MS = [300, 1000];
  * with `bind` and the read methods replaced on each one, so `batch` still accepts them.
  */
 export function retryOverloadedReads(d1: D1Database | D1DatabaseSession) {
-  // Drizzle and `prepare()` below only call these two.
+  // SAFETY: Drizzle and `prepare()` below only call these two, so the rest of D1Database is never
+  // reached.
   return {
     prepare: (sql: string) => withRetries(d1.prepare(sql), sql),
     batch: (statements: D1PreparedStatement[]) => d1.batch(statements),
@@ -24,10 +25,12 @@ function withRetries(statement: D1PreparedStatement, sql: string): D1PreparedSta
   statement.bind = (...values) => withRetries(bind(...values), sql);
 
   for (const method of ["all", "raw", "first", "run"] as const) {
+    // SAFETY: each method is called with the arguments it was given, so its own signature holds.
     const call = (
       statement[method] as (...args: unknown[]) => ReturnType<D1PreparedStatement[typeof method]>
     ).bind(statement);
 
+    // SAFETY: the replacement takes the same arguments and answers what the method answers.
     (statement[method] as unknown) = (...args: unknown[]) => retry(() => call(...args), sql);
   }
 

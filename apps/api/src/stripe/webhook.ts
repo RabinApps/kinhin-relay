@@ -9,11 +9,15 @@
  */
 import type Stripe from "stripe";
 import { eq } from "drizzle-orm";
+import { z } from "zod";
 import { AppError } from "@kinhin-relay/errors";
 import { type Db, schema } from "../db/index.ts";
 import type { Env } from "../env.ts";
 import { log } from "../log.ts";
 import { readStripeSecret, stripeClient, webhookCrypto } from "./client.ts";
+
+// The id every Stripe object carries, when this one has it.
+const StripeObject = z.object({ id: z.string() });
 
 export type StripeHandler = (event: Stripe.Event, db: Db, env: Env) => Promise<void>;
 
@@ -62,14 +66,14 @@ export async function handleStripeEvent(
   handlers: Partial<Record<string, StripeHandler>> = STRIPE_HANDLERS,
   now = new Date(),
 ): Promise<HandleResult> {
-  const object = event.data.object as { id?: unknown };
+  const object = StripeObject.safeParse(event.data.object);
   await db
     .insert(schema.stripeEvent)
     .values({
       id: event.id,
       type: event.type,
       livemode: event.livemode,
-      objectId: typeof object.id === "string" ? object.id : null,
+      objectId: object.data?.id ?? null,
       stripeCreatedAt: new Date(event.created * 1000),
       receivedAt: now,
     })

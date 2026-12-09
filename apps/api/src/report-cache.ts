@@ -40,7 +40,11 @@ export async function cached<T>(key: string, ttlMs: number, read: () => Promise<
   const now = Date.now();
   const hit = memory.get(key);
 
-  if (hit && now < hit.until) return hit.value as T;
+  if (hit && now < hit.until) {
+    // SAFETY: a key names one report and its arguments, so what's kept under it is what `read`
+    // returned for that key before.
+    return hit.value as T;
+  }
   memory.delete(key);
 
   const request = new Request(`${ORIGIN}/v${VERSION}/${await sha256Hex(key)}`);
@@ -48,6 +52,8 @@ export async function cached<T>(key: string, ttlMs: number, read: () => Promise<
 
   if (response) {
     const body = await response.text();
+    // SAFETY: as for the memory hit, and the body is that value as JSON (VERSION changes when a
+    // report's JSON does).
     const value = JSON.parse(body) as T;
     remember(key, value, Number(response.headers.get("x-until")) || now + ttlMs, body.length);
 
@@ -98,7 +104,7 @@ export const roundDown = (at: number, stepMs: number) => at - (at % stepMs);
 
 const dialect = new SQLiteDialect();
 
-function remember(key: string, value: unknown, until: number, bytes: number) {
+function remember<T>(key: string, value: T, until: number, bytes: number) {
   if (bytes > MEMORY_MAX_BYTES) return;
   memory.set(key, { value, until });
 
@@ -107,7 +113,7 @@ function remember(key: string, value: unknown, until: number, bytes: number) {
 
 /** The Cache API in Workers; none under Node (tests). */
 export function edgeCache(): Cache | undefined {
-  return (globalThis as { caches?: CacheStorage & { default?: Cache } }).caches?.default;
+  return typeof caches === "undefined" ? undefined : caches.default;
 }
 
 /** Drops this isolate's copies, for tests. */

@@ -1,10 +1,10 @@
+import { keysOf } from "@kinhin-relay/api-types";
 import type { RequestContext } from "../request-context.ts";
 import type { RequestInput } from "../effect/request.ts";
 import { z } from "zod";
 import {
   lastUtcDays,
   type SignalFilter,
-  type SignalId,
   SIGNALS,
   signalRuns,
   signalsReport,
@@ -47,7 +47,7 @@ function days(query: Record<string, string>) {
 
 // One signal row: ?signal=, with the row's ?in= repo and ?subject=.
 const RowQuery = z.object({
-  signal: z.enum(Object.keys(SIGNALS) as [SignalId, ...SignalId[]]),
+  signal: z.enum(keysOf(SIGNALS)),
   in: z.string().min(1).max(300),
   subject: z.string().min(1).max(500),
 });

@@ -18,7 +18,9 @@ export type StripeMode = "test" | "live";
 export function stripeMode(key: string | null | undefined): StripeMode | null {
   const match = key?.match(/^(?:sk|rk)_(test|live)_/);
 
-  return match ? (match[1] as StripeMode) : null;
+  const mode = match?.[1];
+
+  return mode === "test" || mode === "live" ? mode : null;
 }
 
 /**

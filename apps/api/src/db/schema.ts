@@ -242,8 +242,7 @@ export const runHistoryImport = sqliteTable("run_history_import", {
   installationId: integer("installation_id")
     .primaryKey({ autoIncrement: false })
     .references(() => githubInstallation.id, { onDelete: "cascade" }),
-  // 'queued', 'running', 'done' or 'failed'.
-  state: text("state").notNull(),
+  state: text("state", { enum: ["queued", "running", "done", "failed"] }).notNull(),
   // Runs written so far.
   runs: integer("runs").notNull().default(0),
   error: text("error"),

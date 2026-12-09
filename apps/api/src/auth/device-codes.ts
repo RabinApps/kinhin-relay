@@ -1,8 +1,12 @@
+import { z } from "zod";
 import { APIError } from "better-auth/api";
 import { eq } from "drizzle-orm";
 import type { RequestContext } from "../request-context.ts";
 import { createDb, schema } from "../db/index.ts";
 import { AppError, type ErrorCode } from "@kinhin-relay/errors";
+
+// Better Auth's device flow error body.
+const DeviceErrorBody = z.object({ error: z.string() });
 
 // Device codes have two kinds of client (auth.ts): `kinhin-relay connect` enrolling a machine
 // (routes/machines/enroll.ts), and an agent signing in with the OAuth device grant
@@ -66,9 +70,9 @@ const DEVICE_ERRORS = new Map<string, ErrorCode>(
 
 export function deviceError(cause: unknown) {
   if (!(cause instanceof APIError)) return cause;
-  const body = cause.body as { error?: string } | undefined;
+  const body = DeviceErrorBody.safeParse(cause.body);
 
-  return new AppError(DEVICE_ERRORS.get(body?.error ?? "") ?? "DEVICE_CODE_INVALID", {
+  return new AppError(DEVICE_ERRORS.get(body.data?.error ?? "") ?? "DEVICE_CODE_INVALID", {
     cause,
   });
 }

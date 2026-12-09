@@ -116,7 +116,8 @@ export function handleFrame(
   frame: string | ArrayBuffer,
   now: number,
 ): FrameOutcome {
-  if (typeof frame !== "string") return reject(session, "invalid_message", "frames must be text");
+  if (frame instanceof ArrayBuffer)
+    return reject(session, "invalid_message", "frames must be text");
 
   // Protocol 1's plain JSON messages are gone from the wire: a client that still sends them is
   // told to update, in the close reason since it can't read protocol 2's frames.
