@@ -17,12 +17,10 @@ const draw = (card: HTMLElement, scope: string) =>
  */
 function useScope(repo?: string) {
   const { current } = useRouteContext({ from: "/_authed/_workspace" });
-  const search: { repo?: unknown } = useSearch({ strict: false });
+  const { repo: param }: { repo?: string } = useSearch({ strict: false });
 
   // A repo filter names the repo (owner/name); some pages key it by id instead.
-  const named =
-    repo ??
-    (typeof search.repo === "string" && search.repo.includes("/") ? search.repo : undefined);
+  const named = repo ?? (param?.includes("/") ? param : undefined);
 
   return [current.workspace.name, named].filter(Boolean).join(" · ");
 }

@@ -1,7 +1,14 @@
 // Usage › Overview's "Where jobs went": each repo's jobs, through how the router placed them, to the
 // provider or runner size that ran them, sized by jobs, billed minutes or estimated spend.
 import { useEffect, useMemo, useState } from "react";
-import { RAW_RETENTION_DAYS, type RunFilters } from "@kinhin-relay/api-types";
+import {
+  RAW_RETENTION_DAYS,
+  type RunFilters,
+  isOneOf,
+  keysOf,
+  jsonObject,
+  parseRunFilters,
+} from "@kinhin-relay/api-types";
 import {
   ChartTip,
   countStat,
@@ -22,7 +29,6 @@ import {
   type FlowMeasure,
   type FlowNode,
   type FlowRibbon,
-  type FlowRoute,
   FLOW_MEASURES,
   FLOW_RAN_ON,
   type FlowRanOn,
@@ -90,7 +96,9 @@ function format(value: number, measure: FlowMeasure) {
 /** A node's name; repos without their owner, which the hover card shows. */
 const nodeName = (column: FlowColumn, key: string) =>
   column === "route"
-    ? ROUTE_LABELS[key as FlowRoute]
+    ? isOneOf(keysOf(ROUTE_LABELS), key)
+      ? ROUTE_LABELS[key]
+      : key
     : column === "provider"
       ? providerStyle(key).name
       : column === "size"
@@ -121,7 +129,7 @@ export function RouterFlowChart({
   const filterKey = JSON.stringify(filters);
   useEffect(() => {
     let live = true;
-    getRouterFlow(range, JSON.parse(filterKey) as RunFilters).then(
+    getRouterFlow(range, parseRunFilters(jsonObject(JSON.parse(filterKey)) ?? {})).then(
       (result) => live && setFlow(result),
       // The page works without it.
       () => live && setFlow(null),

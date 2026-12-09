@@ -57,6 +57,7 @@ export function Histogram({
           isAnimationActive={false}
           content={({ active, payload }) =>
             active && payload?.[0] ? (
+              // SAFETY: Recharts hands the tooltip the bar of `data` under the pointer.
               <div className={TIP_CARD}>{(payload[0].payload as HistogramBar).tip}</div>
             ) : null
           }

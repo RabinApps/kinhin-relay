@@ -23,6 +23,9 @@ const clampWidth = (width: number) =>
  * With `widthKey`, the panel's left edge can be dragged (or moved with the arrow keys) to resize
  * it, and the width is kept in this browser under that key. A double-click puts it back.
  */
+// SAFETY: a CSS variable, which React's CSSProperties doesn't list.
+const sheetWidth = (width: number) => ({ "--sheet-width": `${width}px` }) as React.CSSProperties;
+
 function SheetContent({
   className,
   children,
@@ -54,7 +57,7 @@ function SheetContent({
           width !== null && "sm:w-(--sheet-width) sm:max-w-[calc(100vw-3rem)]",
           className,
         )}
-        style={width === null ? style : { ...style, ["--sheet-width" as string]: `${width}px` }}
+        style={width === null ? style : { ...style, ...sheetWidth(width) }}
         {...props}
       >
         <div

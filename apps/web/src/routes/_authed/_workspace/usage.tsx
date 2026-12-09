@@ -95,7 +95,7 @@ type Loaded =
 function pullRequestRange(search: UsageSearch): TimeRange {
   const range = ranges.rangeOf(search);
 
-  return PULL_REQUEST_RANGES.presets.includes(range as never) ? range : DEFAULT_RANGE;
+  return PULL_REQUEST_RANGES.presets.some((preset) => preset === range) ? range : DEFAULT_RANGE;
 }
 
 const usageQuery = (range: TimeRange, filters: RunFilters) =>
@@ -121,22 +121,26 @@ const listOf = (search: UsageSearch): PullRequestList => ({
   sort: parsePullRequestSort(search.sort),
 });
 
+const validateSearch = (search: JsonObject): UsageSearch => ({
+  view: viewOf(TABS, search.view),
+  ...ranges.validateSearch(search),
+  repo: textParam(search.repo),
+  sort: sortSearchParam(parsePullRequestSort(search.sort)),
+  // What Where jobs went sizes by, when not jobs.
+  flow: optionParam(search.flow, FLOW_MEASURES),
+  ran: optionParam(search.ran, FLOW_RAN_ON),
+  ...parseRunFilters(search),
+});
+
 export const Route = createFileRoute("/_authed/_workspace/usage")({
-  validateSearch: (search: JsonObject): UsageSearch => ({
-    view: viewOf(TABS, search.view),
-    ...ranges.validateSearch(search),
-    repo: textParam(search.repo),
-    sort: sortSearchParam(parsePullRequestSort(search.sort)),
-    // What Where jobs went sizes by, when not jobs.
-    flow: optionParam(search.flow, FLOW_MEASURES),
-    ran: optionParam(search.ran, FLOW_RAN_ON),
-    ...parseRunFilters(search),
-  }),
+  validateSearch,
   loaderDeps: ({ search }) => ({ view: search.view ?? "overview" }),
   // Each view loads its first range here, and another range in the page.
   loader: async ({ deps: { view }, location }): Promise<Loaded> => {
+    const raw: JsonObject = location.search;
+    const search = validateSearch(raw);
+
     if (view === "pull-requests") {
-      const search = location.search as UsageSearch;
       const range = pullRequestRange(search);
 
       return { view, pullRequests: await loadPages(pullRequestsQuery(range, listOf(search))) };
@@ -144,12 +148,7 @@ export const Route = createFileRoute("/_authed/_workspace/usage")({
 
     return {
       view,
-      usage: await loadPage(
-        usageQuery(
-          ranges.rangeOf(location.search as UsageSearch),
-          parseRunFilters(location.search as UsageSearch),
-        ),
-      ),
+      usage: await loadPage(usageQuery(ranges.rangeOf(search), parseRunFilters(search))),
     };
   },
   shouldReload: ({ cause }) => cause === "enter",

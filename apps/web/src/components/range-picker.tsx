@@ -125,6 +125,7 @@ export function TimeRangePicker<V extends TimeRange>({
           <CustomForm
             value={value}
             customDays={customDays}
+            // SAFETY: a page offers a custom range only when its ranges (V) include custom ones.
             onApply={(range) => choose(range as V)}
             onBack={() => setCustom(false)}
           />

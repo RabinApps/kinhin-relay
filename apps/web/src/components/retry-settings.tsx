@@ -1,4 +1,5 @@
-import type { RetryRunner, RetrySettings } from "@kinhin-relay/runner-order";
+import { onChoice } from "@/lib/search-params";
+import { type RetryRunner, type RetrySettings, RETRY_RUNNERS } from "@kinhin-relay/runner-order";
 import { useEffect, useState } from "react";
 import {
   Select,
@@ -86,7 +87,10 @@ export function RetrySettingsCard({
             <Select
               value={settings.runner}
               disabled={disabled}
-              onValueChange={(runner) => void save({ ...settings, runner: runner as RetryRunner })}
+              onValueChange={onChoice(
+                RETRY_RUNNERS,
+                (runner) => void save({ ...settings, runner }),
+              )}
             >
               <SelectTrigger className="w-48" aria-label="Send the retry to">
                 <SelectValue />

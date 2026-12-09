@@ -221,6 +221,7 @@ export function StackedBars({
           cursor={BAR_CURSOR}
           isAnimationActive={false}
           content={({ active, payload }) => {
+            // SAFETY: Recharts hands the tooltip the row of `data` under the pointer.
             const bucket = payload?.[0]?.payload as (typeof data)[number] | undefined;
 
             if (!active || !bucket) return null;

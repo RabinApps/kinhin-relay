@@ -7,26 +7,26 @@ import { cn } from "@/lib/utils";
 import { AppError } from "@kinhin-relay/errors";
 
 // After a deploy, an open tab can ask for a page's code by a file name that no longer exists.
-const isStaleBuild = (error: unknown) =>
-  error instanceof Error &&
+const isStaleBuild = (cause: unknown) =>
+  cause instanceof Error &&
   /dynamically imported module|Importing a module script failed|error loading dynamically/i.test(
-    error.message,
+    cause.message,
   );
 
-function describe(error: unknown): string {
-  if (isStaleBuild(error)) return "Kinhin Relay was updated. Reload to get the latest version.";
+function describe(cause: unknown): string {
+  if (isStaleBuild(cause)) return "Kinhin Relay was updated. Reload to get the latest version.";
 
-  if (error instanceof AppError) {
-    if (error.status === 401) return "Your session ended. Sign in again to keep going.";
+  if (cause instanceof AppError) {
+    if (cause.status === 401) return "Your session ended. Sign in again to keep going.";
 
-    if (error.status === 403) return "You don't have access to this.";
+    if (cause.status === 403) return "You don't have access to this.";
 
-    if (error.status === 404) return "We couldn't find that.";
+    if (cause.status === 404) return "We couldn't find that.";
 
     return "Kinhin Relay couldn't load this right now.";
   }
 
-  if (error instanceof TypeError && /fetch|network/i.test(error.message))
+  if (cause instanceof TypeError && /fetch|network/i.test(cause.message))
     return "Couldn't reach Kinhin Relay. Check your connection.";
 
   return "Something broke while showing this page.";

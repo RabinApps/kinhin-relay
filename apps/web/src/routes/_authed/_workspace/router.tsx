@@ -82,10 +82,12 @@ export const Route = createFileRoute("/_authed/_workspace/router")({
       getProviderSpend().catch(() => null),
     ]);
 
+    const noMachines: Machine[] | null = null;
+
     return {
       workspaceOrder,
       repoOrder,
-      machines: null as Machine[] | null,
+      machines: noMachines,
       accounts,
       spend,
     };

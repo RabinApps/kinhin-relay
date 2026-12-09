@@ -88,6 +88,7 @@ const providerName = (key: string) =>
 /** "Self-hosted: no machine online and idle", or a setup problem's own words. */
 export function reasonText(reason: ReasonKey) {
   if (reason.kind === "setup") return SETUP_REASONS[reason.reason];
+
   const text = isOneOf(keysOf(ROUTING_REASONS), reason.reason)
     ? ROUTING_REASONS[reason.reason]
     : reason.reason.replaceAll("_", " ");

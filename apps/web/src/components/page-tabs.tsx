@@ -1,3 +1,4 @@
+import { type Json } from "@kinhin-relay/api-types";
 import { Link } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
 
@@ -23,7 +24,10 @@ export const USAGE_TABS = [
 ] as const satisfies Tab<string>[];
 
 /** `?view=` from the URL when it names one of the page's tabs. The first tab is the default. */
-export function viewOf<V extends string>(tabs: readonly Tab<V>[], value: unknown): V | undefined {
+export function viewOf<V extends string>(
+  tabs: readonly Tab<V>[],
+  value: Json | undefined,
+): V | undefined {
   return tabs.slice(1).find((tab) => tab.value === value)?.value;
 }
 
@@ -46,6 +50,7 @@ export function PageTabs<V extends string>({ tabs, value }: { tabs: readonly Tab
           <Link
             key={tab.value}
             to="."
+            // SAFETY: `view` is one of this page's own tabs, which its route's search takes.
             search={{ view: index === 0 ? undefined : tab.value } as never}
             aria-current={active ? "page" : undefined}
             className={cn(

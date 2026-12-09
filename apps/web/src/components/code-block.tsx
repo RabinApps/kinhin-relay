@@ -46,6 +46,7 @@ export function CodeBlock({
   const theme = useTheme();
 
   // Match the dashboard's mono font and sizes.
+  // SAFETY: the custom properties are CSS variables, which React's CSSProperties doesn't list.
   const style = {
     "--diffs-font-family": "var(--font-mono)",
     "--diffs-font-size": `${fontSize}px`,

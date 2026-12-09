@@ -69,7 +69,7 @@ async function imageData(url: string | null) {
 
     return await new Promise<string | null>((resolve) => {
       const reader = new FileReader();
-      reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : null);
+      reader.onload = () => resolve(reader.result instanceof ArrayBuffer ? null : reader.result);
       reader.onerror = () => resolve(null);
       reader.readAsDataURL(blob);
     });

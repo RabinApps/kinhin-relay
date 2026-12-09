@@ -1,5 +1,6 @@
 // The Activity page's URL filters and how they map to the API's query. Light enough for the
 // route's loader to import.
+import { type Json, jsonText } from "@kinhin-relay/api-types";
 import { type ActivityFilter, type ActivityQuery, type ActivityResult } from "@/lib/activity";
 import { DAY_MS } from "@/lib/job-times";
 
@@ -38,12 +39,14 @@ export type ActivitySearch = {
   machine?: string;
 };
 
-export function oneOf<T>(values: readonly T[], value: unknown): T | undefined {
+export function oneOf<T extends Json | undefined>(
+  values: readonly T[],
+  value: Json | undefined,
+): T | undefined {
   return values.find((option) => option === value);
 }
 
-export const text = (value: unknown) =>
-  typeof value === "string" && value.length > 0 ? value.slice(0, 200) : undefined;
+export const text = (value: Json | undefined) => jsonText(value)?.slice(0, 200) || undefined;
 
 // Which filters mean something for each kind of event: a member change has no repo, result or
 // machine; a check runs on no machine; a machine event has no repo or result.

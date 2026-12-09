@@ -103,6 +103,22 @@ export default defineConfig({
       rules: { "anti-slop/no-unsafe-dictionary-type": "off" },
     },
     {
+      // The JSON readers code without a schema library parses with (the dashboard and the site
+      // keep zod out of their bundles): the one place that tells JSON's primitive types apart.
+      files: ["packages/api-types/src/json.ts"],
+      rules: { "anti-slop/no-runtime-typeof": "off" },
+    },
+    {
+      // shadcn/ui's chart component as the shadcn CLI ships it, kept close to upstream so updates
+      // apply. It reads Recharts' payloads, which Recharts types as any.
+      files: ["apps/web/src/components/ui/chart.tsx"],
+      rules: {
+        "anti-slop/no-runtime-typeof": "off",
+        "anti-slop/no-unknown-parameters": "off",
+        "anti-slop/require-safety-comment-for-type-assertion": "off",
+      },
+    },
+    {
       // Log through apps/api/src/log.ts, so every line has the same shape (docs/observability.md#logs).
       files: ["apps/api/**"],
       rules: { "no-console": "error" },

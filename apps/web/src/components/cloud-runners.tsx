@@ -20,7 +20,7 @@ export function CloudProviderCard({
   /** The range when it isn't the default, carried to the provider's page. */
   range?: TimeRange;
 }) {
-  const provider = summary.provider as Provider;
+  const provider = summary.provider;
   const { name, icon, tile, bare, tint, bar, url } = providerStyle(provider);
   const total = summary.runners.reduce((sum, runner) => sum + runner.jobs, 0);
   // A share bar only says something when there's more than one runner type to compare.

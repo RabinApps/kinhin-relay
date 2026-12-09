@@ -19,7 +19,7 @@ import {
   type Member,
   type MembersData,
 } from "@/lib/members";
-import { ROLE_LABELS, assignableRoles, canEditMember, canManage, type Role } from "@/lib/roles";
+import { ROLE_LABELS, assignableRoles, canEditMember, canManage } from "@/lib/roles";
 
 export const Route = createFileRoute("/_authed/_workspace/settings/members")({
   loader: ({ context }): Promise<MembersData> =>

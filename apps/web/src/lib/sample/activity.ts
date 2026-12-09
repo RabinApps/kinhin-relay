@@ -471,6 +471,7 @@ function sampleResult(item: ActivityItem): ActivityResult | null {
 
   if (conclusion === "failure" || conclusion === "timed_out") return "failed";
 
+  // SAFETY: the conclusions left (cancelled, skipped) are ActivityResult's own names for them.
   return conclusion as ActivityResult;
 }
 

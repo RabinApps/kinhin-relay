@@ -1,4 +1,4 @@
-import { keysOf } from "@kinhin-relay/api-types";
+import { keysOf, isOneOf } from "@kinhin-relay/api-types";
 import { api } from "@/lib/api";
 import {
   addInside,
@@ -69,6 +69,13 @@ export const TYPE_ORDER = keysOf(TYPE_LABELS);
 export const typeLabel = (key: TypeKey) => TYPE_LABELS[key];
 
 export const typeColor = (key: TypeKey) => `var(--job-${key})`;
+
+/** A slice's label when its key is a job type, else the key itself (such as "Other"). */
+export const sliceTypeLabel = (key: string) => (isOneOf(TYPE_ORDER, key) ? typeLabel(key) : key);
+
+/** A slice's color: its job type's, or the muted one for anything else. */
+export const sliceTypeColor = (key: string) =>
+  isOneOf(TYPE_ORDER, key) ? typeColor(key) : "var(--muted-foreground)";
 
 export type TypeTotal = {
   key: TypeKey;

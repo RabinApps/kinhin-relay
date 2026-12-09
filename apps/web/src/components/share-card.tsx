@@ -1,11 +1,11 @@
 // The images a workspace shares its CI usage with: one wide card for a single post, and a set of
 // tall, thin cards for a carousel, one number each. Drawn at a fixed size in the dashboard's own
 // styles (light or dark, as the dashboard is) and captured as PNGs by lib/chart-image.ts.
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { ProviderMark, providerStyle } from "@/components/providers";
 import { seriesColor } from "@/components/stacked-bars";
 import { WorkspaceMark } from "@/components/workspace-menu";
-import { type TypeKey, typeColor, typeLabel } from "@/lib/job-types";
+import { sliceTypeColor, sliceTypeLabel } from "@/lib/job-types";
 import { type CardData, compactMoney, OTHER, type Slice, topSlices } from "@/lib/card-data";
 import { shortDate } from "@/lib/time-zone";
 import { cn, count, percent } from "@/lib/utils";
@@ -247,10 +247,7 @@ export function WideCard({ data, context }: { data: CardData; context: CardConte
   const busiest = busiestDay(data);
 
   return (
-    <div
-      style={WIDE as CSSProperties}
-      className="flex flex-col gap-8 bg-background p-12 font-sans text-foreground"
-    >
+    <div style={WIDE} className="flex flex-col gap-8 bg-background p-12 font-sans text-foreground">
       <div className="flex items-center justify-between gap-6">
         <Heading data={data} context={context} size="lg" />
         <Mark className="text-lg" />
@@ -315,7 +312,7 @@ function Tall({
 }) {
   return (
     <div
-      style={TALL as CSSProperties}
+      style={TALL}
       className="flex flex-col gap-8 bg-background px-8 pt-10 pb-9 font-sans text-foreground"
     >
       <Heading data={data} context={context} size="sm" />
@@ -566,14 +563,10 @@ export function tallCards(
           <Headline
             title="What it did"
             value={percent(share(top.minutes, data.minutes))}
-            line={`of minutes went to ${typeLabel(top.key as TypeKey).toLowerCase()}`}
-            color={typeColor(top.key as TypeKey)}
+            line={`of minutes went to ${sliceTypeLabel(top.key).toLowerCase()}`}
+            color={sliceTypeColor(top.key)}
           />
-          <TallStack
-            slices={types}
-            name={(key) => typeLabel(key as TypeKey)}
-            color={(key) => typeColor(key as TypeKey)}
-          />
+          <TallStack slices={types} name={sliceTypeLabel} color={sliceTypeColor} />
         </Tall>
       ),
     });

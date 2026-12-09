@@ -1,5 +1,6 @@
 // CI minutes by job type for the dev preview (lib/sample/answers.ts), like GET
 // /api/job-times/types.
+import { entriesOf } from "@kinhin-relay/api-types";
 import type { PartTimes, SetupItem } from "../job-phases.ts";
 import { DAY_MS, type JobType } from "../job-times.ts";
 import { hasTrend } from "./shared.ts";
@@ -86,10 +87,8 @@ function sampleParts(type: JobType | null, ms: number, random: () => number) {
     ),
   };
 
-  for (const [item, share] of Object.entries(setup))
-    parts[item as SetupItem] = Math.round(
-      ((ms * (1 - work) * share) / rest) * (0.7 + random() * 0.6),
-    );
+  for (const [item, share] of entriesOf(setup))
+    parts[item] = Math.round(((ms * (1 - work) * share) / rest) * (0.7 + random() * 0.6));
   // Half the jobs cache their packages.
   const cached: SetupItem[] = random() < 0.5 ? ["packages"] : [];
 

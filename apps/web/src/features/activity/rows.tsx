@@ -206,7 +206,7 @@ function settingsSentence(item: ActivityItem) {
 
 // " through Claude" when a person made the change with an agent.
 function throughAgent(item: ActivityItem) {
-  const { agent } = item.data as { agent?: string };
+  const agent = "agent" in item.data ? item.data.agent : undefined;
 
   return agent ? ` through ${agent}` : "";
 }

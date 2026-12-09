@@ -1,3 +1,4 @@
+import { isOneOf } from "@kinhin-relay/api-types";
 import {
   DndContext,
   KeyboardSensor,
@@ -683,7 +684,7 @@ function MachineRunnersItems({
       <DropdownMenuRadioGroup
         value={step.runners ?? BOTH_RUNNERS}
         onValueChange={(next) =>
-          onChange(next === BOTH_RUNNERS ? rest : { ...rest, runners: next as MachineRunners })
+          onChange(isOneOf(MACHINE_RUNNERS, next) ? { ...rest, runners: next } : rest)
         }
       >
         <DropdownMenuRadioItem value={BOTH_RUNNERS} disabled={taken.length > 0}>
@@ -963,13 +964,19 @@ function withCap(step: HostedStep | Extract<RunnerStep, { key: "github" }>, cap:
 
   if (step.skipped) base.skipped = true;
 
-  if (cap.kind === "zero") return { ...base, limit: { percent: 100 } } as RunnerStep;
+  // SAFETY: base.key is a hosted step's or GitHub's, and RunnerStep takes those with a limit, a
+  // spend cap or neither.
+  return { ...base, ...capFields(cap) } as RunnerStep;
+}
 
-  if (cap.kind === "percent") return { ...base, limit: { percent: cap.percent } } as RunnerStep;
+function capFields(cap: Cap) {
+  if (cap.kind === "zero") return { limit: { percent: 100 } };
 
-  if (cap.kind === "usd") return { ...base, spendLimit: { usd: cap.usd } } as RunnerStep;
+  if (cap.kind === "percent") return { limit: { percent: cap.percent } };
 
-  return base as RunnerStep;
+  if (cap.kind === "usd") return { spendLimit: { usd: cap.usd } };
+
+  return {};
 }
 
 type HostedStep = Exclude<RunnerStep, { key: "machine" | "github" }>;

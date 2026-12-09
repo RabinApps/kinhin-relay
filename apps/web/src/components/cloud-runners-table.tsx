@@ -49,7 +49,7 @@ export function CloudRunnersTable({
 }
 
 function ProviderRows({ summary, range }: { summary: ProviderSummary; range?: TimeRange }) {
-  const provider = summary.provider as Provider;
+  const provider = summary.provider;
   const only = summary.runners.length === 1 ? summary.runners[0] : null;
 
   return (

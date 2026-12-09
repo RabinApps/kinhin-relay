@@ -9,7 +9,7 @@ import { authDisabled, getSession } from "@/lib/auth-client";
 import { signOut } from "@/lib/session";
 import { agreeToLegal, LEGAL_LINKS } from "@/lib/legal";
 import { usePageTitle } from "@/lib/page-title";
-import type { JsonObject } from "@kinhin-relay/api-types";
+import { type JsonObject, jsonText } from "@kinhin-relay/api-types";
 
 type AgreeSearch = { redirect?: string };
 
@@ -18,7 +18,7 @@ type AgreeSearch = { redirect?: string };
 // send people here with agreedSession (lib/legal.ts), whichever way they signed in.
 export const Route = createFileRoute("/agree")({
   validateSearch: (search: JsonObject): AgreeSearch => ({
-    redirect: typeof search.redirect === "string" ? search.redirect : undefined,
+    redirect: jsonText(search.redirect),
   }),
   beforeLoad: async ({ search, location }) => {
     const next = search.redirect ?? "/runners";

@@ -86,7 +86,7 @@ function AppSetup({
   const [confirmed, setConfirmed] = useState(() => readFlag(confirmKey));
   const loaded = apps.value !== undefined || apps.error !== null;
   const unknown = apps.value === null || (apps.value === undefined && apps.error !== null);
-  const connected = unknown ? confirmed : !!apps.value?.includes(provider as never);
+  const connected = unknown ? confirmed : !!apps.value?.some((app) => app === provider);
 
   if (!loaded) return <EvaluateStepper at={EVALUATE_STEP.provider} provider={provider} />;
 

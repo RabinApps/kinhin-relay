@@ -116,9 +116,13 @@ const ANSWERS: [RegExp, Answer][] = [
     /^\/activity$/,
     (_, q) =>
       sampleActivityPage({
+        // SAFETY: the dashboard builds this query from its own typed value, and sample answers
+        // serve only the dashboard.
         filter: (q.get("filter") ?? undefined) as ActivityFilter | undefined,
         since: q.has("since") ? Number(q.get("since")) : undefined,
         repository: q.get("repository") ?? undefined,
+        // SAFETY: the dashboard builds this query from its own typed value, and sample answers
+        // serve only the dashboard.
         result: (q.get("result") ?? undefined) as ActivityResult | undefined,
         machine: q.get("machine") ?? undefined,
       }),
@@ -136,6 +140,8 @@ const ANSWERS: [RegExp, Answer][] = [
       ],
     }),
   ],
+  // SAFETY: the dashboard builds this query from its own typed value, and sample answers serve only
+  // the dashboard.
   [/^\/admin\/routing$/, (_, q) => sampleRoutingHealth(q.get("range") as RoutingRange)],
   // `?sample=history`: a new installation whose run history is still being read.
   [
@@ -163,6 +169,8 @@ const ANSWERS: [RegExp, Answer][] = [
   [/^\/providers\/spend$/, () => sampleProviderSpend()],
   [
     /^\/providers\/(blacksmith|groundbox|checklane)\/minutes$/,
+    // SAFETY: the dashboard builds this query from its own typed value, and sample answers serve
+    // only the dashboard.
     ([, provider]) => sampleRouterFreeMinutes(provider as FreeMinutesProvider),
   ],
   [
@@ -176,6 +184,8 @@ const ANSWERS: [RegExp, Answer][] = [
   [/^\/providers\/([^/]+)$/, ([, provider], q) => sampleProviderReport(provider!, daysOf(q))],
   [
     /^\/providers$/,
+    // SAFETY: the dashboard builds this query from its own typed value, and sample answers serve
+    // only the dashboard.
     (_, q) => sampleProvidersOverview(daysOf(q), { per: (q.get("per") ?? "day") as ChartPer }),
   ],
   [/^\/job-times$/, (_, q) => sampleJobTimes(daysOf(q))],
@@ -256,6 +266,8 @@ const ANSWERS: [RegExp, Answer][] = [
     (_, q) =>
       sampleSignalRuns(
         {
+          // SAFETY: the dashboard builds this query from its own typed value, and sample answers
+          // serve only the dashboard.
           signal: q.get("signal") as SignalId,
           repository: q.get("in") ?? "",
           subject: q.get("subject") ?? "",

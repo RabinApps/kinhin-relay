@@ -225,6 +225,7 @@ const RunsPlot = memo(function RunsPlot({
         // A bar spans every run in its group, from the group's first.
         drawBar: ({ x = 0, y, width = 0, height, payload }: BarShapeProps) => (
           <rect
+            // SAFETY: Recharts hands each bar the row of `data` it draws, and the rows are Rows.
             x={x + width / 2 - (payload as Row).volumeOffset! * slot}
             y={y}
             width={barWidth}

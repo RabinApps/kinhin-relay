@@ -1,4 +1,4 @@
-import { keysOf } from "@kinhin-relay/api-types";
+import { keysOf, isOneOf, jsonText, recordOf } from "@kinhin-relay/api-types";
 // The Signals page's URL state: range, filters, breakdown and the open signal row. Light enough for
 // the route's loader to import.
 import { DOCS_URL } from "@/components/site-footer";
@@ -42,9 +42,8 @@ export type Search = { range?: TimeRange; by?: BreakdownBy } & SignalFilter & {
   };
 
 export const validateSearch = (search: JsonObject): Search => {
-  const signal = SIGNAL_IDS.includes(search.signal as SignalId)
-    ? (search.signal as SignalId)
-    : undefined;
+  const named = jsonText(search.signal);
+  const signal = isOneOf(SIGNAL_IDS, named) ? named : undefined;
 
   const row = signal && textParam(search.in) && textParam(search.subject);
 
@@ -71,9 +70,7 @@ export function rangeOf(search: Search) {
 }
 
 // Every filter key, cleared.
-export const NO_FILTER = Object.fromEntries(
-  FILTER_KEYS.map((key) => [key, undefined]),
-) as SignalFilter;
+export const NO_FILTER: SignalFilter = recordOf(FILTER_KEYS, () => undefined);
 
 export const SIGNALS_DOCS = `${DOCS_URL}/dashboard/signals`;
 

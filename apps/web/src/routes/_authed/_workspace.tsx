@@ -613,6 +613,7 @@ function NavLinkWithTabs({ item, tabs }: { item: NavItem; tabs: readonly Tab<str
             <Link
               key={tab.value}
               to={to}
+              // SAFETY: `view` is one of this page's own tabs, which its route's search takes.
               search={{ view: index === 0 ? undefined : tab.value } as never}
               activeOptions={{ explicitUndefined: true }}
               className={cn(navLink, "py-1 text-sm")}

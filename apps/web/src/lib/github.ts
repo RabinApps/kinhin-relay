@@ -1,5 +1,6 @@
 import { isOneOf, type Json, jsonText, keysOf } from "@kinhin-relay/api-types";
 // What GET /api/github/setup reports back in ?github=, in plain language.
+
 export const githubOutcomes = {
   connected: { tone: "go", message: "GitHub account connected." },
   updated: { tone: "go", message: "Your changes on GitHub are saved." },

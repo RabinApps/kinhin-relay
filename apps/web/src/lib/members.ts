@@ -43,7 +43,7 @@ export async function getMembersData(workspaceId: string): Promise<MembersData> 
   if (members.error) fail(members.error, "Couldn't load members.");
 
   return {
-    members: members.data.members as Member[],
+    members: members.data.members,
     machineCounts: counts.counts,
   };
 }

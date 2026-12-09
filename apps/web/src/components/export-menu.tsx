@@ -11,6 +11,9 @@ const ExportMenuDropdown = lazy(() => import("./export-menu-dropdown"));
  * JSON for a script, Markdown to paste into a chat with a teammate or an agent. `rows` is called
  * when a format is picked, so the table only works them out then. `name` starts the file's name.
  */
+// SAFETY: lazy() drops the dropdown's type parameter; it takes these props for any TData.
+const untyped = <TData,>(props: ExportMenuProps<TData>) => props as ExportMenuProps<unknown>;
+
 export function ExportMenu<TData>(props: ExportMenuProps<TData>) {
   return (
     <Suspense
@@ -21,7 +24,7 @@ export function ExportMenu<TData>(props: ExportMenuProps<TData>) {
         </Button>
       }
     >
-      <ExportMenuDropdown {...(props as ExportMenuProps<unknown>)} />
+      <ExportMenuDropdown {...untyped(props)} />
     </Suspense>
   );
 }

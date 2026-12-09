@@ -223,7 +223,7 @@ const ModelResponse = z
   .catch({});
 
 // The answer to each type of question: its type, and for a score or yes/no question the number.
-const AnswerShape = {
+const ANSWER_SCHEMAS = {
   choice: z.looseObject({ type: z.literal("choice"), choice: z.string() }),
   score: z.looseObject({ type: z.literal("score"), score: z.number() }),
   noul: z.looseObject({ type: z.literal("noul"), noul: z.number() }),
@@ -234,10 +234,11 @@ function readAnswers<Qs extends Questions>(
   questions: Qs,
   value: Json | undefined,
 ): Answers<Qs> | null {
-  const shape = Object.fromEntries(
-    Object.entries(questions).map(([name, question]) => [name, AnswerShape[question.type]]),
+  const answerSchemas = Object.fromEntries(
+    Object.entries(questions).map(([name, question]) => [name, ANSWER_SCHEMAS[question.type]]),
   );
-  const answers = z.looseObject(shape).safeParse(value);
+
+  const answers = z.looseObject(answerSchemas).safeParse(value);
 
   // SAFETY: the schema built from `questions` just checked that every question has an answer of
   // its own type, which is what Answers<Qs> spells out per question.

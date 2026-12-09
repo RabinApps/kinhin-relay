@@ -1,3 +1,4 @@
+import { isOneOf, keysOf } from "@kinhin-relay/api-types";
 import { CircleHelpIcon, CloudIcon, ZapIcon } from "lucide-react";
 import { type ProviderId, providerOfEnvironment, sizeText } from "@kinhin-relay/providers";
 import { createElement, type ReactNode } from "react";
@@ -72,6 +73,7 @@ const logoLook = (id: string): ProviderLook => ({
 });
 
 const LOOKS: Record<ProviderId | "machine", ProviderLook> = {
+  // SAFETY: one entry for each of LOGO_PROVIDERS, the keys this record type names.
   ...(Object.fromEntries(LOGO_PROVIDERS.map((id) => [id, logoLook(id)])) as Record<
     (typeof LOGO_PROVIDERS)[number],
     ProviderLook
@@ -184,7 +186,7 @@ const addedLook = (name: string, logoUrl?: string): ProviderLook => ({
 export function providerStyle(provider: Provider): ProviderStyle {
   if (provider === "machine") return { ...LOOKS.machine, name: "Self-hosted" };
   const { id, name, dashboardUrl, docsUrl, logoUrl } = providerInfo(provider);
-  const look = Object.hasOwn(LOOKS, id) ? LOOKS[id as ProviderId] : addedLook(name, logoUrl);
+  const look = isOneOf(keysOf(LOOKS), id) ? LOOKS[id] : addedLook(name, logoUrl);
 
   return { ...look, name, url: dashboardUrl ?? docsUrl };
 }

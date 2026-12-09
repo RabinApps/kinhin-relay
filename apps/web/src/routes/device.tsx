@@ -28,7 +28,7 @@ import { agreedSession } from "@/lib/legal";
 import { onboardingStep, shouldOpenInstall } from "@/lib/onboarding";
 import { cn } from "@/lib/utils";
 import { usePageTitle } from "@/lib/page-title";
-import type { JsonObject } from "@kinhin-relay/api-types";
+import { type JsonObject, jsonText } from "@kinhin-relay/api-types";
 
 // Where `kinhin-relay connect` sends the browser: /device?user_code=ABCDEFGH&name=<hostname>.
 // It doubles as onboarding for someone who has never used Kinhin Relay, so the CLI's one link
@@ -86,8 +86,8 @@ type Loaded =
 // Outside the _authed guard so a signed-out visitor stays here: the GitHub step signs them in.
 export const Route = createFileRoute("/device")({
   validateSearch: (search: JsonObject): DeviceSearch => ({
-    user_code: typeof search.user_code === "string" ? search.user_code : undefined,
-    name: typeof search.name === "string" ? search.name.slice(0, 64) : undefined,
+    user_code: jsonText(search.user_code),
+    name: jsonText(search.name)?.slice(0, 64),
     github: isGitHubOutcome(search.github) ? search.github : undefined,
     install: search.install === "opened" ? "opened" : undefined,
   }),

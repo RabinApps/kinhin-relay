@@ -17,3 +17,12 @@ export function entriesOf<Key extends string, Value>(record: {
   // SAFETY: callers pass records built from literals, whose own keys are exactly Key.
   return Object.entries(record) as [Key, Value][];
 }
+
+/** A record with an entry for each of `keys`, its value worked out from the key. */
+export function recordOf<const Key extends string, Value>(
+  keys: readonly Key[],
+  value: (key: Key) => Value,
+): Record<Key, Value> {
+  // SAFETY: the entries are one per key in `keys`, which is every key the record type has.
+  return Object.fromEntries(keys.map((key) => [key, value(key)])) as Record<Key, Value>;
+}

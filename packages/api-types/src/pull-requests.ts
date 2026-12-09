@@ -1,3 +1,4 @@
+import { type Json, jsonText } from "./json.ts";
 import { isOneOf } from "./records.ts";
 import type { RunAgent } from "./agents.ts";
 import { interpolate } from "./job-times.ts";
@@ -131,8 +132,10 @@ export const isPullRequestSortBy = (id: string): id is PullRequestSortBy =>
   isOneOf(PULL_REQUEST_SORTS, id);
 
 /** The sort a `sort=` names, or the default when it names none. */
-export function parsePullRequestSort(value: unknown): PullRequestSort {
-  if (typeof value !== "string") return DEFAULT_PULL_REQUEST_SORT;
+export function parsePullRequestSort(param: Json | undefined): PullRequestSort {
+  const value = jsonText(param);
+
+  if (value === undefined) return DEFAULT_PULL_REQUEST_SORT;
   const id = value.replace(/-asc$/, "");
 
   return isPullRequestSortBy(id) ? { id, desc: id === value } : DEFAULT_PULL_REQUEST_SORT;

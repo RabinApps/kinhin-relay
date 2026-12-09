@@ -10,8 +10,8 @@ import { cn } from "@/lib/utils";
 
 type Problem = { text: string; retry: boolean };
 
-function problemOf(caught: unknown): Problem {
-  const code = caught instanceof AppError ? caught.code : null;
+function problemOf(cause: unknown): Problem {
+  const code = cause instanceof AppError ? cause.code : null;
 
   if (code === "FORBIDDEN")
     return { text: "You need access to this repo on GitHub to see its log here.", retry: false };

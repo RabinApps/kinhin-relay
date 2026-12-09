@@ -27,7 +27,7 @@ import {
   type Stickiness,
   type StickinessState,
 } from "@/lib/admin";
-import { ROLE_LABELS, type Role } from "@/lib/roles";
+import { ROLE_LABELS } from "@/lib/roles";
 import { formatTime, shortDate } from "@/lib/time-zone";
 
 // Operator admin, behind Cloudflare Access and an operator session (apps/api/src/routes/admin.ts).

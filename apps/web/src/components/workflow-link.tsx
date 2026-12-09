@@ -5,6 +5,8 @@ import { type WorkflowRef, workflowParam } from "@/lib/workflow-ref";
 import type { JsonObject } from "@kinhin-relay/api-types";
 
 /** A search updater that opens a workflow's panel at its default range, or with none closes it. */
+// SAFETY: a Link's `search` is typed by the route it goes to, which "." leaves open; every
+// page keeps its own params and these only add the panel's.
 export const withWorkflow = (ref?: WorkflowRef) =>
   ((prev: JsonObject) => ({
     ...prev,

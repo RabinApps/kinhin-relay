@@ -206,6 +206,7 @@ export const workspaceRoutes = {
         path: path.map((key) => (Number.isInteger(key) ? Number(key) : String(key))),
         message,
       }));
+
       throw new AppError("RUNNER_ORDER_INVALID", {
         message: issues[0]?.message,
         details: { issues },

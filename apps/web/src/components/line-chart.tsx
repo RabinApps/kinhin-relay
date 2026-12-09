@@ -98,6 +98,8 @@ export function LineChart({
           cursor={LINE_CURSOR}
           isAnimationActive={false}
           content={({ active, payload }) => {
+            // SAFETY: Recharts hands the tooltip the row of `data` under the pointer, and the rows
+            // are Rows.
             const row = payload?.[0]?.payload as Row | undefined;
 
             if (!active || !row) return null;

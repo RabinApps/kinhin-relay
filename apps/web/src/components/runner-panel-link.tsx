@@ -4,6 +4,8 @@ import { CLOSED_PANELS } from "@/lib/panels";
 import type { JsonObject } from "@kinhin-relay/api-types";
 
 /** A search updater that opens a runner's panel at its default range, or with none closes it. */
+// SAFETY: a Link's `search` is typed by the route it goes to, which "." leaves open; every
+// page keeps its own params and these only add the panel's.
 export const withRunner = (runner?: string) =>
   ((prev: JsonObject) => ({ ...prev, ...CLOSED_PANELS, runner })) as never;
 

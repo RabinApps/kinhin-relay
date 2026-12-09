@@ -1,5 +1,6 @@
 // Provider reports for the dev preview (lib/sample/answers.ts), like GET /api/providers and
 // /api/providers/:provider.
+import { entriesOf } from "@kinhin-relay/api-types";
 import {
   BASE_BOOK,
   githubRate,
@@ -8,6 +9,7 @@ import {
   type ProviderId,
   ratePrices,
   runnerSize,
+  isProviderId,
 } from "@kinhin-relay/providers";
 import { DAY_MS, type Stat } from "../job-times";
 import {
@@ -94,7 +96,7 @@ function sampleTotals(list: ProviderRunner[]): ProviderCounts & { stat: Stat } {
 
 /** Made-up numbers for the dev server with auth off. Only a few providers have jobs. */
 export function sampleProviderReport(provider: string, days: number): ProviderReport {
-  const runners = SAMPLE_RUNNERS[provider as ProviderId] ?? [];
+  const runners = isProviderId(provider) ? (SAMPLE_RUNNERS[provider] ?? []) : [];
   const total = sampleTotals(runners);
 
   const workflows = [
@@ -121,13 +123,13 @@ export function sampleProvidersOverview(
   days: number,
   { now = Date.now(), per = "day" }: { now?: number; per?: ChartPer } = {},
 ): ProvidersOverview {
-  const providers = Object.entries(SAMPLE_RUNNERS)
+  const providers = entriesOf(SAMPLE_RUNNERS)
     .map(([provider, runners]) => {
       const totals = sampleTotals(runners);
-      const drift = SAMPLE_DRIFT[provider as ProviderId] ?? 0;
+      const drift = SAMPLE_DRIFT[provider] ?? 0;
 
       return {
-        provider: provider as ProviderId,
+        provider,
         ...totals,
         runners,
         priorBilledMinutes: Math.round(totals.billedMinutes * (1 - drift / 2)),

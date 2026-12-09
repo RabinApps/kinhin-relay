@@ -3,6 +3,8 @@
 // parsing and matching live here so the API, the dashboard and its sample data agree.
 
 import { AGENTS, type AgentId, agentIds, type RunAgent } from "./agents.ts";
+import { type Json, jsonText } from "./json.ts";
+import { isOneOf, recordOf } from "./records.ts";
 
 /** Every GitHub login ending in `[bot]`, as one person. */
 export const BOTS = "bots";
@@ -16,9 +18,10 @@ export const RAW_RETENTION_DAYS = 62;
 export type AgentFilter = AgentId | "any" | "none";
 
 /** Every value the agent filter takes. */
-export const AGENT_FILTERS = ["any", "none", ...AGENTS.map((agent) => agent.id)] as [
-  AgentFilter,
-  ...AgentFilter[],
+export const AGENT_FILTERS: [AgentFilter, ...AgentFilter[]] = [
+  "any",
+  "none",
+  ...AGENTS.map((agent) => agent.id),
 ];
 
 export interface RunFilters {
@@ -55,22 +58,21 @@ export const RUN_FILTER_HELP: Record<RunFilterKey, string> = {
 /** Longest value a filter takes, so a query param can't grow a statement without bound. */
 const MAX_LENGTH = 200;
 
-const isAgentFilter = (value: string): value is AgentFilter =>
-  (AGENT_FILTERS as string[]).includes(value);
+const isAgentFilter = (value: string): value is AgentFilter => isOneOf(AGENT_FILTERS, value);
 
 /**
  * The filters in a query or a page's URL, only `keys` of them; anything empty, too long or unknown
  * is left out, so equal sets compare equal.
  */
 export function parseRunFilters(
-  query: Partial<Record<RunFilterKey, string | number | boolean | null>>,
+  query: { readonly [Key in RunFilterKey]?: Json },
   keys: readonly RunFilterKey[] = RUN_FILTER_KEYS,
 ): RunFilters {
   const filters: RunFilters = {};
 
   for (const key of keys) {
     const raw = query[key];
-    const value = typeof raw === "string" ? raw.trim() : "";
+    const value = jsonText(raw)?.trim() ?? "";
 
     if (!value || value.length > MAX_LENGTH) continue;
 
@@ -128,9 +130,7 @@ export type RunFilterOptions = Record<RunFilterKey, RunFilterChoice[]>;
 
 /** Counts runs by each filter's value, busiest first, then by name. */
 export function tallyRunFilters(runs: Iterable<FilterableRun & { runs?: number }>) {
-  const counts = Object.fromEntries(
-    RUN_FILTER_KEYS.map((key) => [key, new Map<string, number>()]),
-  ) as Record<RunFilterKey, Map<string, number>>;
+  const counts = recordOf(RUN_FILTER_KEYS, () => new Map<string, number>());
 
   const add = (key: RunFilterKey, value: string | null | undefined, n: number) => {
     if (value) counts[key].set(value, (counts[key].get(value) ?? 0) + n);
@@ -146,12 +146,9 @@ export function tallyRunFilters(runs: Iterable<FilterableRun & { runs?: number }
     add("agent", run.agent?.id, n);
   }
 
-  return Object.fromEntries(
-    RUN_FILTER_KEYS.map((key) => [
-      key,
-      [...counts[key]]
-        .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-        .map(([value, n]) => ({ value, runs: n })),
-    ]),
-  ) as RunFilterOptions;
+  return recordOf(RUN_FILTER_KEYS, (key) =>
+    [...counts[key]]
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+      .map(([value, n]): RunFilterChoice => ({ value, runs: n })),
+  );
 }

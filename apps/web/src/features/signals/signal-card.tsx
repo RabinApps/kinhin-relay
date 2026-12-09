@@ -398,6 +398,8 @@ function SignalTable({ signal, manyRepos }: { signal: Signal; manyRepos: boolean
   const openRuns = (row: SignalRow) =>
     void navigate({
       to: ".",
+      // SAFETY: navigate types `search` by the route it goes to, which "." leaves open; this is
+      // the Signals page, whose search is Search.
       search: ((prev: Search) => ({
         ...prev,
         signal: signal.id,
@@ -488,7 +490,7 @@ export const workflowUrl = (repository: string, path: string) =>
 
 // A row's click, unless it was on a link inside it (a runner's name opens its own panel).
 function unlessLink(event: MouseEvent, action: () => void) {
-  if (!(event.target as Element).closest("a")) action();
+  if (!(event.target instanceof Element && event.target.closest("a"))) action();
 }
 
 // A runner row's name opens the runner's panel; the row opens its runs. The repo heads the rows.

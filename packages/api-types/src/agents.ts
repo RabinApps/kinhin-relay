@@ -69,9 +69,9 @@ export const AGENTS: readonly Agent[] = [
   },
 ];
 
-const BY_ID = new Map(AGENTS.map((agent) => [agent.id, agent]));
+const BY_ID = new Map<string, Agent>(AGENTS.map((agent) => [agent.id, agent]));
 
-export const agentById = (id: string): Agent | undefined => BY_ID.get(id as AgentId);
+export const agentById = (id: string): Agent | undefined => BY_ID.get(id);
 
 /** An agent's name, or its id when it's none we know. */
 export const agentName = (id: string) => agentById(id)?.name ?? id;
@@ -102,7 +102,7 @@ export const agentColumn = (ids: readonly AgentId[]) => (ids.length ? ids.join("
 
 /** The agents a stored workflow_run.agent names, known ones only. */
 export const storedAgents = (stored: string | null | undefined): AgentId[] =>
-  stored ? (stored.split(",").filter((id) => agentById(id)) as AgentId[]) : [];
+  (stored ?? "").split(",").flatMap((id) => agentById(id)?.id ?? []);
 
 /** The agent a branch name suggests, which is only a guess: people can name branches anything. */
 export function branchAgent(branch: string | null | undefined): AgentId | null {

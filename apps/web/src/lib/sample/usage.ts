@@ -1,4 +1,5 @@
 // Usage and free-check savings for the dev preview (lib/sample/answers.ts).
+import { recordOf } from "@kinhin-relay/api-types";
 import type { FreeCheckSavings, UsageReport, UsageRow } from "@/lib/usage";
 
 const TOTAL_KEYS = [
@@ -60,9 +61,9 @@ export function sampleUsageReport(days: number): UsageReport {
     row("self-hosted:default", "Self-hosted", 0, 300, 90, 1400),
   ];
 
-  const totals = Object.fromEntries(
-    TOTAL_KEYS.map((key) => [key, byRunner.reduce((total, r) => total + r[key], 0)]),
-  ) as UsageReport["totals"];
+  const totals: UsageReport["totals"] = recordOf(TOTAL_KEYS, (key) =>
+    byRunner.reduce((total, r) => total + r[key], 0),
+  );
 
   // Everything but macOS went through the router.
   const routed = {

@@ -189,7 +189,7 @@ export function DataTable<TData extends RowData>({
     // A page that keeps the sort goes back to its default rather than to no sort.
     enableSortingRemoval: !onSortingChange,
     onSortingChange: (change) => {
-      const next = typeof change === "function" ? change(sorting) : change;
+      const next = change instanceof Function ? change(sorting) : change;
 
       if (onSortingChange) onSortingChange(next);
       else setOwnSorting(next);
@@ -247,7 +247,11 @@ export function DataTable<TData extends RowData>({
                     <FlexRender header={header} />
                   )}
                   {info && (
-                    <InfoTip label={label ?? (typeof title === "string" ? title : "this column")}>
+                    <InfoTip
+                      label={
+                        label ?? (title instanceof Function ? undefined : title) ?? "this column"
+                      }
+                    >
                       {info}
                     </InfoTip>
                   )}
@@ -379,6 +383,7 @@ type DataRowProps<TData extends RowData> = {
 };
 
 // Memoized: rows re-render on scroll only when they enter the window, not every frame.
+// SAFETY: memo() drops DataRow's type parameter; the row renders the same for any TData.
 const DataRow = memo(function DataRow<TData extends RowData>({
   row,
   className,

@@ -222,8 +222,8 @@ export function orderAxis(times: number[], plotWidth: number) {
 }
 
 /** The row under an `orderAxis` chart's tooltip, from its x label (row `i` sits at `i + 0.5`). */
-export const rowAt = <R,>(rows: R[], label: unknown) =>
-  typeof label === "number" ? rows[Math.floor(label)] : undefined;
+export const rowAt = <R,>(rows: R[], label: string | number | undefined) =>
+  label === undefined || label === "" ? undefined : rows[Math.floor(Number(label))];
 
 // 1, 2, 5, 10, 20, 50, ... so the axis lands on round numbers with about three steps.
 function roundStep(max: number) {

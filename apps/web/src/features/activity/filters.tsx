@@ -118,7 +118,7 @@ function FilterSelect<T extends string>({
   return (
     <Select
       value={value ?? ANY}
-      onValueChange={(next) => onChange(next === ANY ? undefined : (next as T))}
+      onValueChange={(next) => onChange(options.find((option) => option.value === next)?.value)}
     >
       <SelectTrigger size="sm" aria-label={label} className="max-w-72">
         <SelectValue />

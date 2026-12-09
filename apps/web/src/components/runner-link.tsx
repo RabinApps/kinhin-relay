@@ -240,6 +240,7 @@ function CloudBody({
 /** What a minute on this runner costs at list price, or null when Kinhin Relay doesn't know. */
 function listPrice(provider: string, label: string) {
   if (provider === "github")
+    // SAFETY: isRate just found label among GitHub's rates, which GitHubRunner lists.
     return isRate("github", label) ? githubRate(BASE_BOOK, label as never) : null;
 
   return isProviderId(provider) ? listRate(BASE_BOOK, provider, label) : null;
