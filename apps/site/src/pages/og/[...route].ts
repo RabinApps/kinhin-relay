@@ -18,8 +18,11 @@ export const getStaticPaths = (async () =>
     props: { entry },
   }))) satisfies GetStaticPaths;
 
-export const GET: APIRoute = async ({ props, site }) => {
-  const { entry } = props as Awaited<ReturnType<typeof getStaticPaths>>[number]["props"];
+export const GET: APIRoute<Awaited<ReturnType<typeof getStaticPaths>>[number]["props"]> = async ({
+  props,
+  site,
+}) => {
+  const { entry } = props;
   const host = (site ?? new URL("https://relay.kinhin.dev")).host;
 
   const png = await renderPng(

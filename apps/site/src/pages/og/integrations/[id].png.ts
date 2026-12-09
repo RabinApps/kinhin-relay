@@ -10,8 +10,8 @@ export const getStaticPaths = (() =>
     props: { integration },
   }))) satisfies GetStaticPaths;
 
-export const GET: APIRoute = async ({ props, site }) => {
-  const { id, name } = (props as { integration: Integration }).integration;
+export const GET: APIRoute<{ integration: Integration }> = async ({ props, site }) => {
+  const { id, name } = props.integration;
   const host = (site ?? new URL("https://relay.kinhin.dev")).host;
   const png = await renderPng(integrationCard({ id, name, url: `${host}${integrationPath(id)}` }));
 

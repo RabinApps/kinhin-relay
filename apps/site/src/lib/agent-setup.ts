@@ -5,17 +5,17 @@
  * own URLs at build time, so the guide and skills point at whichever domain the site is built for.
  */
 
-const guide = import.meta.glob("../../../../docs/agent-install.md", {
+const guide = import.meta.glob<string>("../../../../docs/agent-install.md", {
   query: "?raw",
   import: "default",
   eager: true,
-}) as Record<string, string>;
+});
 
-const skills = import.meta.glob("../../../../skills/*/**/*.md", {
+const skills = import.meta.glob<string>("../../../../skills/*/**/*.md", {
   query: "?raw",
   import: "default",
   eager: true,
-}) as Record<string, string>;
+});
 
 const RAW_SKILLS = "https://raw.githubusercontent.com/RabinApps/kinhin-relay/master/skills/";
 

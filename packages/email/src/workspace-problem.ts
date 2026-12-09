@@ -54,7 +54,7 @@ export const UNREAD_REASONS = [
 export type UnreadReason = (typeof UNREAD_REASONS)[number];
 
 export const isUnreadReason = (reason: string | null | undefined): reason is UnreadReason =>
-  (UNREAD_REASONS as readonly (string | null | undefined)[]).includes(reason);
+  UNREAD_REASONS.some((unread) => unread === reason);
 
 /** What fixes an account's unreadable GitHub minutes, as one sentence. */
 export function githubMinutesFix({ account, accountType, reason }: UnreadGitHubMinutes) {

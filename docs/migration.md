@@ -21,9 +21,8 @@ lockfile is `nub.lock`). `nub run typecheck` runs tsrs. `oxlint.config.ts` exten
 pre-push hook replaces Husky and lint-staged. CI runs on `master` with nub on GitHub-hosted
 runners and skips draft pull requests.
 
-The modules written before the move carry one scoped override in `oxlint.config.ts`
-(`inheritedFiles`) for the anti-slop and React compiler rules they don't meet yet. New code, such as
-`packages/infra`, gets every rule. Each module leaves that list when the Effect rewrite reaches it.
+Every module now meets the `recommended` rules. The few scoped overrides left in `oxlint.config.ts`
+each say why their files differ.
 
 **Stage 2: Alchemy.** `packages/infra/alchemy.run.ts` declares the deploy: D1 (with
 `apps/api/migrations`), the five queues and their consumers, the webhook dead-letter queue and R2
@@ -80,7 +79,7 @@ the `wrangler.jsonc` files are gone. `nub run dev` runs everything locally witho
 - Next: handlers read those services instead of `c.var` and call Better
   Auth through the `BetterAuth` service as they turn into Effect code. Each module's tests
   keep passing. Once every route has moved, the shared handlers turn into Effect services and
-  join `effectFiles`, leaving `inheritedFiles`.
+  join `effectFiles`.
 - Done: the queue and cron handlers run through Effect. `src/effect/queue.ts` loads the provider
   catalog and hands each batch to its queue's consumer (a `QueueConsumers` service, so tests
   inject fakes); `src/effect/scheduled.ts` picks a cron trigger's tasks with `Match` and records

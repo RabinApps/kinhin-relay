@@ -96,25 +96,34 @@ export function readWireFrame(frame: string, wire: Wire | undefined): ClientFram
             wire && requestId === wire.stream
               ? { kind: "end", answer: exitSuccess(wire.stream) }
               : { kind: "ignore" },
-          Request: ({ id, tag, payload }) => request(wire, id, tag, payload),
+          Request: (frame) => request(wire, frame),
         }),
       ),
   });
 }
 
-function request(wire: Wire | undefined, id: RequestId, tag: string, payload: unknown) {
+// A request frame, whose payload each request's schema decodes.
+interface RequestFrame {
+  readonly id: RequestId;
+  readonly tag: string;
+  readonly payload: unknown;
+}
+
+function request(wire: Wire | undefined, frame: RequestFrame) {
+  const { id, tag } = frame;
+
   if (!wire)
     return tag === "Connect"
-      ? connect(id, payload)
+      ? connect(frame)
       : refused(wire, id, "invalid_message", "send Connect first");
 
   switch (tag) {
     case "Connect":
       return refused(wire, id, "invalid_message", "Connect was already sent");
     case "Status":
-      return status(wire, id, payload);
+      return status(wire, frame);
     case "JobUpdate":
-      return jobUpdate(wire, id, payload);
+      return jobUpdate(wire, frame);
     case "TokenSaved":
       return {
         kind: "message",
@@ -129,8 +138,9 @@ function request(wire: Wire | undefined, id: RequestId, tag: string, payload: un
   }
 }
 
-function connect(id: RequestId, payload: unknown): ClientFrame {
-  const protocol = (payload as { protocol?: unknown } | null)?.protocol;
+function connect({ id, payload }: RequestFrame): ClientFrame {
+  const protocol =
+    payload instanceof Object && "protocol" in payload ? payload.protocol : undefined;
 
   if (protocol !== SOCKET_PROTOCOL)
     return refused(
@@ -197,7 +207,7 @@ function connect(id: RequestId, payload: unknown): ClientFrame {
   return { kind: "message", message: hello.data, wire };
 }
 
-function status(wire: Wire, id: RequestId, payload: unknown): ClientFrame {
+function status(wire: Wire, { id, payload }: RequestFrame): ClientFrame {
   const decoded = decodeStatus(payload);
 
   if (Result.isFailure(decoded))
@@ -224,7 +234,7 @@ function status(wire: Wire, id: RequestId, payload: unknown): ClientFrame {
   };
 }
 
-function jobUpdate(wire: Wire, id: RequestId, payload: unknown): ClientFrame {
+function jobUpdate(wire: Wire, { id, payload }: RequestFrame): ClientFrame {
   const decoded = decodeJobUpdate(payload);
 
   if (Result.isFailure(decoded))
@@ -347,10 +357,10 @@ export function jobFinishedText(job: string, conclusion: string) {
   }
 }
 
+const CLIENT_VERSIONS = new Map(Object.entries(SUPPORTED_CLIENTS));
+
 function minimumVersion(client: string) {
-  return Object.hasOwn(SUPPORTED_CLIENTS, client)
-    ? SUPPORTED_CLIENTS[client as keyof typeof SUPPORTED_CLIENTS].min
-    : undefined;
+  return CLIENT_VERSIONS.get(client)?.min;
 }
 
 function clientTitle(client: string) {

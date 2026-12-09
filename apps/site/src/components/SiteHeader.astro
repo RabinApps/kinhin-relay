@@ -380,7 +380,7 @@ const CHEVRON = "M6 9l6 6 6-6";
     document.addEventListener("pointermove", (event) => {
       if (event.pointerType !== "mouse" || !hoverOpened) return;
 
-      if (item.contains(event.target as Node)) return;
+      if (event.target instanceof Node && item.contains(event.target)) return;
 
       if (inGap(event.clientX, event.clientY)) cancel();
       else if (timer === undefined) closeLater();
@@ -393,7 +393,7 @@ const CHEVRON = "M6 9l6 6 6-6";
       }
     });
     panel.addEventListener("toggle", (event) => {
-      if ((event as ToggleEvent).newState === "closed") hoverOpened = false;
+      if (event instanceof ToggleEvent && event.newState === "closed") hoverOpened = false;
     });
   }
 </script>

@@ -44,10 +44,10 @@ const ALLOW_CHANGES =
 export function registerWriteTools(server: McpServer, context: ToolContext) {
   const { request, workspaceId, workspaceName, workspacePath: route } = context;
 
-  const put = <T>(
+  const put = <T, Body extends object = object>(
     workspace: string | undefined,
     path: string,
-    body: unknown,
+    body: Body,
     query?: Record<string, string | undefined>,
   ) => request<T>(route(workspace, path), { method: "PUT", body, query });
 

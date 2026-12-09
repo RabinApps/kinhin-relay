@@ -316,7 +316,7 @@ function parse<T>(schema: z.ZodType<T>, frame: string): ParseResult<T> {
 
   // Check the version before the shape, so a peer on another version gets a version error
   // rather than a confusing complaint about a field that changed.
-  const v = typeof data === "object" && data !== null ? (data as { v?: unknown }).v : undefined;
+  const v = data instanceof Object && "v" in data ? data.v : undefined;
 
   if (v !== PROTOCOL_VERSION) {
     return {

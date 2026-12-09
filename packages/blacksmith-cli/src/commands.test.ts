@@ -59,7 +59,6 @@ describe("arguments", () => {
   test("times go to the CLI as RFC 3339 without milliseconds", () => {
     expect(rfc3339("2026-11-20T18:59:41.123Z")).toBe("2026-11-20T18:59:41Z");
     expect(rfc3339("not a date")).toBeNull();
-    expect(rfc3339(42)).toBeNull();
   });
 
   test("an organization is a GitHub login, never a flag", () => {

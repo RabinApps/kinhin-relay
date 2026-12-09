@@ -5,7 +5,8 @@ import {
   type RunnerTableRow,
   UNPRICED_TABLE_ROWS,
 } from "@kinhin-relay/providers/runner-table";
-import { integrationPath, type IntegrationId } from "./integrations";
+import { isOneOf } from "@kinhin-relay/api-types";
+import { INTEGRATION_IDS, integrationPath } from "./integrations";
 
 export {
   cellKey,
@@ -23,14 +24,13 @@ export interface TableRow extends RunnerTableRow {
 }
 
 /** Every priced provider, by name. */
-export const TABLE_ROWS: TableRow[] = RUNNER_TABLE_ROWS.map((row) => ({
-  ...row,
-  href: integrationPath(row.id as IntegrationId),
-  logo: `/providers/${row.id}.svg`,
-}));
+export const TABLE_ROWS: TableRow[] = RUNNER_TABLE_ROWS.flatMap((row) =>
+  isOneOf(INTEGRATION_IDS, row.id)
+    ? [{ ...row, href: integrationPath(row.id), logo: `/providers/${row.id}.svg` }]
+    : [],
+);
 
 /** Providers the table can't price per runner, and why. */
-export const UNPRICED_ROWS = UNPRICED_TABLE_ROWS.map((row) => ({
-  ...row,
-  id: row.id as IntegrationId,
-}));
+export const UNPRICED_ROWS = UNPRICED_TABLE_ROWS.flatMap((row) =>
+  isOneOf(INTEGRATION_IDS, row.id) ? [{ ...row, id: row.id }] : [],
+);

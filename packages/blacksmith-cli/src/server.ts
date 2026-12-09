@@ -24,6 +24,7 @@ import {
   verifyArgs,
 } from "./commands.ts";
 import { BLACKSMITH_PORT, type CliRequest, type CliResponse } from "./protocol.ts";
+import { type Json, type JsonObject, jsonObject, jsonText } from "./json.ts";
 
 // One CLI call that takes longer than this is stopped.
 const COMMAND_TIMEOUT_MS = 60_000;
@@ -78,7 +79,9 @@ async function json(args: string[], home: string, token: string, stdin?: string)
 
   if (!stdin) {
     try {
-      return JSON.parse(stdout) as unknown;
+      const output: Json = JSON.parse(stdout);
+
+      return output;
     } catch {
       throw new CliError("error", `blacksmith ${args.slice(0, 2).join(" ")} didn't print JSON`);
     }
@@ -90,7 +93,7 @@ async function json(args: string[], home: string, token: string, stdin?: string)
 export async function run(request: CliRequest): Promise<CliResponse> {
   const { token, organization } = request;
 
-  if (typeof token !== "string" || !token || !validOrganization(organization))
+  if (!token || !validOrganization(organization))
     return { ok: false, reason: "error", message: "the request needs a token and an organization" };
   const home = await mkdtemp(join(tmpdir(), "blacksmith-"));
 
@@ -106,7 +109,7 @@ export async function run(request: CliRequest): Promise<CliResponse> {
       return { ok: false, reason: "error", message: "start and end must be dates" };
     const usage = await json(usageArgs(start, end), home, token);
     const since = jobsSince(new Date(start), new Date(end));
-    const jobPages: unknown[] = [];
+    const jobPages: Json[] = [];
     // A cursor seen before would only read the same page again.
     const seen = new Set<string>();
     let cursor: string | null = null;
@@ -140,19 +143,31 @@ async function readRequest(request: IncomingMessage): Promise<CliRequest | null>
     if (body.length > MAX_BODY_BYTES) throw new Error("request too large");
   }
 
-  const parsed: unknown = JSON.parse(body);
-
-  return isRequest(parsed) ? parsed : null;
+  return cliRequest(JSON.parse(body));
 }
 
-const isRequest = (value: unknown): value is CliRequest =>
-  !!value &&
-  typeof value === "object" &&
-  ((value as { kind?: unknown }).kind === "verify" ||
-    (value as { kind?: unknown }).kind === "usage");
+// A request's fields, each checked: run() refuses a request without a token or organization.
+function cliRequest(value: Json): CliRequest | null {
+  const fields = jsonObject(value);
+  const kind = jsonText(fields?.kind);
+  const token = jsonText(fields?.token) ?? "";
+  const organization = jsonText(fields?.organization) ?? "";
+
+  if (kind === "verify") return { kind, token, organization };
+
+  if (kind !== "usage") return null;
+
+  return {
+    kind,
+    token,
+    organization,
+    start: jsonText(fields?.start) ?? "",
+    end: jsonText(fields?.end) ?? "",
+  };
+}
 
 const server = createServer(async (request, response) => {
-  const reply = (status: number, body: unknown) => {
+  const reply = (status: number, body: CliResponse | JsonObject) => {
     response.writeHead(status, { "content-type": "application/json" });
     response.end(JSON.stringify(body));
   };

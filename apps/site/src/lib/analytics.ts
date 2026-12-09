@@ -21,7 +21,7 @@ export const POSTHOG_TOKEN = "phc_rKhrH8DbYLh3TKrdXtZjP5agS5a8xmj8tsEn6EJhQpCE";
 
 /** The dashboard's link text for a click on a sign-up link, or null for any other link. */
 function dashboardLink(target: EventTarget | null): HTMLAnchorElement | null {
-  const link = (target as Element | null)?.closest?.("a[href]");
+  const link = target instanceof Element ? target.closest("a[href]") : null;
 
   if (!(link instanceof HTMLAnchorElement)) return null;
   const { hostname, pathname } = new URL(link.href);
@@ -35,7 +35,8 @@ function dashboardLink(target: EventTarget | null): HTMLAnchorElement | null {
 export function startAnalytics() {
   if (!analyticsEnabled(location.hostname, import.meta.env.PROD)) return;
 
-  if ((navigator as { globalPrivacyControl?: boolean }).globalPrivacyControl === true) return;
+  // Global Privacy Control (https://globalprivacycontrol.org), which TypeScript's DOM types lack.
+  if ("globalPrivacyControl" in navigator && navigator.globalPrivacyControl === true) return;
   posthog.init(POSTHOG_TOKEN, {
     api_host: "/ingest",
     ui_host: "https://us.posthog.com",
@@ -61,7 +62,7 @@ export function startAnalytics() {
   });
   // The install command and other copy buttons on the landing pages (main.ts).
   document.addEventListener("click", (event) => {
-    const button = (event.target as Element | null)?.closest?.<HTMLElement>(
+    const button = (event.target instanceof Element ? event.target : null)?.closest<HTMLElement>(
       "[data-copy], [data-copy-inline]",
     );
 

@@ -49,6 +49,8 @@ const moreClouds = INTEGRATION_IDS.filter(
 </figure>
 
 <script>
+  import { recordOf } from "@kinhin-relay/api-types";
+
   const NS = "http://www.w3.org/2000/svg";
 
   // Loop timing in ms. Ten jobs; several run at the same time.
@@ -93,6 +95,8 @@ const moreClouds = INTEGRATION_IDS.filter(
   const logo = (id: string) => `/providers/${id}.svg`;
 
   type Key = "mac" | "gh" | "pay";
+
+  const KEYS: Key[] = ["mac", "gh", "pay"];
 
   type Pt = [number, number];
 
@@ -210,8 +214,7 @@ const moreClouds = INTEGRATION_IDS.filter(
     svg.setAttribute("viewBox", `${L.x0 ?? 0} 0 ${L.w} ${L.h}`);
     const edges = el("g", { class: "e" }, svg);
     const srcEdge = el("path", { d: L.srcPath }, edges);
-    const rowEdge = {} as Record<Key, SVGPathElement>;
-    (["mac", "gh", "pay"] as Key[]).forEach((k) => (rowEdge[k] = el("path", { d: L.rowPath(L.rows[k]) }, edges)));
+    const rowEdge = recordOf(KEYS, (k) => el("path", { d: L.rowPath(L.rows[k]) }, edges));
 
     // Job queue: the workflow, the job dispatching now, and one job waiting under it.
     const s = L.src;
@@ -386,7 +389,7 @@ const moreClouds = INTEGRATION_IDS.filter(
           ? "gh"
           : null;
 
-    (["mac", "gh", "pay"] as Key[]).forEach((k) => {
+    KEYS.forEach((k) => {
       const lit = current === k;
       set(S.rowEdge[k], { class: lit ? "on" : out[k] ? "out" : "" });
 

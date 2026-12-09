@@ -26,6 +26,7 @@ export type RunnerKey = (typeof RUNNER_KEYS)[number];
 
 /** A record with an entry for every provider. */
 export function byRunnerKey<T>(value: (key: RunnerKey) => T): Record<RunnerKey, T> {
+  // SAFETY: the entries are one per key in RUNNER_KEYS, which is every RunnerKey.
   return Object.fromEntries(RUNNER_KEYS.map((key) => [key, value(key)])) as Record<RunnerKey, T>;
 }
 
@@ -52,7 +53,7 @@ export const DEFAULT_RUNNER_ORDER: RunnerOrder = {
 
 /** Whether a provider's step can take a spend limit. */
 export const hasSpendLimit = (key: RunnerKey) =>
-  (SPEND_LIMIT_PROVIDERS as readonly string[]).includes(key);
+  SPEND_LIMIT_PROVIDERS.some((provider) => provider === key);
 
 /**
  * The providers whose free minutes a step can stop at: GitHub's included minutes, the free
@@ -65,7 +66,7 @@ export type MinutesLimitProvider = (typeof MINUTES_LIMIT_PROVIDERS)[number];
 
 /** Whether a provider's step can take a minutes limit. */
 export const hasMinutesLimit = (key: RunnerKey): key is MinutesLimitProvider =>
-  (MINUTES_LIMIT_PROVIDERS as readonly string[]).includes(key);
+  MINUTES_LIMIT_PROVIDERS.some((provider) => provider === key);
 
 /** The hosted providers whose monthly free minutes a connection counts, for their steps' limits. */
 export const FREE_MINUTES_PROVIDERS = ["blacksmith", "groundbox", "checklane"] as const;
@@ -73,7 +74,7 @@ export const FREE_MINUTES_PROVIDERS = ["blacksmith", "groundbox", "checklane"] a
 export type FreeMinutesProvider = (typeof FREE_MINUTES_PROVIDERS)[number];
 
 export const isFreeMinutesProvider = (key: string): key is FreeMinutesProvider =>
-  (FREE_MINUTES_PROVIDERS as readonly string[]).includes(key);
+  FREE_MINUTES_PROVIDERS.some((provider) => provider === key);
 
 /** Blacksmith's free minutes a month, counted in 2-vCPU minutes. */
 export const BLACKSMITH_FREE_MINUTES = 3_000;

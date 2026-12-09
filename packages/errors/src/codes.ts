@@ -1,3 +1,5 @@
+import { hasKey } from "@kinhin-relay/api-types";
+
 /** What every code in {@link ERRORS} says about itself. */
 export interface ErrorSpec {
   /** The HTTP status the API answers with. */
@@ -213,6 +215,6 @@ export const ERRORS = {
 
 export type ErrorCode = keyof typeof ERRORS;
 
-export function isErrorCode(code: unknown): code is ErrorCode {
-  return typeof code === "string" && Object.hasOwn(ERRORS, code);
+export function isErrorCode(code: string | null | undefined): code is ErrorCode {
+  return code !== null && code !== undefined && hasKey(ERRORS, code);
 }

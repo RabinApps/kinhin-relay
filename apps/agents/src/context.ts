@@ -1,6 +1,5 @@
 import {
   CLIENT_CAPABILITIES_META_KEY,
-  type ClientCapabilities,
   type InputRequiredResult,
   inputRequired,
   inputResponse,
@@ -10,7 +9,6 @@ import {
 import { AppError, describeError } from "@kinhin-relay/errors";
 import { z } from "zod";
 import type { Workspace, WorkspaceApi } from "./api.ts";
-import type { JsonObject } from "@kinhin-relay/api-types";
 
 // What every tool needs, built once per request in index.ts: the API as the agent, the
 // connection's workspaces, and how a call's `workspace` argument resolves to one of them.
@@ -66,6 +64,23 @@ export function findNamed<T extends { id: string; name: string }>(
   });
 }
 
+// The client capabilities a call's envelope declares, read leniently: anything else is no
+// elicitation.
+const Envelope = z
+  .object({
+    [CLIENT_CAPABILITIES_META_KEY]: z
+      .object({
+        elicitation: z
+          .object({ form: z.json().optional(), url: z.json().optional() })
+          .optional()
+          .catch(undefined),
+      })
+      .optional()
+      .catch(undefined),
+  })
+  .catch({})
+  .transform((envelope) => ({ capabilities: envelope[CLIENT_CAPABILITIES_META_KEY] }));
+
 /**
  * Asks the person before a change that stops or drops something, on clients that can show a
  * form (MCP elicitation). Answers nothing when the change may go ahead, the question to send, or
@@ -76,10 +91,8 @@ export function findNamed<T extends { id: string; name: string }>(
  * call itself: this is a check for the person, not an authorization (the API does that).
  */
 export function confirmFirst(ctx: ServerContext, message: string) {
-  // The SDK types the envelope as {}, though it carries these keys.
-  const envelope = ctx.mcpReq.envelope as JsonObject | undefined;
-  const declared = envelope?.[CLIENT_CAPABILITIES_META_KEY] as ClientCapabilities | undefined;
-  const elicitation = declared?.elicitation;
+  // The SDK types the envelope as {}, though it carries the client's capabilities.
+  const elicitation = Envelope.parse(ctx.mcpReq.envelope ?? {}).capabilities?.elicitation;
 
   // `elicitation: {}` means form mode; a client may also declare only URL mode.
   if (!elicitation || (elicitation.url && !elicitation.form)) return;

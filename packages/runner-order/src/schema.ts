@@ -53,7 +53,7 @@ type OtherHostedId = Exclude<HostedProviderId, FreeMinutesProvider>;
 
 const OTHER_HOSTED_IDS = HOSTED_PROVIDER_IDS.filter(
   (id): id is OtherHostedId => !isFreeMinutesProvider(id),
-) as [OtherHostedId, ...OtherHostedId[]];
+);
 
 /**
  * Turned off for now: the step keeps its place and caps in the order, and the Router passes every

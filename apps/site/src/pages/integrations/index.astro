@@ -285,6 +285,7 @@ const first = cellKey("linux", 2);
       }
 
       const shown = rows.flatMap((row) => {
+        // SAFETY: the page wrote data-cells from the row's own cells at build time.
         const cell = (JSON.parse(row.dataset.cells!) as Record<string, Cell>)[key];
         // A provider with no runner for this platform and size leaves the table.
         row.hidden = !cell;
@@ -306,7 +307,8 @@ const first = cellKey("linux", 2);
     };
 
     controls.addEventListener("click", (event) => {
-      const button = (event.target as Element).closest<HTMLButtonElement>("button");
+      const button =
+        event.target instanceof Element ? event.target.closest<HTMLButtonElement>("button") : null;
 
       if (!button || button.disabled) return;
 
@@ -337,6 +339,7 @@ const first = cellKey("linux", 2);
   const grid = section?.querySelector<HTMLElement>("[data-strength-cards]");
 
   if (section && nav && grid) {
+    // SAFETY: the page wrote data-strengths from CARD_FACES at build time.
     const faces = JSON.parse(section.dataset.strengths!) as Record<string, Face[]>;
 
     const cards = new Map(
@@ -386,7 +389,10 @@ const first = cellKey("linux", 2);
     };
 
     nav.addEventListener("click", (event) => {
-      const button = (event.target as Element).closest<HTMLButtonElement>("[data-need]");
+      const button =
+        event.target instanceof Element
+          ? event.target.closest<HTMLButtonElement>("[data-need]")
+          : null;
 
       if (button) show(button.dataset.need!);
     });

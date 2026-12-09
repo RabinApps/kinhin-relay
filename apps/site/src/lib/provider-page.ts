@@ -26,8 +26,11 @@ type BenchRunner = (typeof bench.runners)[number];
 const runnerOf = (provider: string, platform: "x64" | "macos"): BenchRunner | undefined =>
   bench.runners.find((runner) => runner.provider === provider && runner.platform === platform);
 
-const value = (runner: BenchRunner | undefined, key: Metric | "redis_cost") =>
-  (runner?.medians as Record<string, number | null> | undefined)?.[key] ?? null;
+const value = (runner: BenchRunner | undefined, key: Metric | "redis_cost") => {
+  const medians: Partial<Record<string, number | null>> = runner?.medians ?? {};
+
+  return medians[key] ?? null;
+};
 
 export interface BenchRow {
   label: string;

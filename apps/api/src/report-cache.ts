@@ -45,6 +45,7 @@ export async function cached<T>(key: string, ttlMs: number, read: () => Promise<
     // returned for that key before.
     return hit.value as T;
   }
+
   memory.delete(key);
 
   const request = new Request(`${ORIGIN}/v${VERSION}/${await sha256Hex(key)}`);

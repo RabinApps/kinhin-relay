@@ -15,30 +15,6 @@ const effectFiles = [
   "packages/machine-protocol/src/contract/**",
 ];
 
-// Every directory written before the solzero rules applied.
-const inheritedFiles = [
-  "apps/agents/**",
-  "apps/api/**",
-  "apps/site/**",
-  "apps/web/**",
-  "apps/webhooks/**/*.test.ts",
-  "packages/access/**",
-  "packages/activity/**",
-  "packages/api-types/**",
-  "packages/blacksmith-cli/**",
-  "packages/email/**",
-  "packages/errors/**",
-  "packages/github-webhooks/**",
-  "packages/lint-runner/**",
-  "packages/log/**",
-  "packages/machine-protocol/**",
-  "packages/posthog-proxy/**",
-  "packages/providers/**",
-  "packages/runner-order/**",
-  "tests/**",
-  "scripts/**",
-];
-
 export default defineConfig({
   extends: [recommended],
   // A disable comment that suppresses nothing fails lint, so stale suppressions cannot pile up.
@@ -57,18 +33,6 @@ export default defineConfig({
     "import/no-cycle": ["error", { ignoreTypes: true }],
   },
   overrides: [
-    {
-      // Migration debt: these modules were written before the solzero rules applied. The
-      // Effect v4 rewrite (docs/migration.md) replaces them module by module, and each
-      // module drops out of this list as it moves. New code (packages/infra and any new package)
-      // gets every rule.
-      files: inheritedFiles,
-      rules: {
-        "anti-slop/no-runtime-typeof": "off",
-        "anti-slop/no-unknown-parameters": "off",
-        "anti-slop/require-safety-comment-for-type-assertion": "off",
-      },
-    },
     {
       // These Durable Object tests still fake the GitHub and routing modules each object calls.
       // They move to test Layers as those modules become Effect services (docs/migration.md).
@@ -104,8 +68,9 @@ export default defineConfig({
     },
     {
       // The JSON readers code without a schema library parses with (the dashboard and the site
-      // keep zod out of their bundles): the one place that tells JSON's primitive types apart.
-      files: ["packages/json/src/json.ts"],
+      // keep zod out of their bundles): the one place that tells JSON's primitive types apart. The
+      // Blacksmith container keeps a copy, since it runs its src/ with node alone.
+      files: ["packages/json/src/json.ts", "packages/blacksmith-cli/src/json.ts"],
       rules: { "anti-slop/no-runtime-typeof": "off" },
     },
     {
@@ -128,7 +93,7 @@ export default defineConfig({
       rules: { "no-console": "off" },
     },
     {
-      // Last, so it wins over inheritedFiles: code that moved to Effect gets every rule back.
+      // Last, so it wins over the scoped overrides above: code that moved to Effect gets every rule.
       files: effectFiles,
       rules: {
         ...recommended.rules,

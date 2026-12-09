@@ -5,6 +5,8 @@
 // Uses WebCrypto so it runs in Workers and in Node tests.
 // https://developers.cloudflare.com/cloudflare-one/identity/authorization-cookie/validating-json/
 
+import { type JsonObject, jsonList, jsonNumber, jsonText } from "@kinhin-relay/json";
+
 export const ACCESS_JWT_HEADER = "Cf-Access-Jwt-Assertion";
 
 export interface AccessEnv {
@@ -74,15 +76,8 @@ export interface VerifyOptions {
 }
 
 // The claims an Access token's payload may carry, each checked before it's used.
-interface JwtClaims {
-  iss?: unknown;
-  aud?: unknown;
-  exp?: unknown;
-  nbf?: unknown;
-  email?: unknown;
-  sub?: unknown;
-  common_name?: unknown;
-}
+// The claims this reads, each checked where it's read.
+type JwtClaims = JsonObject;
 
 export async function verifyAccessJwt(
   token: string,
@@ -91,8 +86,10 @@ export async function verifyAccessJwt(
 ): Promise<AccessResult> {
   const parts = token.split(".");
 
-  if (parts.length !== 3) return { ok: false, reason: "malformed_token" };
-  const [rawHeader, rawPayload, rawSignature] = parts as [string, string, string];
+  const [rawHeader, rawPayload, rawSignature] = parts;
+
+  if (parts.length !== 3 || !rawHeader || !rawPayload || !rawSignature)
+    return { ok: false, reason: "malformed_token" };
 
   let header: { alg?: string; kid?: string };
   let payload: JwtClaims;
@@ -133,31 +130,33 @@ export async function verifyAccessJwt(
   }
 
   if (payload.iss !== config.issuer) return { ok: false, reason: "wrong_issuer" };
-  const aud = Array.isArray(payload.aud) ? payload.aud : [payload.aud];
+  const aud = jsonList(payload.aud) ?? [payload.aud];
 
-  if (!aud.some((value) => config.audiences.includes(value as string))) {
+  if (!aud.some((value) => config.audiences.some((audience) => audience === value))) {
     return { ok: false, reason: "wrong_audience" };
   }
 
   const seconds = now() / 1000;
 
-  if (typeof payload.exp !== "number" || payload.exp + LEEWAY < seconds) {
+  const exp = jsonNumber(payload.exp);
+  const nbf = jsonNumber(payload.nbf);
+  const email = jsonText(payload.email);
+  const commonName = jsonText(payload.common_name);
+
+  if (exp === undefined || exp + LEEWAY < seconds) {
     return { ok: false, reason: "expired" };
   }
 
-  if (typeof payload.nbf === "number" && payload.nbf - LEEWAY > seconds) {
+  if (nbf !== undefined && nbf - LEEWAY > seconds) {
     return { ok: false, reason: "not_yet_valid" };
   }
 
-  if (typeof payload.email === "string" && payload.email) {
-    return {
-      ok: true,
-      identity: { kind: "user", email: payload.email, sub: String(payload.sub ?? "") },
-    };
+  if (email) {
+    return { ok: true, identity: { kind: "user", email, sub: String(payload.sub ?? "") } };
   }
 
-  if (typeof payload.common_name === "string" && payload.common_name) {
-    return { ok: true, identity: { kind: "service", clientId: payload.common_name } };
+  if (commonName) {
+    return { ok: true, identity: { kind: "service", clientId: commonName } };
   }
 
   return { ok: false, reason: "no_identity" };
@@ -183,6 +182,8 @@ async function defaultFetchCerts(url: string) {
 
   if (!response.ok) throw new Error(`Access certs fetch failed: ${response.status}`);
 
+  // SAFETY: Access's certs endpoint answers a JWKS. A key that doesn't fit fails importKey, which
+  // refuses the token.
   return (await response.json()) as { keys: Jwk[] };
 }
 

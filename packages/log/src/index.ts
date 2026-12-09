@@ -80,7 +80,7 @@ export function createLogger<Event extends string = string>(
   config: LogConfig | (() => LogConfig),
 ): Logger<Event> {
   let resolved: LogConfig | undefined;
-  const settings = () => (resolved ??= typeof config === "function" ? config() : config);
+  const settings = () => (resolved ??= config instanceof Function ? config() : config);
 
   const make = (bound: Fields): Logger<Event> => {
     const write = (level: Level) => (event: Event, msg: string, fields?: Fields) => {
@@ -153,7 +153,10 @@ function pretty({ level, event, msg, service: _s, env: _e, version: _v, ...rest 
   const time = new Date().toISOString().slice(11, 19);
 
   const pairs = Object.entries(rest)
-    .map(([key, value]) => `${key}=${typeof value === "string" ? value : JSON.stringify(value)}`)
+    // Objects as JSON; strings, numbers and the rest as they read.
+    .map(
+      ([key, value]) => `${key}=${value instanceof Object ? JSON.stringify(value) : String(value)}`,
+    )
     .join(" ");
 
   return `${time} ${String(level).toUpperCase().padEnd(5)} ${event}  ${msg}${pairs ? `  ${pairs}` : ""}`;

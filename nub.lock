@@ -415,6 +415,9 @@ importers:
       '@kinhin-relay/errors':
         specifier: workspace:*
         version: link:../errors
+      '@kinhin-relay/json':
+        specifier: workspace:*
+        version: link:../json
 
   packages/activity:
     dependencies:

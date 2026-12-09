@@ -73,7 +73,7 @@ function setupHeader() {
   // The mobile menu's links mostly scroll within the page, which leaves a popover open.
   const menu = header.querySelector<HTMLElement>("[data-site-menu]");
   menu?.addEventListener("click", (event) => {
-    if ((event.target as Element).closest("a")) menu.hidePopover();
+    if (event.target instanceof Element && event.target.closest("a")) menu.hidePopover();
   });
 }
 
@@ -110,7 +110,9 @@ function setupOrder() {
   };
 
   list.addEventListener("click", (event) => {
-    const button = (event.target as Element).closest<HTMLButtonElement>(".lane-up");
+    const button =
+      event.target instanceof Element ? event.target.closest<HTMLButtonElement>(".lane-up") : null;
+
     const lane = button?.closest<HTMLLIElement>("[data-lane]");
     const above = lane?.previousElementSibling;
 

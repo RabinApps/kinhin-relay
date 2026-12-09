@@ -1,4 +1,4 @@
-import { keysOf } from "@kinhin-relay/api-types";
+import { keysOf, recordOf } from "@kinhin-relay/api-types";
 // What each runner cloud is good at, for the cards on /integrations and the homepage. The page lists
 // situations a team is in ("Mac apps", "Cost per build") down the side. "Everything" leads each card
 // with what the provider is good for ("Docker builds") and one number as proof, by name. A picked
@@ -275,10 +275,12 @@ const LIST: Provider[] = [
   },
 ];
 
-const LABELS = Object.fromEntries(NEEDS.map((need) => [need.id, need.label])) as Record<
-  NeedId,
-  string
->;
+const NEED_LABELS = new Map<NeedId, string>(NEEDS.map((need) => [need.id, need.label]));
+
+const LABELS = recordOf(
+  NEEDS.map((need) => need.id),
+  (id) => NEED_LABELS.get(id) ?? id,
+);
 
 /** One card's face for one situation: a big line, a proof line under it and the star. */
 export interface CardFace {
@@ -388,10 +390,10 @@ const forNeed = (need: NeedId): CardFace[] =>
 /** Every situation's cards, keyed by situation ("all" is Everything). */
 export const CARD_FACES: Record<"all" | NeedId, CardFace[]> = {
   all: everything(),
-  ...(Object.fromEntries(NEEDS.map((need) => [need.id, forNeed(need.id)])) as Record<
-    NeedId,
-    CardFace[]
-  >),
+  ...recordOf(
+    NEEDS.map((need) => need.id),
+    forNeed,
+  ),
 };
 
 /** A provider's brand color, or undefined to use the page's ink. */

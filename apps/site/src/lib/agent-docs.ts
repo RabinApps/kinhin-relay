@@ -23,9 +23,9 @@ const isChangelog = (entry: DocsEntry) =>
 
 /** Sidebar position of each page, so agents read the docs in the order people do. */
 const SIDEBAR_ORDER = new Map(
-  SIDEBAR.flatMap((group) => group.items.filter((item) => typeof item === "string")).map(
-    (id, i) => [id, i],
-  ),
+  SIDEBAR.flatMap((group) =>
+    group.items.flatMap((item) => (item instanceof Object ? [] : [item])),
+  ).map((id, i) => [id, i]),
 );
 
 /** Every docs page in sidebar order, then pages missing from it, then the changelog pages. */

@@ -5,6 +5,7 @@
 import type { Problem, ProblemLevel } from "./protocol.ts";
 
 const COMMAND = /^::(error|warning|notice)(?: (.*?))?::(.*)$/;
+const PROBLEM_LEVELS: ProblemLevel[] = ["error", "warning", "notice"];
 
 /** Problems from GitHub workflow commands. Paths are made relative to `root`. */
 export function parseWorkflowCommands(output: string, root: string): Problem[] {
@@ -16,7 +17,9 @@ export function parseWorkflowCommands(output: string, root: string): Problem[] {
     if (!match) continue;
     const props = parseProperties(match[2] ?? "");
 
-    if (!props.file) continue;
+    const level = PROBLEM_LEVELS.find((known) => known === match[1]);
+
+    if (!props.file || !level) continue;
     const path = relativePath(props.file, root);
     problems.push({
       path,
@@ -24,7 +27,7 @@ export function parseWorkflowCommands(output: string, root: string): Problem[] {
       endLine: positive(props.endLine),
       column: positive(props.col),
       endColumn: positive(props.endColumn),
-      level: match[1] as ProblemLevel,
+      level,
       title: props.title || undefined,
       message: stripPrefixes(unescapeData(match[3]), path, props.title),
     });

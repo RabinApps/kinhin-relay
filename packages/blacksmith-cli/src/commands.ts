@@ -4,6 +4,8 @@
 // The org token can also start testboxes and delete caches and sticky disks, so nothing here takes
 // a command or flags from the request: each argument list is built from validated fields.
 
+import { type Json, jsonList, jsonObject, jsonText } from "./json.ts";
+
 const DAY_MS = 86_400_000;
 
 // `jobs list` only takes a lookback window, not a start time.
@@ -22,12 +24,12 @@ export const MAX_JOB_PAGES = 50;
 // A GitHub organization login, which is also the Blacksmith organization's slug.
 const ORGANIZATION = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
 
-export const validOrganization = (value: unknown): value is string =>
-  typeof value === "string" && ORGANIZATION.test(value);
+export const validOrganization = (value: string | undefined): value is string =>
+  value !== undefined && ORGANIZATION.test(value);
 
 /** A UTC time as RFC 3339 without milliseconds, or null when it isn't a date. */
-export function rfc3339(value: unknown): string | null {
-  if (typeof value !== "string") return null;
+export function rfc3339(value: string | undefined): string | null {
+  if (value === undefined) return null;
   const at = new Date(value);
 
   return Number.isNaN(at.getTime()) ? null : at.toISOString().replace(/\.\d{3}Z$/, "Z");
@@ -81,14 +83,14 @@ export const jobsArgs = (since: string, cursor: string | null) => [
  * The cursor for the next page, or null to stop: no more pages, or this page already reaches
  * back before `start` (pages come newest first).
  */
-export function nextCursor(page: unknown, start: Date): string | null {
-  if (!page || typeof page !== "object") return null;
-  const { jobs, next_cursor: cursor } = page as { jobs?: unknown; next_cursor?: unknown };
+export function nextCursor(page: Json, start: Date): string | null {
+  const fields = jsonObject(page);
+  const cursor = jsonText(fields?.next_cursor);
 
-  if (typeof cursor !== "string" || !cursor) return null;
+  if (!cursor) return null;
 
-  const times = (Array.isArray(jobs) ? jobs : [])
-    .map((job) => new Date((job as { created_at?: string })?.created_at ?? "").getTime())
+  const times = (jsonList(fields?.jobs) ?? [])
+    .map((job) => new Date(jsonText(jsonObject(job)?.created_at) ?? "").getTime())
     .filter((time) => !Number.isNaN(time));
 
   if (times.length > 0 && Math.min(...times) < start.getTime()) return null;

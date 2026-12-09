@@ -12,8 +12,8 @@ export const getStaticPaths = (() =>
     props: { integration },
   }))) satisfies GetStaticPaths;
 
-export const GET: APIRoute = async ({ props }) => {
-  const { id, name } = (props as { integration: Integration }).integration;
+export const GET: APIRoute<{ integration: Integration }> = async ({ props }) => {
+  const { id, name } = props.integration;
   const url = evaluateHref(id).replace(/^https:\/\//, "");
   const png = await renderPng(evaluateCard({ id, name, url, runs: sampleRuns(id) }));
 

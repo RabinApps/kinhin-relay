@@ -223,17 +223,20 @@ function extract(body: IncomingMessage, dir: string) {
 }
 
 function parseTools(value: string | null): LintTool[] | null {
-  const tools = (value ?? "").split(",").filter(Boolean);
+  const names = (value ?? "").split(",").filter(Boolean);
+  const tools = LINT_TOOLS.filter((tool) => names.includes(tool));
 
-  return tools.length > 0 && tools.every((tool) => (LINT_TOOLS as readonly string[]).includes(tool))
-    ? (tools as LintTool[])
-    : null;
+  // Every name has to be a tool: one it doesn't know refuses the request.
+  return names.length > 0 && tools.length === new Set(names).size ? tools : null;
 }
 
 const server = createServer(async (request, response) => {
   const url = new URL(request.url ?? "/", "http://lint");
 
-  const reply = (status: number, body: unknown) => {
+  const reply = (
+    status: number,
+    body: { ok: true } | { error: string } | { results: Awaited<ReturnType<typeof lint>> },
+  ) => {
     response.writeHead(status, { "content-type": "application/json" });
     response.end(JSON.stringify(body));
   };

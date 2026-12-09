@@ -9,7 +9,7 @@ export const getStaticPaths = (() =>
     props: { text },
   }))) satisfies GetStaticPaths;
 
-export const GET: APIRoute = ({ props, site }) =>
-  new Response(skillText(props.text as string, site!), {
+export const GET: APIRoute<{ text: string }> = ({ props, site }) =>
+  new Response(skillText(props.text, site!), {
     headers: { "Content-Type": "text/markdown; charset=utf-8" },
   });
