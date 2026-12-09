@@ -1,5 +1,11 @@
 import { describe, expect, test } from "vitest";
-import { ranSteps, toWebhookMessage } from "./message.ts";
+import { ranSteps, toWebhookMessage as fromBody } from "./message.ts";
+
+type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
+
+// A delivery whose body is this JSON.
+const toWebhookMessage = (event: string, deliveryId: string, payload: Json, receivedAt?: string) =>
+  fromBody(event, deliveryId, JSON.stringify(payload), receivedAt);
 
 describe("toWebhookMessage", () => {
   test("returns null for events Kinhin Relay ignores or payloads missing what it needs", () => {

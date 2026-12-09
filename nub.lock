@@ -440,7 +440,11 @@ importers:
 
   packages/errors: {}
 
-  packages/github-webhooks: {}
+  packages/github-webhooks:
+    dependencies:
+      effect:
+        specifier: 4.1.5
+        version: 4.1.5
 
   packages/infra:
     dependencies:

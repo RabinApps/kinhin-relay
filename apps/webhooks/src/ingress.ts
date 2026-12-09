@@ -178,7 +178,7 @@ const accept = Effect.fn(function* (route: Route, delivery: Delivery) {
   };
 
   const message = Option.fromNullishOr(
-    toWebhookMessage(delivery.summary.event, delivery.summary.deliveryId, payload),
+    toWebhookMessage(delivery.summary.event, delivery.summary.deliveryId, delivery.body),
   ).pipe(
     Option.filter((parsed) => route.events.has(parsed.event)),
     Option.map((parsed): WebhookMessage => ({ ...parsed, app: route.app })),

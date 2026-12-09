@@ -164,7 +164,7 @@ async function current(cookie: string) {
 // A GitHub delivery as it reaches the API: through the ingress Worker's message shape and the
 // queue consumer.
 async function webhook(event: string, payload: unknown, receivedAt?: string) {
-  const message = toWebhookMessage(event, crypto.randomUUID(), payload, receivedAt);
+  const message = toWebhookMessage(event, crypto.randomUUID(), JSON.stringify(payload), receivedAt);
   expect(message).not.toBeNull();
   await processWebhook(env, message!);
 }
@@ -941,10 +941,11 @@ describe("installation webhooks (queue consumer)", () => {
     const github = installation();
     await webhook("installation", { action: "created", installation: github });
 
-    const message = toWebhookMessage("installation", crypto.randomUUID(), {
-      action: "deleted",
-      installation: github,
-    });
+    const message = toWebhookMessage(
+      "installation",
+      crypto.randomUUID(),
+      JSON.stringify({ action: "deleted", installation: github }),
+    );
 
     await processWebhook(env, { ...message!, installation: null } as NonNullable<typeof message>);
 

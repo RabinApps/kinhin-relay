@@ -197,12 +197,13 @@ async function importRuns(env: Env, db: Db, installationId: number, now: number)
       const message = toWebhookMessage(
         "workflow_run",
         "history",
-        {
+        // The REST API describes a run as a workflow_run delivery does.
+        JSON.stringify({
           action: "completed",
           installation: { id: installationId },
           repository,
           workflow_run: run,
-        },
+        }),
         receivedAt,
       ) as RunMessage | null;
 
@@ -239,12 +240,12 @@ async function importRuns(env: Env, db: Db, installationId: number, now: number)
         const message = toWebhookMessage(
           "workflow_job",
           "history",
-          {
+          JSON.stringify({
             action: "completed",
             installation: { id: installationId },
             repository,
             workflow_job: job,
-          },
+          }),
           receivedAt,
         ) as JobMessage | null;
 

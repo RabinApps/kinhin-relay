@@ -1,3 +1,5 @@
+import { Effect, Option, Schema } from "effect";
+
 // The queue message for one verified GitHub delivery. The ingress Worker builds it and the API
 // Worker's queue consumer reads it.
 //
@@ -200,23 +202,23 @@ const PULL_REQUEST_ACTIONS = new Set(["opened", "reopened", "synchronize", "edit
 // The check_suite actions that ask the App to run its checks. `completed` is only a report.
 const CHECK_SUITE_ACTIONS = new Set(["requested", "rerequested"]);
 
-// Delivery → queue message, or null when Kinhin Relay doesn't act on this event (or the payload is
-// missing what it needs). Never throws.
+// Delivery → queue message, or null when Kinhin Relay doesn't act on this event (or the body isn't
+// JSON, or is missing what it needs). `body` is the delivery's JSON as GitHub sent it. Never throws.
 export function toWebhookMessage(
   event: string,
   deliveryId: string,
-  payload: unknown,
+  body: string,
   receivedAt = new Date().toISOString(),
 ): WebhookMessage | null {
-  if (!isRecord(payload)) return null;
+  const read = readPayload(body);
+
+  if (Option.isNone(read)) return null;
+  const payload = read.value;
 
   const base: Base = {
     deliveryId,
-    action: typeof payload.action === "string" ? payload.action : null,
-    installationId:
-      isRecord(payload.installation) && typeof payload.installation.id === "number"
-        ? payload.installation.id
-        : null,
+    action: payload.action ?? null,
+    installationId: payload.installation?.id ?? null,
     receivedAt,
   };
 
@@ -225,17 +227,8 @@ export function toWebhookMessage(
       const job = payload.workflow_job;
       const repo = payload.repository;
 
-      if (
-        !isRecord(job) ||
-        !isRecord(repo) ||
-        typeof job.id !== "number" ||
-        typeof repo.full_name !== "string"
-      )
-        return null;
-
-      const labels = Array.isArray(job.labels)
-        ? job.labels.filter((label): label is string => typeof label === "string")
-        : [];
+      if (!job || !repo || job.id == null || repo.full_name == null) return null;
+      const labels = present(job.labels);
 
       if (skippedElsewhere(job, labels)) return null;
 
@@ -246,24 +239,24 @@ export function toWebhookMessage(
         job: {
           id: job.id,
           runId: Number(job.run_id),
-          runAttempt: Number(job.run_attempt ?? 1),
-          name: String(job.name ?? ""),
-          workflowName: stringOrNull(job.workflow_name),
-          status: String(job.status ?? ""),
-          conclusion: stringOrNull(job.conclusion),
+          runAttempt: job.run_attempt ?? 1,
+          name: job.name ?? "",
+          workflowName: job.workflow_name ?? null,
+          status: job.status ?? "",
+          conclusion: job.conclusion ?? null,
           labels,
-          headBranch: stringOrNull(job.head_branch),
-          headSha: String(job.head_sha ?? ""),
+          headBranch: job.head_branch ?? null,
+          headSha: job.head_sha ?? "",
           // GitHub sends "" for both when a job ended before any runner took it (cancelled while
           // queued): no runner, not one named "".
-          runnerName: stringOrNull(job.runner_name) || null,
-          runnerId: typeof job.runner_id === "number" && job.runner_id > 0 ? job.runner_id : null,
-          runnerGroupName: stringOrNull(job.runner_group_name) || null,
-          createdAt: String(job.created_at ?? ""),
+          runnerName: job.runner_name || null,
+          runnerId: job.runner_id != null && job.runner_id > 0 ? job.runner_id : null,
+          runnerGroupName: job.runner_group_name || null,
+          createdAt: job.created_at ?? "",
           // GitHub sets started_at before any runner takes the job, so a job still waiting for a
           // busy runner would read as running. It has started once a runner has it.
-          startedAt: job.runner_name ? stringOrNull(job.started_at) : null,
-          completedAt: stringOrNull(job.completed_at),
+          startedAt: job.runner_name ? (job.started_at ?? null) : null,
+          completedAt: job.completed_at ?? null,
           ranSteps: ranSteps(job.steps),
           ...(job.status === "completed" && { steps: jobSteps(job.steps) }),
         },
@@ -278,18 +271,8 @@ export function toWebhookMessage(
       // them), and GitHub sends it more than once per run.
       if (base.action === "in_progress") return null;
 
-      if (
-        !isRecord(run) ||
-        !isRecord(repo) ||
-        typeof run.id !== "number" ||
-        typeof repo.full_name !== "string"
-      )
-        return null;
-      const actor = isRecord(run.triggering_actor) ? run.triggering_actor : run.actor;
-
-      const pullRequests = Array.isArray(run.pull_requests)
-        ? run.pull_requests.filter(isRecord)
-        : [];
+      if (!run || !repo || run.id == null || repo.full_name == null) return null;
+      const actor = run.triggering_actor ?? run.actor;
 
       return {
         ...base,
@@ -297,32 +280,26 @@ export function toWebhookMessage(
         repository: { id: Number(repo.id), fullName: repo.full_name },
         run: {
           id: run.id,
-          runAttempt: Number(run.run_attempt ?? 1),
-          workflowName: stringOrNull(run.name),
-          workflowId: typeof run.workflow_id === "number" ? run.workflow_id : null,
-          workflowPath: stringOrNull(run.path),
-          defaultBranch: stringOrNull(repo.default_branch),
-          displayTitle: stringOrNull(run.display_title),
-          event: String(run.event ?? ""),
-          actorLogin: isRecord(actor) ? stringOrNull(actor.login) : null,
+          runAttempt: run.run_attempt ?? 1,
+          workflowName: run.name ?? null,
+          workflowId: run.workflow_id ?? null,
+          workflowPath: run.path ?? null,
+          defaultBranch: repo.default_branch ?? null,
+          displayTitle: run.display_title ?? null,
+          event: run.event ?? "",
+          actorLogin: actor?.login ?? null,
           startedBy: githubActor(run.actor),
           triggeredBy: githubActor(run.triggering_actor) ?? githubActor(run.actor),
-          headBranch: stringOrNull(run.head_branch),
-          headOwner:
-            isRecord(run.head_repository) && isRecord(run.head_repository.owner)
-              ? stringOrNull(run.head_repository.owner.login)
-              : null,
-          headSha: String(run.head_sha ?? ""),
-          pullRequestNumber:
-            typeof pullRequests[0]?.number === "number" ? pullRequests[0].number : null,
-          headCommitMessage: isRecord(run.head_commit)
-            ? stringOrNull(run.head_commit.message)
-            : null,
-          status: String(run.status ?? ""),
-          conclusion: stringOrNull(run.conclusion),
-          htmlUrl: stringOrNull(run.html_url),
-          runStartedAt: stringOrNull(run.run_started_at),
-          updatedAt: String(run.updated_at ?? base.receivedAt),
+          headBranch: run.head_branch ?? null,
+          headOwner: run.head_repository?.owner?.login ?? null,
+          headSha: run.head_sha ?? "",
+          pullRequestNumber: present(run.pull_requests)[0]?.number ?? null,
+          headCommitMessage: run.head_commit?.message ?? null,
+          status: run.status ?? "",
+          conclusion: run.conclusion ?? null,
+          htmlUrl: run.html_url ?? null,
+          runStartedAt: run.run_started_at ?? null,
+          updatedAt: run.updated_at ?? base.receivedAt,
         },
       };
     }
@@ -333,10 +310,7 @@ export function toWebhookMessage(
         event,
         installation: installationSummary(payload.installation),
         repositories: repos(payload.repositories),
-        senderId:
-          isRecord(payload.sender) && typeof payload.sender.id === "number"
-            ? payload.sender.id
-            : null,
+        senderId: payload.sender?.id ?? null,
       };
     case "installation_repositories":
       return {
@@ -348,45 +322,39 @@ export function toWebhookMessage(
         removed: repos(payload.repositories_removed),
       };
     case "github_app_authorization": {
-      if (!isRecord(payload.sender) || typeof payload.sender.id !== "number") return null;
+      const senderId = payload.sender?.id;
 
-      return { ...base, event, senderId: payload.sender.id };
+      if (senderId == null) return null;
+
+      return { ...base, event, senderId };
     }
 
     case "repository": {
-      const repo = payload.repository;
+      const [repo] = repos([payload.repository]);
 
-      if (!isRecord(repo) || typeof repo.id !== "number" || typeof repo.full_name !== "string")
-        return null;
+      if (!repo) return null;
 
-      return {
-        ...base,
-        event,
-        repository: { id: repo.id, fullName: repo.full_name, private: repo.private === true },
-      };
+      return { ...base, event, repository: repo };
     }
 
     case "pull_request": {
       const pr = payload.pull_request;
       const repo = payload.repository;
+      const headSha = pr?.head?.sha;
 
       if (
         !base.action ||
         !PULL_REQUEST_ACTIONS.has(base.action) ||
-        !isRecord(pr) ||
-        !isRecord(repo) ||
-        typeof pr.number !== "number" ||
-        typeof pr.title !== "string" ||
-        !isRecord(pr.head) ||
-        typeof pr.head.sha !== "string" ||
-        typeof repo.full_name !== "string"
+        !pr ||
+        !repo ||
+        pr.number == null ||
+        pr.title == null ||
+        headSha == null ||
+        repo.full_name == null
       )
         return null;
 
-      const changed =
-        base.action === "edited"
-          ? Object.keys(isRecord(payload.changes) ? payload.changes : {})
-          : null;
+      const changed = base.action === "edited" ? Object.keys(payload.changes ?? {}) : null;
 
       // The checks read only the title and description, so other edits (the base branch) are dropped.
       if (changed && !changed.includes("title") && !changed.includes("body")) return null;
@@ -398,20 +366,20 @@ export function toWebhookMessage(
         pullRequest: {
           number: pr.number,
           title: pr.title,
-          body: typeof pr.body === "string" ? pr.body : "",
-          headSha: pr.head.sha,
+          body: pr.body ?? "",
+          headSha,
           changed,
-          openedAt: stringOrNull(pr.created_at),
-          mergedAt: stringOrNull(pr.merged_at),
-          closedAt: stringOrNull(pr.closed_at),
-          updatedAt: stringOrNull(pr.updated_at),
-          author: loginOf(pr.user),
-          assignee: Array.isArray(pr.assignees) ? loginOf(pr.assignees[0]) : null,
-          headRef: stringOrNull(pr.head.ref),
-          baseRef: isRecord(pr.base) ? stringOrNull(pr.base.ref) : null,
-          additions: numberOrNull(pr.additions),
-          deletions: numberOrNull(pr.deletions),
-          changedFiles: numberOrNull(pr.changed_files),
+          openedAt: pr.created_at ?? null,
+          mergedAt: pr.merged_at ?? null,
+          closedAt: pr.closed_at ?? null,
+          updatedAt: pr.updated_at ?? null,
+          author: pr.user?.login ?? null,
+          assignee: present(pr.assignees)[0]?.login ?? null,
+          headRef: pr.head?.ref ?? null,
+          baseRef: pr.base?.ref ?? null,
+          additions: pr.additions ?? null,
+          deletions: pr.deletions ?? null,
+          changedFiles: pr.changed_files ?? null,
         },
       };
     }
@@ -423,11 +391,11 @@ export function toWebhookMessage(
       if (
         !base.action ||
         !CHECK_SUITE_ACTIONS.has(base.action) ||
-        !isRecord(suite) ||
-        !isRecord(repo) ||
-        typeof suite.id !== "number" ||
-        typeof suite.head_sha !== "string" ||
-        typeof repo.full_name !== "string"
+        !suite ||
+        !repo ||
+        suite.id == null ||
+        suite.head_sha == null ||
+        repo.full_name == null
       )
         return null;
 
@@ -438,13 +406,8 @@ export function toWebhookMessage(
         checkSuite: {
           id: suite.id,
           headSha: suite.head_sha,
-          headBranch: stringOrNull(suite.head_branch),
-          pullRequests: Array.isArray(suite.pull_requests)
-            ? suite.pull_requests
-                .filter(isRecord)
-                .map((pr) => pr.number)
-                .filter((number): number is number => typeof number === "number")
-            : [],
+          headBranch: suite.head_branch ?? null,
+          pullRequests: present(present(suite.pull_requests).map((pr) => pr.number)),
         },
       };
     }
@@ -454,17 +417,157 @@ export function toWebhookMessage(
   }
 }
 
-function installationSummary(value: unknown, selection?: unknown): InstallationSummary | null {
-  if (!isRecord(value) || typeof value.id !== "number") return null;
+// GitHub's payloads are read leniently: a field that's missing, null or of another type than
+// expected reads as absent, so a payload GitHub adds to or trims still makes a message. The fields
+// Kinhin Relay can't do without are checked where the message is built.
+const orNull = <S extends Schema.Top>(schema: S) =>
+  Schema.optionalKey(
+    Schema.NullOr(schema).pipe(Schema.catchDecoding(() => Effect.succeed(Option.some(null)))),
+  );
+
+// A list whose items that don't fit read as null, to be dropped with `present`.
+const listOf = <S extends Schema.Top>(item: S) => orNull(Schema.Array(orNullItem(item)));
+
+const orNullItem = <S extends Schema.Top>(schema: S) =>
+  Schema.NullOr(schema).pipe(Schema.catchDecoding(() => Effect.succeed(Option.some(null))));
+
+const Text = orNull(Schema.String);
+const Count = orNull(Schema.Number);
+
+const Actor = Schema.Struct({ id: Count, login: Text });
+
+const Account = Schema.Struct({ id: Count, login: Text, type: Text });
+
+const Installation = Schema.Struct({
+  id: Count,
+  account: orNull(Account),
+  repository_selection: Text,
+  suspended_at: Text,
+  permissions: orNull(Schema.Record(Schema.String, orNullItem(Schema.String))),
+});
+
+const Repo = Schema.Struct({
+  id: Count,
+  full_name: Text,
+  private: orNull(Schema.Boolean),
+  default_branch: Text,
+});
+
+const Step = Schema.Struct({
+  name: Text,
+  number: Count,
+  conclusion: Text,
+  started_at: Text,
+  completed_at: Text,
+});
+
+type Step = typeof Step.Type;
+
+const Job = Schema.Struct({
+  id: Count,
+  run_id: Count,
+  run_attempt: Count,
+  name: Text,
+  workflow_name: Text,
+  status: Text,
+  conclusion: Text,
+  labels: listOf(Schema.String),
+  head_branch: Text,
+  head_sha: Text,
+  runner_name: Text,
+  runner_id: Count,
+  runner_group_name: Text,
+  created_at: Text,
+  started_at: Text,
+  completed_at: Text,
+  steps: listOf(Step),
+});
+
+const Run = Schema.Struct({
+  id: Count,
+  run_attempt: Count,
+  name: Text,
+  workflow_id: Count,
+  path: Text,
+  display_title: Text,
+  event: Text,
+  actor: orNull(Actor),
+  triggering_actor: orNull(Actor),
+  head_branch: Text,
+  head_repository: orNull(Schema.Struct({ owner: orNull(Schema.Struct({ login: Text })) })),
+  head_sha: Text,
+  pull_requests: listOf(Schema.Struct({ number: Count })),
+  head_commit: orNull(Schema.Struct({ message: Text })),
+  status: Text,
+  conclusion: Text,
+  html_url: Text,
+  run_started_at: Text,
+  updated_at: Text,
+});
+
+const PullRequestBody = Schema.Struct({
+  number: Count,
+  title: Text,
+  body: Text,
+  head: orNull(Schema.Struct({ sha: Text, ref: Text })),
+  base: orNull(Schema.Struct({ ref: Text })),
+  created_at: Text,
+  merged_at: Text,
+  closed_at: Text,
+  updated_at: Text,
+  user: orNull(Actor),
+  assignees: listOf(Actor),
+  additions: Count,
+  deletions: Count,
+  changed_files: Count,
+});
+
+const Suite = Schema.Struct({
+  id: Count,
+  head_sha: Text,
+  head_branch: Text,
+  pull_requests: listOf(Schema.Struct({ number: Count })),
+});
+
+// The parts of a delivery any event reads. Each event fills only its own.
+const Payload = Schema.Struct({
+  action: Text,
+  installation: orNull(Installation),
+  sender: orNull(Actor),
+  repository: orNull(Repo),
+  repositories: listOf(Repo),
+  repositories_added: listOf(Repo),
+  repositories_removed: listOf(Repo),
+  repository_selection: Text,
+  workflow_job: orNull(Job),
+  workflow_run: orNull(Run),
+  pull_request: orNull(PullRequestBody),
+  // Only its keys matter: the fields an `edited` action changed.
+  changes: orNull(Schema.Record(Schema.String, Schema.Json)),
+  check_suite: orNull(Suite),
+});
+
+const readPayload = Schema.decodeUnknownOption(Schema.fromJsonString(Payload));
+
+// The values a list holds, without the ones that didn't fit or were missing.
+function present<T>(items: readonly (T | null | undefined)[] | null | undefined): T[] {
+  return (items ?? []).filter((item): item is T => item != null);
+}
+
+function installationSummary(
+  value: typeof Installation.Type | null | undefined,
+  selection?: string | null,
+): InstallationSummary | null {
+  if (value?.id == null) return null;
 
   const account =
-    isRecord(value.account) && typeof value.account.login === "string"
-      ? {
+    value.account?.login == null
+      ? null
+      : {
           id: Number(value.account.id),
           login: value.account.login,
-          type: String(value.account.type ?? "User"),
-        }
-      : null;
+          type: value.account.type ?? "User",
+        };
 
   const picked = selection ?? value.repository_selection;
 
@@ -472,25 +575,25 @@ function installationSummary(value: unknown, selection?: unknown): InstallationS
     id: value.id,
     account,
     repositorySelection: picked === "selected" ? "selected" : "all",
-    suspendedAt: stringOrNull(value.suspended_at),
-    permissions: isRecord(value.permissions)
+    suspendedAt: value.suspended_at ?? null,
+    permissions: value.permissions
       ? Object.fromEntries(
           Object.entries(value.permissions).filter(
-            (entry): entry is [string, string] => typeof entry[1] === "string",
+            (entry): entry is [string, string] => entry[1] != null,
           ),
         )
       : null,
   };
 }
 
-function repos(value: unknown): InstallationRepo[] {
-  if (!Array.isArray(value)) return [];
-
-  return value.filter(isRecord).map((repo) => ({
-    id: Number(repo.id),
-    fullName: String(repo.full_name),
-    private: repo.private === true,
-  }));
+function repos(
+  value: readonly (typeof Repo.Type | null | undefined)[] | null | undefined,
+): InstallationRepo[] {
+  return present(value).flatMap((repo) =>
+    repo.id == null || repo.full_name == null
+      ? []
+      : [{ id: repo.id, fullName: repo.full_name, private: repo.private === true }],
+  );
 }
 
 // A job GitHub skipped (its `if:` was false, or a job it needs failed) that never asked for a
@@ -498,7 +601,7 @@ function repos(value: unknown): InstallationRepo[] {
 // queue message or a row. Jobs with no labels stay: a relay that couldn't route leaves its
 // dependents skipped with no labels, and Activity names them. The label rules match the API's
 // usesKinhinRelay, routeIdFromLabels, routingLabelFromLabels and CONTAINER_LABEL.
-function skippedElsewhere(job: JsonObject, labels: string[]) {
+function skippedElsewhere(job: typeof Job.Type, labels: string[]) {
   if (job.status !== "completed" || job.conclusion !== "skipped" || labels.length === 0)
     return false;
 
@@ -509,30 +612,12 @@ function skippedElsewhere(job: JsonObject, labels: string[]) {
   });
 }
 
-function stringOrNull(value: unknown) {
-  return typeof value === "string" ? value : null;
-}
+function githubActor(
+  value: typeof Actor.Type | null | undefined,
+): { id: number | null; login: string } | null {
+  if (!value?.login) return null;
 
-const numberOrNull = (value: unknown) => (typeof value === "number" ? value : null);
-
-/** A GitHub account's login, from a user object. */
-const loginOf = (user: unknown) => (isRecord(user) ? stringOrNull(user.login) : null);
-
-// A JSON object from GitHub's payload, whose fields are checked where they're read.
-interface JsonObject {
-  [key: string]: Json | undefined;
-}
-
-type Json = string | number | boolean | null | Json[] | JsonObject;
-
-function isRecord(value: unknown): value is JsonObject {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function githubActor(value: unknown): { id: number | null; login: string } | null {
-  if (!isRecord(value) || typeof value.login !== "string" || !value.login) return null;
-
-  return { id: typeof value.id === "number" ? value.id : null, login: value.login };
+  return { id: value.id ?? null, login: value.login };
 }
 
 // Steps kept per job and characters per step name, so one job never comes near the 128 KB message
@@ -540,19 +625,18 @@ function githubActor(value: unknown): { id: number | null; login: string } | nul
 const MAX_STEPS = 300;
 const MAX_STEP_NAME = 200;
 
-/** A completed job's steps, compacted for the queue message. */
-function jobSteps(steps: unknown): JobStep[] {
-  if (!Array.isArray(steps)) return [];
+type Steps = readonly (Step | null | undefined)[] | null | undefined;
 
-  return steps
-    .filter(isRecord)
+/** A completed job's steps, compacted for the queue message. */
+function jobSteps(steps: Steps): JobStep[] {
+  return present(steps)
     .slice(0, MAX_STEPS)
     .map((step) => ({
-      name: String(step.name ?? "").slice(0, MAX_STEP_NAME),
-      number: Number(step.number ?? 0),
-      conclusion: stringOrNull(step.conclusion),
-      startedAt: stringOrNull(step.started_at),
-      completedAt: stringOrNull(step.completed_at),
+      name: (step.name ?? "").slice(0, MAX_STEP_NAME),
+      number: step.number ?? 0,
+      conclusion: step.conclusion ?? null,
+      startedAt: step.started_at ?? null,
+      completedAt: step.completed_at ?? null,
     }));
 }
 
@@ -563,14 +647,13 @@ const RUNNER_STEPS = new Set(["Set up job", "Complete job"]);
  * Whether a job's own steps started: one besides GitHub's setup and teardown has a start time and
  * wasn't skipped. Null without steps.
  */
-export function ranSteps(steps: unknown): boolean | null {
-  if (!Array.isArray(steps) || steps.length === 0) return null;
+export function ranSteps(steps: Steps): boolean | null {
+  if (!steps || steps.length === 0) return null;
 
-  return steps.some(
+  return present(steps).some(
     (step) =>
-      isRecord(step) &&
       !RUNNER_STEPS.has(String(step.name)) &&
-      typeof step.started_at === "string" &&
+      step.started_at != null &&
       step.conclusion !== "skipped",
   );
 }
