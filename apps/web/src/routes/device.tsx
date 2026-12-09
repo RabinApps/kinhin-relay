@@ -3,6 +3,7 @@ import { CheckIcon } from "lucide-react";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Brand } from "@/components/brand";
 import { LegalNotice } from "@/components/legal-notice";
+import { LocalSignIn } from "@/components/local-sign-in";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -411,6 +412,7 @@ function SignInStep() {
             {error}
           </p>
         )}
+        {import.meta.env.DEV && <LocalSignIn next={back} />}
         <LegalNotice action="continuing" />
       </CardContent>
     </Card>
