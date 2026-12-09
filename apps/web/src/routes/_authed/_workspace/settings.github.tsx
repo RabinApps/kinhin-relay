@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { type AccountUsage, type ActionsUsage } from "@/lib/actions-usage";
 import { authDisabled, signIn } from "@/lib/auth-client";
+import { useFlag } from "@/lib/flags";
 import { cn } from "@/lib/utils";
 import { githubOutcomes as outcomes, isGitHubOutcome, type GitHubOutcome } from "@/lib/github";
 import {
@@ -44,6 +45,7 @@ function GitHubSettingsPage() {
   const { github } = Route.useSearch();
   const { workspace } = current;
   const { usage: minutes, refresh, refreshing } = useActionsUsage();
+  const prChecks = useFlag("pr-checks");
 
   // Previews without an API show the sample accounts as connected accounts.
   const installations =
@@ -92,11 +94,15 @@ function GitHubSettingsPage() {
           </CardContent>
         </Card>
 
-        {installation && !installation.suspendedAt && (
-          <SectionBoundary>
-            <PullRequestChecks workspaceId={workspace.id} />
-          </SectionBoundary>
-        )}
+        {installation &&
+          !installation.suspendedAt &&
+          (prChecks ? (
+            <SectionBoundary>
+              <PullRequestChecks workspaceId={workspace.id} />
+            </SectionBoundary>
+          ) : (
+            <ChecksComingSoon />
+          ))}
       </div>
     </section>
   );
@@ -201,6 +207,25 @@ function PendingPermissions({ features }: { features: string[] }) {
       GitHub is waiting for an owner of this account to accept new permissions. Until then,{" "}
       {features.length === 1 ? "this is off" : "these are off"}: {features.join(", ")}.
     </p>
+  );
+}
+
+/** Pull request checks before they launch (the pr-checks flag): what they'll do, and nothing to set. */
+function ChecksComingSoon() {
+  return (
+    <Card className="py-4">
+      <CardHeader className="px-4">
+        <CardTitle className="flex items-center gap-2 text-sm">
+          Pull request checks
+          <Badge variant="idle">Coming soon</Badge>
+        </CardTitle>
+        <CardDescription>
+          You'll be able to turn on checks for each repo's pull requests, such as lint and a pull
+          request title check, in its <code>kinhin-relay.yml</code>, and they'll run without a
+          runner or billed minutes.
+        </CardDescription>
+      </CardHeader>
+    </Card>
   );
 }
 

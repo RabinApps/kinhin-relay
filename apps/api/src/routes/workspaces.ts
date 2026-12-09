@@ -38,6 +38,7 @@ import { chartBuckets, requireWindow } from "../reports/report-window.ts";
 import { RAW_RETENTION_DAYS } from "../time.ts";
 import { runnerGroupCheck } from "../github/runner-group-check.ts";
 import { repoChecks } from "../checks/repo-checks.ts";
+import { requireFlag } from "../flags.ts";
 import { changeActor, changeSetting, recordChange } from "../auth/changes.ts";
 import { DEFAULT_AUTO_SIZE } from "@kinhin-relay/providers";
 import { deleteAiAnswers, hasAiAnswers, setWorkspaceAi } from "../ai/settings.ts";
@@ -351,6 +352,7 @@ export const workspaceRoutes = {
   // Which pull request checks each repo turns on in its kinhin-relay.yml, read from GitHub
   // (src/checks/repo-checks.ts). Read-only: the file is the only switch.
   byIdRepoChecks: async (c: RequestContext, input: RequestInput) => {
+    await requireFlag("pr-checks")(c);
     const id = input.params.id ?? "";
 
     const [installation] = await c.var.db

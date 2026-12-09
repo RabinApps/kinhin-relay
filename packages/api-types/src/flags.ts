@@ -4,7 +4,11 @@
 // once the feature is released for everyone.
 //
 // Each flag is a boolean in the Flagship app, and reads as off when Flagship can't answer.
-export const FLAG_KEYS = [] as const satisfies readonly string[];
+export const FLAG_KEYS = [
+  // Pull request checks (kinhin-relay.yml `checks`: lint, PR title, PR description): kept but not launched. Off, the
+  // dashboard shows them as coming soon.
+  "pr-checks",
+] as const satisfies readonly string[];
 
 export type FlagKey = (typeof FLAG_KEYS)[number];
 

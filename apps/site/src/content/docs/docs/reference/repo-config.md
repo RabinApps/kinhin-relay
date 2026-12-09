@@ -14,6 +14,10 @@ checks:
   lint: [oxlint, typos]
 ```
 
+:::note[Coming soon]
+The `checks` settings aren't open yet. `retry` and `comments` work today.
+:::
+
 ## `checks.pr-title`
 
 `true` posts a **PR title** check on each pull request that passes when the title is a Conventional Commit. To narrow the allowed types:

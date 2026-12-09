@@ -1,4 +1,4 @@
-import { FLAG_KEYS, type FlagKey, type Flags } from "@kinhin-relay/api-types";
+import { FLAG_KEYS, type FlagKey, type Flags, recordOf } from "@kinhin-relay/api-types";
 import * as Effect from "effect/Effect";
 import { HttpApiBuilder } from "effect/http-api";
 import { evaluateFlag, flagTargeting } from "../flags.ts";
@@ -18,9 +18,11 @@ const evaluateFlags = Effect.fn("flags.evaluate")(function* () {
       Effect.map((value) => [key, value] as const),
     );
 
-  const values = yield* Effect.forEach(FLAG_KEYS, evaluateOne, { concurrency: "unbounded" });
+  const values = new Map(
+    yield* Effect.forEach(FLAG_KEYS, evaluateOne, { concurrency: "unbounded" }),
+  );
 
-  const flags: Flags = Object.fromEntries(values);
+  const flags: Flags = recordOf(FLAG_KEYS, (key) => values.get(key) ?? false);
 
   return flags;
 });

@@ -6,8 +6,8 @@ import type { RequestContext } from "./request-context.ts";
 import { isFlagOn, requireFlag } from "./flags.ts";
 import * as testing from "./testing.ts";
 
-// FLAG_KEYS starts empty, so these tests use a key of their own.
-// SAFETY: FLAG_KEYS starts empty, and the flag service accepts any string key.
+// These tests use a key of their own, so they don't change when FLAG_KEYS does.
+// SAFETY: the flag service accepts any string key.
 const BETA = "beta" as FlagKey;
 
 // A stand-in for the Flagship binding: `on` lists the flags that are on, for everyone.

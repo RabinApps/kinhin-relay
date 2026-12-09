@@ -3,6 +3,10 @@ title: Optimized checks
 description: Simple checks that run with no runner and no billed minutes.
 ---
 
+:::note[Coming soon]
+Optimized checks aren't open yet. This page describes how they'll work once they launch.
+:::
+
 Simple checks like a PR title check, a PR description check or lint finish in seconds, but GitHub bills each job as a whole minute. An optimized check runs without a runner, so it uses no minutes.
 
 ## The checks

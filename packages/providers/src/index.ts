@@ -323,9 +323,8 @@ export const PROVIDERS: Record<ProviderId, ProviderInfo> = {
     name: "Cloudflare",
     summary: "Kinhin Relay's own runner, a Cloudflare Container started for each job.",
     labels: "kinhin-relay-container",
-    example: "kinhin-relay-container",
     setup:
-      "Container runners are in early access. Email feedback@kinhin.dev to turn them on for your organization.",
+      "Coming soon: you'll add it as a step in your runner order, with a spend cap, to run jobs when your other runners can't.",
   },
   other: {
     name: "Other",

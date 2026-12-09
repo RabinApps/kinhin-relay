@@ -310,6 +310,8 @@ export function RunnerOrderEditor({
                     onSelect={() => addStep(id)}
                   />
                 ))}
+                <DropdownMenuSeparator />
+                <CloudflareSoon />
               </DropdownMenuContent>
             </DropdownMenu>
           )}
@@ -389,6 +391,28 @@ function AddItem({
       <ProviderMark provider={runner} className="row-span-2 mt-0.5" />
       <span>{label}</span>
       <span className="text-xs text-muted-foreground">{note}</span>
+    </DropdownMenuItem>
+  );
+}
+
+/**
+ * Kinhin Relay's own runner, a Cloudflare Container per job, as a step: listed so people know it's
+ * coming, and not addable until it launches.
+ */
+function CloudflareSoon() {
+  return (
+    <DropdownMenuItem
+      disabled
+      className="grid grid-cols-[auto_1fr] items-start gap-x-2.5 gap-y-0.5"
+    >
+      <ProviderMark provider="cloudflare" className="row-span-2 mt-0.5" />
+      <span className="flex items-center gap-2">
+        Cloudflare Container
+        <span className="rounded-md bg-accent px-1.5 text-[11px]">Coming soon</span>
+      </span>
+      <span className="text-xs text-muted-foreground">
+        Runs a job in a container when your other runners can't take it
+      </span>
     </DropdownMenuItem>
   );
 }
