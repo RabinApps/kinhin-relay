@@ -1312,7 +1312,9 @@ export const actionsBilling = sqliteTable("actions_billing", {
   budgetAmount: integer("budget_amount"),
   budgetPreventFurtherUsage: integer("budget_prevent_further_usage", { mode: "boolean" }),
   // Why the latest poll couldn't read usage: "missing_permission" or "error". Null when it could.
-  failure: text("failure"),
+  failure: text("failure", {
+    enum: ["missing_permission", "enterprise_permission", "sign_in_needed", "error"],
+  }),
   error: text("error"),
   // The latest poll attempt, and the latest one that read usage.
   checkedAt: integer("checked_at", { mode: "timestamp_ms" }).notNull(),
@@ -1787,7 +1789,7 @@ export const providerConnection = sqliteTable(
     syncedThrough: integer("synced_through", { mode: "timestamp_ms" }),
     lastSyncedAt: integer("last_synced_at", { mode: "timestamp_ms" }),
     // Why the last sync failed: "token_rejected" or "error". Null after a successful one.
-    failure: text("failure"),
+    failure: text("failure", { enum: ["token_rejected", "error"] }),
     error: text("error"),
     failedAt: integer("failed_at", { mode: "timestamp_ms" }),
     ...timestamps,

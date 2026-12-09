@@ -4,10 +4,12 @@
 // `starts.{minute,hour,day}.{limit,used,remaining}`; each window is null on an unlimited account.
 // CI jobs, sandboxes, forks and resumes all count as starts. The connection only reads limits for
 // now, so a sync stores no usage rows.
+import type { Json } from "@kinhin-relay/api-types";
 import {
   type AdapterContext,
   type BillingAdapter,
   num,
+  text,
   ProviderApiError,
   requestJson,
 } from "./types.ts";
@@ -27,7 +29,7 @@ export interface StartsLeft {
   day: WindowStarts | null;
 }
 
-type RawWindow = { remaining?: unknown; limit?: unknown } | undefined;
+type RawWindow = { remaining?: Json; limit?: Json } | undefined;
 
 interface RawLimits {
   starts?: { minute?: RawWindow; hour?: RawWindow; day?: RawWindow };
@@ -56,7 +58,7 @@ export async function boatLimits(ctx: AdapterContext): Promise<StartsLeft> {
 
 export const boat: BillingAdapter = {
   async verify(ctx) {
-    const body = await requestJson<RawLimits & { ok?: unknown }>(ctx, `${BASE}/limits`);
+    const body = await requestJson<RawLimits & { ok?: Json }>(ctx, `${BASE}/limits`);
 
     if (body.ok !== true) throw new ProviderApiError("Boat's /limits answer wasn't ok");
 
@@ -82,15 +84,13 @@ export interface BoatPlan {
 }
 
 interface RawPlan {
-  sandboxPlanKey?: unknown;
-  sandboxPlanDollars?: unknown;
-  unlimited?: unknown;
-  canStart?: unknown;
-  startBlockedReason?: unknown;
-  blockedReason?: unknown;
+  sandboxPlanKey?: Json;
+  sandboxPlanDollars?: Json;
+  unlimited?: Json;
+  canStart?: Json;
+  startBlockedReason?: Json;
+  blockedReason?: Json;
 }
-
-const text = (value: unknown) => (typeof value === "string" && value ? value : null);
 
 export function parsePlan(body: RawPlan): BoatPlan {
   const key = text(body.sandboxPlanKey);
@@ -133,11 +133,11 @@ export interface BoatCiInstall {
 
 interface RawCi {
   installations?: {
-    accountLogin?: unknown;
-    accountType?: unknown;
-    teamId?: unknown;
-    manageUrl?: unknown;
-    repositories?: { fullName?: unknown; private?: unknown; status?: unknown }[];
+    accountLogin?: Json;
+    accountType?: Json;
+    teamId?: Json;
+    manageUrl?: Json;
+    repositories?: { fullName?: Json; private?: Json; status?: Json }[];
   }[];
 }
 
@@ -179,7 +179,7 @@ export async function boatCiInstalls(
 
 /** The Boat account's name: its GitHub login when it signed up with GitHub. */
 export async function boatAccountName(ctx: AdapterContext): Promise<string | null> {
-  const body = await requestJson<{ user?: { login?: unknown; displayName?: unknown } }>(
+  const body = await requestJson<{ user?: { login?: Json; displayName?: Json } }>(
     ctx,
     `${BASE}/me`,
   );

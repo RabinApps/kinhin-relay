@@ -3,8 +3,8 @@
 // parsing and matching live here so the API, the dashboard and its sample data agree.
 
 import { AGENTS, type AgentId, agentIds, type RunAgent } from "./agents.ts";
-import { type Json, jsonText } from "./json.ts";
-import { isOneOf, recordOf } from "./records.ts";
+import { type Json, jsonText } from "@kinhin-relay/json";
+import { isOneOf, recordOf } from "@kinhin-relay/json";
 
 /** Every GitHub login ending in `[bot]`, as one person. */
 export const BOTS = "bots";

@@ -1,6 +1,7 @@
 // What every provider adapter returns, and the HTTP plumbing they share. Each adapter talks to one
 // provider's public API with the workspace's read-only token and turns its answer into these rows;
 // src/providers/connections/provider-sync.ts stores them.
+import { type Json, jsonNumber, jsonText } from "@kinhin-relay/api-types";
 import type { CliRequest, CliResponse } from "@kinhin-relay/blacksmith-cli/protocol";
 
 /** One job the provider ran, keyed by GitHub's job id. */
@@ -80,11 +81,17 @@ export async function requestJson<T>(
 
   if (!response.ok) throw await responseError(response);
 
+  // SAFETY: T is the answer the provider documents for this URL. Adapters read its fields through
+  // num, date and text, which turn a missing or mistyped field into null.
   return (await response.json()) as T;
 }
 
 /** A unary Connect RPC call with JSON (https://connectrpc.com/docs/protocol). */
-export function connectUnary<T>(ctx: AdapterContext, url: string, body: unknown) {
+export function connectUnary<T, Body extends object = object>(
+  ctx: AdapterContext,
+  url: string,
+  body: Body,
+) {
   return requestJson<T>(ctx, url, {
     method: "POST",
     headers: { "content-type": "application/json", "connect-protocol-version": "1" },
@@ -102,21 +109,25 @@ export async function responseError(response: Response) {
 }
 
 /** A 64-bit number sent as a JSON number or string (protobuf JSON), or nothing. */
-export function num(value: unknown): number | null {
-  if (value === null || value === undefined || value === "") return null;
-  const parsed = Number(value);
+export function num(value: Json | undefined): number | null {
+  const raw = jsonNumber(value) ?? jsonText(value);
+
+  if (raw === undefined || raw === "") return null;
+  const parsed = Number(raw);
 
   return Number.isFinite(parsed) ? parsed : null;
 }
 
-export function date(value: unknown): Date | null {
-  if (typeof value !== "string" || !value) return null;
-  const parsed = new Date(value);
+export function date(value: Json | undefined): Date | null {
+  const raw = jsonText(value);
+
+  if (!raw) return null;
+  const parsed = new Date(raw);
 
   return Number.isNaN(parsed.getTime()) ? null : parsed;
 }
 
-export const text = (value: unknown) => (typeof value === "string" && value ? value : null);
+export const text = (value: Json | undefined) => jsonText(value) || null;
 
 /** Seconds from one time to another, or null when either is missing. */
 export const secondsBetween = (from: Date | null, to: Date | null) =>

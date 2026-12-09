@@ -64,11 +64,11 @@ const DEVICE_ERRORS = new Map<string, ErrorCode>(
   }),
 );
 
-export function deviceError(error: unknown) {
-  if (!(error instanceof APIError)) return error;
-  const body = error.body as { error?: string } | undefined;
+export function deviceError(cause: unknown) {
+  if (!(cause instanceof APIError)) return cause;
+  const body = cause.body as { error?: string } | undefined;
 
   return new AppError(DEVICE_ERRORS.get(body?.error ?? "") ?? "DEVICE_CODE_INVALID", {
-    cause: error,
+    cause,
   });
 }

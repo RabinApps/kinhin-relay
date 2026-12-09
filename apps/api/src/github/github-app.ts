@@ -2,6 +2,7 @@
 // and the token's rate limits. Signed-in-user calls live in github.ts; the request core in
 // github-api.ts.
 
+import type { JsonObject } from "@kinhin-relay/api-types";
 import { log } from "../log.ts";
 import {
   deleteIfPresent,
@@ -65,7 +66,7 @@ const base64Url = (bytes: Uint8Array) =>
     .replace(/\//g, "_")
     .replace(/=+$/, "");
 
-const jsonBase64Url = (value: unknown) =>
+const jsonBase64Url = (value: JsonObject) =>
   base64Url(new TextEncoder().encode(JSON.stringify(value)));
 
 /** A short-lived JWT that authenticates as the App itself. */

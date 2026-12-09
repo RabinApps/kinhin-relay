@@ -6,6 +6,7 @@
 //
 // These live in code only as a small starting point. They will move to the database, so plans can
 // be edited without a deploy and a workspace's own plan can be saved against them.
+import { hasKey, keysOf } from "@kinhin-relay/json";
 import { BASE_BOOK, listRate } from "./prices.ts";
 import type { ProviderId } from "./index.ts";
 
@@ -398,12 +399,10 @@ export const PLANS: Partial<Record<ProviderId, ProviderPlans>> = {
 };
 
 /** The runner clouds the Providers page offers to add: GitHub's own runners need no adding. */
-export const RUNNER_CLOUD_IDS = (Object.keys(PLANS) as ProviderId[]).filter(
-  (id) => id !== "github",
-);
+export const RUNNER_CLOUD_IDS = keysOf(PLANS).filter((id) => id !== "github");
 
 export const providerPlans = (provider: string): ProviderPlans | undefined =>
-  Object.hasOwn(PLANS, provider) ? PLANS[provider as ProviderId] : undefined;
+  hasKey(PLANS, provider) ? PLANS[provider] : undefined;
 
 // The 2 vCPU Linux runner each provider's per-minute price is quoted for.
 const TWO_VCPU_LABEL: Partial<Record<ProviderId, string>> = {
@@ -431,9 +430,9 @@ const TWO_VCPU_LABEL: Partial<Record<ProviderId, string>> = {
 
 /** USD for a 2 vCPU Linux minute at list price, or null when unknown. */
 export function twoVcpuMinute(provider: string): number | null {
-  const label = TWO_VCPU_LABEL[provider as ProviderId];
+  const label = hasKey(TWO_VCPU_LABEL, provider) ? TWO_VCPU_LABEL[provider] : undefined;
 
-  if (label) return listRate(BASE_BOOK, provider as ProviderId, label);
+  if (label) return listRate(BASE_BOOK, provider, label);
 
   return providerPlans(provider)?.perMinute ?? null;
 }

@@ -489,11 +489,11 @@ async function stopEvaluationWorkflow(env: Env, id: string) {
   if (!env.EVALUATIONS) return;
   await env.EVALUATIONS.get(id)
     .then((instance) => instance.terminate())
-    .catch((error: unknown) => {
-      if (!/not[ _]found/i.test(errorMessage(error)))
+    .catch((cause: unknown) => {
+      if (!/not[ _]found/i.test(errorMessage(cause)))
         log.warn("evaluation.workflow_not_stopped", "evaluation workflow not stopped", {
           id,
-          error,
+          error: cause,
         });
     });
 }
@@ -670,10 +670,10 @@ async function evaluationWorkflow(env: Env, id: string) {
  */
 async function startEvaluationWorkflow(env: Env, id: string) {
   if (!env.EVALUATIONS) return;
-  await env.EVALUATIONS.create({ id, params: { evaluationId: id } }).catch((error: unknown) =>
+  await env.EVALUATIONS.create({ id, params: { evaluationId: id } }).catch((cause: unknown) =>
     log.error("evaluation.workflow_not_started", "evaluation workflow not started", {
       id,
-      error,
+      error: cause,
     }),
   );
 }

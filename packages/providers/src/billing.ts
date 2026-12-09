@@ -2,6 +2,7 @@
 // actually billed instead of estimating it from job times. The API's adapters
 // (apps/api/src/providers/connections/billing) and the dashboard's Settings → Providers page share this list.
 
+import { isOneOf } from "@kinhin-relay/json";
 import type { ProviderId } from "./index.ts";
 
 export const BILLING_PROVIDER_IDS = [
@@ -16,7 +17,7 @@ export const BILLING_PROVIDER_IDS = [
 export type BillingProviderId = (typeof BILLING_PROVIDER_IDS)[number];
 
 export const isBillingProvider = (id: string): id is BillingProviderId =>
-  (BILLING_PROVIDER_IDS as readonly string[]).includes(id);
+  isOneOf(BILLING_PROVIDER_IDS, id);
 
 export interface BillingOption {
   key: string;

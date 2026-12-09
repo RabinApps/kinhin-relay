@@ -3,6 +3,7 @@
 // workspace shares, so they live here in code and change by pull request. The API's label matching
 // (apps/api/src/providers/catalog/cloud-providers.ts) and the dashboard's logos and colours build on this list.
 
+import { isOneOf } from "@kinhin-relay/json";
 import relay from "./relay.json" with { type: "json" };
 
 export const PROVIDER_IDS = [
@@ -333,8 +334,7 @@ export const PROVIDERS: Record<ProviderId, ProviderInfo> = {
   },
 };
 
-export const isProviderId = (value: string): value is ProviderId =>
-  (PROVIDER_IDS as readonly string[]).includes(value);
+export const isProviderId = (value: string): value is ProviderId => isOneOf(PROVIDER_IDS, value);
 
 /**
  * The hosted runner services a relay can send a job to. Each runs a job under the customer's own

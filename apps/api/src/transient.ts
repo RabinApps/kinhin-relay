@@ -6,19 +6,19 @@ import { isRetryable } from "./db/retry.ts";
  * connection or a timeout, or D1 shedding load or stalling for a few seconds. Work that retries logs these as
  * warnings and keeps `error` for when it gives up, so a short outage upstream doesn't alert.
  */
-export function isTransient(error: unknown, depth = 0): boolean {
-  if (!(error instanceof Error) || depth > 3) return false;
+export function isTransient(cause: unknown, depth = 0): boolean {
+  if (!(cause instanceof Error) || depth > 3) return false;
 
-  if (error instanceof GitHubError) return error.status >= 500;
+  if (cause instanceof GitHubError) return cause.status >= 500;
 
-  if (isRetryable(error)) return true;
+  if (isRetryable(cause)) return true;
 
-  if (error.name === "TimeoutError" || error.name === "AbortError") return true;
+  if (cause.name === "TimeoutError" || cause.name === "AbortError") return true;
 
   if (
-    /network connection lost|connection (reset|refused|timed out)|fetch failed/i.test(error.message)
+    /network connection lost|connection (reset|refused|timed out)|fetch failed/i.test(cause.message)
   )
     return true;
 
-  return isTransient(error.cause, depth + 1);
+  return isTransient(cause.cause, depth + 1);
 }

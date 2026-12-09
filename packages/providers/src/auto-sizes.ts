@@ -2,6 +2,7 @@
 // and size, so a relay can ask for a shape (`os`, `arch`, `cpus`, or an input of `auto`) rather
 // than a provider's own label. A size the provider doesn't sell rounds up to its next one: the size
 // is "at least N vCPUs".
+import { hasKey, isOneOf } from "@kinhin-relay/json";
 import type { ProviderId } from "./index.ts";
 
 /** The relay's `os` input values. */
@@ -44,8 +45,7 @@ export const AUTO_SIZES = [2, 4, 8, 16, 32] as const;
 
 export type AutoSize = (typeof AUTO_SIZES)[number];
 
-export const isAutoSize = (size: number): size is AutoSize =>
-  (AUTO_SIZES as readonly number[]).includes(size);
+export const isAutoSize = (size: number): size is AutoSize => isOneOf(AUTO_SIZES, size);
 
 /** What a schema says when a size isn't one of AUTO_SIZES. */
 export const AUTO_SIZE_MESSAGE = `Pick a size of ${AUTO_SIZES.join(", ")} vCPU.`;
@@ -224,7 +224,7 @@ function sizedFor(provider: string, platform: TargetPlatform, publicRepo: boolea
     return GITHUB_PUBLIC[platform];
   const table = platform === "linux" ? LABELS : OTHER_LABELS[platform];
 
-  return table?.[provider as ProviderId];
+  return table && hasKey(table, provider) ? table[provider] : undefined;
 }
 
 /** Whether a provider sells runners of a platform, at any size. */

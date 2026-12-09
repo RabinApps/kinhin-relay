@@ -1,5 +1,5 @@
-import { type Json, jsonText } from "./json.ts";
-import { isOneOf } from "./records.ts";
+import { type Json, jsonText } from "@kinhin-relay/json";
+import { isOneOf } from "@kinhin-relay/json";
 import type { RunAgent } from "./agents.ts";
 import { interpolate } from "./job-times.ts";
 

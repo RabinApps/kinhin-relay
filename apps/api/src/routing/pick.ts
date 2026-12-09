@@ -238,12 +238,12 @@ export function queuedFor(work: PickWork) {
   return work.queuedAt ? { queuedForMs: Math.max(0, Date.now() - work.queuedAt) } : {};
 }
 
-export function logCleanupError(step: string, work: PickWork, error: unknown) {
+export function logCleanupError(step: string, work: PickWork, cause: unknown) {
   log.warn("pick.cleanup_failed", "pick cleanup failed", {
     step,
     jobId: work.jobId,
     repo: work.repo,
-    error,
+    error: cause,
   });
 }
 
@@ -363,10 +363,10 @@ async function pickRunner(
         context,
         relayJob: relayJobOf(jobDisplayName),
         inputs: relayInputs(context),
-      }).catch((error: unknown) =>
+      }).catch((cause: unknown) =>
         log.warn("pick.pinned_job", "couldn't list a pinned job", {
           repo: context.repo,
-          error: String(error),
+          error: String(cause),
         }),
       );
 

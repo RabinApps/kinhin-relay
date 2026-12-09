@@ -68,8 +68,8 @@ export async function cached<T>(key: string, ttlMs: number, read: () => Promise<
   // Not awaited: the answer doesn't wait on the copy.
   void edge
     .put(request, new Response(body, { headers }))
-    .catch((error: unknown) =>
-      log.warn("report_cache.put_failed", "report cache put failed", { error }),
+    .catch((cause: unknown) =>
+      log.warn("report_cache.put_failed", "report cache put failed", { error: cause }),
     );
 
   return value;

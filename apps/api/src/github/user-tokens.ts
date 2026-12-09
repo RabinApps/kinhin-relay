@@ -15,7 +15,7 @@ import { getOAuth2Tokens, refreshAccessTokenRequest, type OAuth2Tokens } from "b
 import { type Db, schema } from "../db/index.ts";
 import { isRetryable } from "../db/retry.ts";
 import { log } from "../log.ts";
-import type { JsonObject } from "@kinhin-relay/api-types";
+import { type Json, jsonObject, jsonText } from "@kinhin-relay/api-types";
 
 const TOKEN_ENDPOINT = "https://github.com/login/oauth/access_token";
 
@@ -49,10 +49,11 @@ export function refreshGitHubToken(
       redirect: "manual",
     });
 
-    const data = (await response.json().catch(() => null)) as JsonObject | null;
+    const data = jsonObject(await response.json<Json>().catch(() => null));
+    const refusal = jsonText(data?.error);
 
-    if (!response.ok || !data || typeof data.error === "string" || !data.access_token) {
-      const reason = typeof data?.error === "string" ? data.error : `http_${response.status}`;
+    if (!response.ok || !data || refusal !== undefined || !data.access_token) {
+      const reason = refusal ?? `http_${response.status}`;
       // A person's sign-in that has to be redone, not a fault: warn, so it doesn't open an Issue.
       log.warn("github.token_refresh_refused", "GitHub refused a user token refresh", {
         reason,

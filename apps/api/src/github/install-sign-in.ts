@@ -3,7 +3,9 @@ import { APIError, createAuthEndpoint } from "better-auth/api";
 import { setSessionCookie } from "better-auth/cookies";
 import { handleOAuthUserInfo } from "better-auth/oauth2";
 import * as z from "zod";
-import type { JsonObject } from "@kinhin-relay/api-types";
+
+// GitHub's /user answer: its id is the account id the sign-in links.
+const GitHubProfile = z.object({ id: z.union([z.number(), z.string()]) });
 
 // Signs a user in with the code GitHub hands over when the App asks for user authorization
 // during installation (docs/github-app.md). GitHub sends that code to the App's first callback
@@ -41,7 +43,7 @@ export function installSignIn(options: { setupURL: string }) {
           const info = await github.getUserInfo(tokens);
 
           if (!info?.user?.email) throw new APIError("UNAUTHORIZED", { message: "no_email" });
-          const accountId = String((info.data as { id: number | string }).id);
+          const accountId = String(GitHubProfile.parse(info.data).id);
 
           const result = await handleOAuthUserInfo(ctx, {
             userInfo: {
@@ -59,7 +61,10 @@ export function installSignIn(options: { setupURL: string }) {
             },
             source: {
               method: "oauth",
-              oauth: { providerId: github.id, profile: info.data as JsonObject },
+              oauth: {
+                providerId: github.id,
+                profile: Object.fromEntries(Object.entries(info.data)),
+              },
             },
           });
 

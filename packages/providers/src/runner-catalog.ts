@@ -2,6 +2,7 @@
 // one row per system (Linux x64, Linux Arm, Windows, macOS, GPU, or a variant such as
 // memory-heavy), each runner with its label, size and list price. Prices come from the price book,
 // so rows operators record in D1 show here too; sizes come from runnerSize where the label says.
+import { hasKey, keysOf } from "@kinhin-relay/json";
 import type { ProviderId } from "./index.ts";
 import {
   GITHUB_LABELS,
@@ -82,7 +83,7 @@ const GITHUB_NOTES = new Map<string, string>(
 
 /** GitHub's runners by system: the standard one or two, then the larger ones. */
 const githubRows = (): Row[] =>
-  (Object.keys(PLATFORM_NAMES) as CatalogPlatform[]).map((platform) => ({
+  keysOf(PLATFORM_NAMES).map((platform) => ({
     platform,
     runners: [
       ...GITHUB_STANDARD.flatMap(([on, rate, size]) =>
@@ -319,11 +320,11 @@ export interface CatalogRow {
 }
 
 /** Every provider with runners listed. */
-export const CATALOG_PROVIDERS = Object.keys(CATALOG) as ProviderId[];
+export const CATALOG_PROVIDERS = keysOf(CATALOG);
 
 /** A provider's runners by system, priced at `at` (now by default). Empty when it has none listed. */
 export function runnerCatalog(book: PriceBook, provider: string, at = Date.now()): CatalogRow[] {
-  const rows = CATALOG[provider as ProviderId] ?? [];
+  const rows = hasKey(CATALOG, provider) ? (CATALOG[provider] ?? []) : [];
 
   return rows.map(({ platform, variant, runners }) => ({
     platform,
@@ -336,7 +337,7 @@ export function runnerCatalog(book: PriceBook, provider: string, at = Date.now()
       usd:
         provider === "github"
           ? book.usd("github", entry.label, at)
-          : listRate(book, provider as ProviderId, entry.label, at),
+          : listRate(book, provider, entry.label, at),
       larger: entry.larger ?? false,
       note: entry.note ?? null,
     })),

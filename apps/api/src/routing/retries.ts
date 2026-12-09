@@ -386,10 +386,10 @@ async function failedRoutedJobs(
 function annotationsOf(token: string, repo: string, jobs: FailedJob[]) {
   return Promise.all(
     jobs.map((job) =>
-      jobAnnotations(token, repo, job.id).catch((error: unknown) => {
+      jobAnnotations(token, repo, job.id).catch((cause: unknown) => {
         log.warn("retry.annotations_unavailable", "job annotations unavailable", {
           jobId: job.id,
-          error,
+          error: cause,
         });
 
         return null;

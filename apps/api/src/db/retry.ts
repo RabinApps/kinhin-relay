@@ -58,21 +58,21 @@ async function retry<T>(read: () => Promise<T>, sql: string): Promise<T> {
  * D1's "D1 DB is overloaded" ("Requests queued for too long", "Too many requests queued"), also
  * when Drizzle wraps it as the cause of its "Failed query" error.
  */
-export const isOverloaded = (error: unknown) => causedBy(error, /D1 DB is overloaded/i);
+export const isOverloaded = (cause: unknown) => causedBy(cause, /D1 DB is overloaded/i);
 
 /**
  * An overload, or one of the errors Cloudflare's D1 docs list as safe to retry: "internal error"
  * (seen with a reference id while D1 stalls for a few seconds), a lost connection, or the database
  * object resetting under it.
  */
-export const isRetryable = (error: unknown) =>
+export const isRetryable = (cause: unknown) =>
   causedBy(
-    error,
+    cause,
     /D1 DB is overloaded|internal error; reference|network connection lost|transient issue|object to be reset|reset because its code was updated/i,
   );
 
-function causedBy(error: unknown, pattern: RegExp, depth = 0): boolean {
-  if (!(error instanceof Error) || depth > 3) return false;
+function causedBy(cause: unknown, pattern: RegExp, depth = 0): boolean {
+  if (!(cause instanceof Error) || depth > 3) return false;
 
-  return pattern.test(error.message) || causedBy(error.cause, pattern, depth + 1);
+  return pattern.test(cause.message) || causedBy(cause.cause, pattern, depth + 1);
 }

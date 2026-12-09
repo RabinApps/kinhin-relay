@@ -1,6 +1,8 @@
 // Talking to GitHub on behalf of a signed-in user, and the signed `state` that carries a
 // workspace through the GitHub App install page.
 
+import { z } from "zod";
+
 import { listAll } from "./github-api.ts";
 import { base64url, fromBase64url } from "../base64url.ts";
 
@@ -58,8 +60,8 @@ export interface InstallState {
 
 // A dashboard path to send the browser back to: same-origin and path-absolute only, so `next`
 // can't become an open redirect. Returns null for anything else.
-export function dashboardPath(value: unknown): string | null {
-  if (typeof value !== "string" || value.length > 512) return null;
+export function dashboardPath(value: string | null | undefined): string | null {
+  if (!value || value.length > 512) return null;
 
   if (!value.startsWith("/") || value.startsWith("//") || value.startsWith("/\\")) return null;
   const base = "https://dashboard.invalid";
@@ -77,8 +79,8 @@ export function dashboardPath(value: unknown): string | null {
 }
 
 // An http(s) origin and nothing else (no path or credentials), or null.
-function httpOrigin(value: unknown): string | null {
-  if (typeof value !== "string") return null;
+function httpOrigin(value: string | undefined): string | null {
+  if (!value) return null;
 
   try {
     const url = new URL(value);
@@ -95,13 +97,16 @@ const STATE_TTL_MS = 60 * 60 * 1000;
 
 // An install state's signed fields, short-named to keep the state small: e expires, u user, n next
 // page, o origin, s signup.
-interface SignedInstallState {
-  e: number;
-  u?: string;
-  n?: string;
-  o?: string;
-  s?: string;
-}
+// Each field reads leniently: a state from an older build keeps the fields it still has.
+const SignedInstallState = z.object({
+  e: z.number(),
+  u: z.string().optional().catch(undefined),
+  n: z.string().optional().catch(undefined),
+  o: z.string().optional().catch(undefined),
+  s: z.string().optional().catch(undefined),
+});
+
+type SignedInstallState = z.infer<typeof SignedInstallState>;
 
 export async function signInstallState(
   secret: string,
@@ -140,21 +145,24 @@ export async function verifyInstallState(
   if (!timingSafeEqual(expected, signature)) return null;
 
   try {
-    const { u, e, n, o, s } = JSON.parse(new TextDecoder().decode(fromBase64url(payload)));
+    const signed = SignedInstallState.safeParse(
+      JSON.parse(new TextDecoder().decode(fromBase64url(payload))),
+    );
 
-    if (typeof e !== "number" || e < now) return null;
+    if (!signed.success || signed.data.e < now) return null;
+    const { u, e, n, o, s } = signed.data;
     const next = dashboardPath(n);
     const origin = httpOrigin(o);
 
     const install: InstallState = { expiresAt: e };
 
-    if (typeof u === "string") install.userId = u;
+    if (u !== undefined) install.userId = u;
 
     if (next) install.next = next;
 
     if (origin) install.origin = origin;
 
-    if (typeof s === "string" && s) install.signup = s;
+    if (s) install.signup = s;
 
     return install;
   } catch {

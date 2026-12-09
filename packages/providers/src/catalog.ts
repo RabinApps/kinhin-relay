@@ -3,6 +3,7 @@
 // its text and links; a row with a new id adds a provider, recognised by its label prefixes, with
 // no deploy. Routing and per-size prices stay in code, so an added provider has neither until a
 // pull request gives it them. The docs site reads the code list alone.
+import { hasKey } from "@kinhin-relay/json";
 import {
   isProviderId,
   LABEL_PREFIXES,
@@ -63,8 +64,7 @@ export interface ProviderRow {
   updatedAt: string;
 }
 
-const prefixesOf = (id: string): string[] =>
-  Object.hasOwn(LABEL_PREFIXES, id) ? LABEL_PREFIXES[id as keyof typeof LABEL_PREFIXES] : [];
+const prefixesOf = (id: string): string[] => (hasKey(LABEL_PREFIXES, id) ? LABEL_PREFIXES[id] : []);
 
 const fromCode = (id: (typeof PROVIDER_IDS)[number]): CatalogProvider => ({
   id,

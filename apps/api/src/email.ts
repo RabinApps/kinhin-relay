@@ -206,8 +206,8 @@ export async function sendEmail(env: Env, args: EmailArgs): Promise<void> {
   }
 }
 
-function message(error: unknown) {
-  return error instanceof Error ? error.message : String(error);
+function message(cause: unknown) {
+  return cause instanceof Error ? cause.message : String(cause);
 }
 
 type OperatorEmail = Extract<

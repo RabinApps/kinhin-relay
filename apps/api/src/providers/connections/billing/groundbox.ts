@@ -22,7 +22,7 @@ import {
   type UsageWindow,
   utcDay,
 } from "./types.ts";
-import type { JsonObject } from "@kinhin-relay/api-types";
+import { type Json, jsonObject } from "@kinhin-relay/api-types";
 
 const BASE = "https://api.groundbox.dev/v1";
 const MICROS = 1_000_000;
@@ -49,19 +49,16 @@ export interface GroundboxAccount {
   } | null;
 }
 
-type Raw = JsonObject | null | undefined;
+const obj = jsonObject;
 
-const obj = (value: unknown): Raw =>
-  value && typeof value === "object" ? (value as JsonObject) : null;
-
-const usd = (micros: unknown) => {
+const usd = (micros: Json | undefined) => {
   const value = num(micros);
 
   return value === null ? null : value / MICROS;
 };
 
 /** Groundbox's /account answer, read defensively: a field it leaves out is null and never blocks. */
-export function parseAccount(body: unknown): GroundboxAccount {
+export function parseAccount(body: Json): GroundboxAccount {
   const root = obj(body);
   const team = obj(root?.team);
   const free = obj(root?.free_minutes);
@@ -97,7 +94,7 @@ export function parseAccount(body: unknown): GroundboxAccount {
 }
 
 export async function groundboxAccount(ctx: AdapterContext): Promise<GroundboxAccount> {
-  return parseAccount(await requestJson<unknown>(ctx, `${BASE}/account`));
+  return parseAccount(await requestJson<Json>(ctx, `${BASE}/account`));
 }
 
 interface LedgerEntry {
@@ -182,7 +179,7 @@ export const groundbox: BillingAdapter = {
     // billing:read is refused here, with Groundbox's own reason, rather than at the first sync.
     const [account] = await Promise.all([
       groundboxAccount(ctx),
-      requestJson<unknown>(ctx, `${BASE}/billing/ledger?limit=1`),
+      requestJson<Json>(ctx, `${BASE}/billing/ledger?limit=1`),
     ]);
 
     if (!account.team && !account.status)

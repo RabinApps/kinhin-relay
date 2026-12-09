@@ -7,6 +7,7 @@
 // 24-second job on 4 vCPU bills 4. Cost follows runtime instead. Jobs come with GitHub's job id
 // and their billable minutes but no cost or start time, only when they were created and how long
 // they ran.
+import { z } from "zod";
 import type { CliRequest } from "@kinhin-relay/blacksmith-cli/protocol";
 import {
   type AdapterContext,
@@ -29,7 +30,12 @@ async function run(ctx: AdapterContext, call: CliCall) {
   const organization = ctx.options.organization;
 
   if (!organization) throw new ProviderApiError("no Blacksmith organization is set");
-  const response = await ctx.cli({ ...call, token: ctx.token, organization } as CliRequest);
+  const auth = { token: ctx.token, organization };
+
+  const request: CliRequest =
+    call.kind === "verify" ? { kind: "verify", ...auth } : { ...call, ...auth };
+
+  const response = await ctx.cli(request);
 
   if (!response.ok)
     throw response.reason === "auth"
@@ -39,30 +45,44 @@ async function run(ctx: AdapterContext, call: CliCall) {
   return response;
 }
 
-interface BlacksmithUsage {
-  installation?: { installation_name?: string };
-  daily?: {
-    date?: string;
-    billable_minutes?: number;
-    runtime_minutes?: number;
-    cost_usd?: number;
-  }[];
-}
+// Blacksmith's JSON, read leniently: num, date and text turn a missing or mistyped field into null,
+// and a part that isn't the expected object or list reads as missing.
+const Field = z.json().optional().catch(undefined);
 
-interface BlacksmithJob {
-  job_id?: string | number;
-  run_id?: string | number;
-  repository_name?: string;
-  job_name?: string;
-  runner_label?: string;
-  billable_minutes?: number;
-  duration_seconds?: number;
-  created_at?: string;
-}
+const BlacksmithUsage = z
+  .object({
+    installation: z.object({ installation_name: Field }).optional().catch(undefined),
+    daily: z
+      .array(
+        z.object({ date: Field, billable_minutes: Field, runtime_minutes: Field, cost_usd: Field }),
+      )
+      .optional()
+      .catch(undefined),
+  })
+  .catch({});
+
+type BlacksmithUsage = z.infer<typeof BlacksmithUsage>;
+
+const BlacksmithJob = z.object({
+  job_id: Field,
+  run_id: Field,
+  repository_name: Field,
+  job_name: Field,
+  runner_label: Field,
+  billable_minutes: Field,
+  duration_seconds: Field,
+  created_at: Field,
+});
+
+type BlacksmithJob = z.infer<typeof BlacksmithJob>;
+
+const BlacksmithJobPage = z
+  .object({ jobs: z.array(BlacksmithJob).optional().catch(undefined) })
+  .catch({});
 
 export function blacksmithDays(usage: BlacksmithUsage): DailyUsage[] {
   return (usage.daily ?? []).flatMap((row): DailyUsage[] => {
-    const day = date(row.date ? `${row.date}T00:00:00Z` : undefined);
+    const day = date(text(row.date) ? `${text(row.date)}T00:00:00Z` : undefined);
 
     if (!day) return [];
 
@@ -114,7 +134,7 @@ export const blacksmith: BillingAdapter = {
   async verify(ctx) {
     const { usage } = await run(ctx, { kind: "verify" });
 
-    return { accountName: text((usage as BlacksmithUsage)?.installation?.installation_name) };
+    return { accountName: text(BlacksmithUsage.parse(usage).installation?.installation_name) };
   },
 
   async usage(ctx, window: UsageWindow) {
@@ -130,7 +150,7 @@ export const blacksmith: BillingAdapter = {
     const jobs: JobUsage[] = [];
 
     for (const page of jobPages) {
-      for (const raw of (page as { jobs?: BlacksmithJob[] })?.jobs ?? []) {
+      for (const raw of BlacksmithJobPage.parse(page).jobs ?? []) {
         const job = blacksmithJob(raw);
 
         // `jobs list` reaches back by whole days, so some jobs are older than the window.
@@ -142,6 +162,6 @@ export const blacksmith: BillingAdapter = {
       }
     }
 
-    return { jobs, days: blacksmithDays(usage as BlacksmithUsage) };
+    return { jobs, days: blacksmithDays(BlacksmithUsage.parse(usage)) };
   },
 };

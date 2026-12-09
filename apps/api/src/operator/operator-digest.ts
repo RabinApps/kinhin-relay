@@ -164,9 +164,9 @@ export async function collectDigest(
       .from(schema.macAppFirstUse)
       .innerJoin(schema.user, eq(schema.user.id, schema.macAppFirstUse.userId))
       .where(between(schema.macAppFirstUse.firstUsedAt, period))
-      .catch((error: unknown) => {
-        if (isMissingTable(error)) return [];
-        throw error;
+      .catch((cause: unknown) => {
+        if (isMissingTable(cause)) return [];
+        throw cause;
       }),
     db
       .select({

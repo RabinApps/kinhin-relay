@@ -7,6 +7,7 @@
 // the base list; the API adds rows operators record in D1 on top, so a price change needs no
 // deploy. A change is a new row from the day it took effect, and old rows stay, so a job is always
 // priced at what a minute cost on the day it ran.
+import { hasKey } from "@kinhin-relay/json";
 import type { ProviderId } from "./index.ts";
 
 /** When the base prices below were last checked against the services' pages. */
@@ -238,8 +239,8 @@ export const isRate = (provider: string, rate: string) => rateUnit(provider, rat
 
 /** What a minute of a rate is per: one vCPU or the whole runner. Null for a rate it doesn't have. */
 export function rateUnit(provider: string, rate: string): "vcpu" | "runner" | null {
-  if (!Object.hasOwn(RATES, provider)) return rate === ADDED_RATE ? "runner" : null;
-  const rates: Record<string, "vcpu" | "runner"> = RATES[provider as PricedProvider];
+  if (!hasKey(RATES, provider)) return rate === ADDED_RATE ? "runner" : null;
+  const rates: Record<string, "vcpu" | "runner"> = RATES[provider];
 
   return Object.hasOwn(rates, rate) ? rates[rate]! : null;
 }
@@ -509,9 +510,9 @@ export interface RatePrices {
 
 /** A provider's rates and their price history, or none for a provider without list prices. */
 export function ratePrices(book: PriceBook, provider: string): RatePrices[] {
-  if (!Object.hasOwn(RATES, provider)) return [];
+  if (!hasKey(RATES, provider)) return [];
 
-  return Object.entries(RATES[provider as PricedProvider]).map(([rate, per]) => ({
+  return Object.entries(RATES[provider]).map(([rate, per]) => ({
     rate,
     per,
     history: book.history(provider, rate).map(({ usd, from }) => ({ usd, from })),
@@ -566,11 +567,10 @@ export function runnerPlatform(provider: string, label: string): RunnerPlatform 
 
 // Whether a rate is priced per runner rather than per vCPU.
 const isRunnerRate = (provider: string, rate: string) =>
-  Object.hasOwn(RATES, provider) &&
-  (RATES[provider as PricedProvider] as Record<string, string>)[rate] === "runner";
+  hasKey(RATES, provider) && rateUnit(provider, rate) === "runner";
 
 /** Whether Kinhin Relay knows a hosted provider's list prices, so it can count what jobs cost. */
-export const hasListPrices = (provider: string) =>
+export const hasListPrices = (provider: string): provider is Exclude<PricedProvider, "github"> =>
   provider !== "github" && Object.hasOwn(RATES, provider);
 
 // The size a label asks for, or the service's smallest when it doesn't say.
@@ -734,10 +734,7 @@ const namedRunner = (label: string) => {
  * The rate a label is priced at and its vCPU count, or null when Kinhin Relay can't tell. Tests
  * check labels against this rather than against prices, which change.
  */
-export function labelRate(
-  provider: ProviderId,
-  label: string,
-): { rate: string; vcpus: number } | null {
+export function labelRate(provider: string, label: string): { rate: string; vcpus: number } | null {
   switch (provider) {
     // blacksmith-4vcpu-ubuntu-2404, blacksmith-2vcpu-ubuntu-2404-arm, blacksmith-6vcpu-macos-15
     case "blacksmith":
@@ -847,7 +844,7 @@ export function labelRate(
  */
 export function listRate(
   book: PriceBook,
-  provider: ProviderId,
+  provider: string,
   label: string,
   at = Date.now(),
 ): number | null {
@@ -957,7 +954,7 @@ export function runnerSize(provider: string, label: string): RunnerSize | null {
 
     default: {
       // The sized services, else a size in the label (other runners, providers added in the admin).
-      const sized = labelRate(provider as ProviderId, label);
+      const sized = labelRate(provider, label);
 
       return sized ? { vcpus: sized.vcpus } : named(label);
     }

@@ -102,16 +102,21 @@ export async function ensureWorkspace(db: Db, installationId: number) {
       })
       .returning({ id: schema.workspace.id, createdAt: schema.workspace.createdAt });
 
-  let row: { id: string; createdAt: Date };
+  let rows: { id: string; createdAt: Date }[];
 
   try {
-    [row] = (await upsert(fields.slug)) as [typeof row];
+    rows = await upsert(fields.slug);
   } catch (error) {
     // Another workspace still holds the login as its slug: an account renamed to a login another
     // install had, before that one's rename reached us. Installation ids never collide.
     if (!String(error).includes("workspace.slug")) throw error;
-    [row] = (await upsert(`${fields.slug}-${installationId}`)) as [typeof row];
+    rows = await upsert(`${fields.slug}-${installationId}`);
   }
+
+  const [row] = rows;
+
+  // An upsert always returns its row.
+  if (!row) throw new Error(`No workspace row for installation ${installationId}`);
 
   // A workspace made just now: tell operators (the consumer posts it once).
   if (row.createdAt.getTime() > Date.now() - NEW_WORKSPACE_MS)

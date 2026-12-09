@@ -24,3 +24,7 @@ export const jsonObject = (value: Json | undefined): JsonObject | undefined =>
 /** A URL or JSON switch: true, 1, "1" or "true" turn it on. */
 export const jsonFlag = (value: Json | undefined) =>
   value === true || value === 1 || value === "1" || value === "true";
+
+/** A JSON array, or undefined. */
+export const jsonList = (value: Json | undefined): Json[] | undefined =>
+  Array.isArray(value) ? value : undefined;

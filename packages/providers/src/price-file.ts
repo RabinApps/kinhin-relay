@@ -3,6 +3,7 @@
 // daily price check reads it (apps/api/src/providers/prices/price-check.ts). The format is strict: one
 // field out of place and the whole file is ignored, so a broken file never applies half its prices.
 // The docs page "Publish your prices" (apps/site) describes it for providers.
+import { type Json, type JsonObject, jsonObject, jsonText } from "@kinhin-relay/json";
 import { type FoundPrice, found, type PriceSource } from "./price-sources.ts";
 import { isDay, rateUnit } from "./prices.ts";
 
@@ -13,16 +14,6 @@ export const PRICE_FILE_PATH = "/.well-known/runner-prices.json";
 // provider's editor or CI can check it. A file may name it in `$schema`. Keep the two in step.
 const ROOT_KEYS = new Set(["$schema", "version", "prices"]);
 const PRICE_KEYS = new Set(["rate", "per", "usd_per_minute", "from"]);
-
-// A JSON object from a price file, whose fields are checked where they're read.
-interface JsonObject {
-  [key: string]: Json | undefined;
-}
-
-type Json = string | number | boolean | null | Json[] | JsonObject;
-
-const isObject = (value: unknown): value is JsonObject =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
 
 function onlyKeys(value: JsonObject, allowed: Set<string>, where: string) {
   const extra = Object.keys(value).find((key) => !allowed.has(key));
@@ -36,15 +27,17 @@ function onlyKeys(value: JsonObject, allowed: Set<string>, where: string) {
  * yet are left out, since nothing could be priced with them.
  */
 export function parsePriceFile(provider: string, body: string): FoundPrice[] {
-  let file: unknown;
+  let parsed: Json;
 
   try {
-    file = JSON.parse(body);
+    parsed = JSON.parse(body);
   } catch {
     throw new Error("not JSON");
   }
 
-  if (!isObject(file)) throw new Error("not a JSON object");
+  const file = jsonObject(parsed);
+
+  if (!file) throw new Error("not a JSON object");
   onlyKeys(file, ROOT_KEYS, "file");
 
   if (file.version !== 1) throw new Error("version must be 1");
@@ -54,23 +47,27 @@ export function parsePriceFile(provider: string, body: string): FoundPrice[] {
 
   const seen = new Set<string>();
 
-  return file.prices.flatMap((entry: unknown, i): FoundPrice[] => {
+  return file.prices.flatMap((item, i): FoundPrice[] => {
     const where = `prices[${i}]`;
+    const entry = jsonObject(item);
 
-    if (!isObject(entry)) throw new Error(`${where}: not an object`);
+    if (!entry) throw new Error(`${where}: not an object`);
     onlyKeys(entry, PRICE_KEYS, where);
-    const { rate, per, usd_per_minute: usd, from } = entry;
+    const { per } = entry;
+    const rate = jsonText(entry.rate);
+    const usd = jsonText(entry.usd_per_minute);
+    const from = jsonText(entry.from);
 
-    if (typeof rate !== "string" || !rate) throw new Error(`${where}: rate must be a string`);
+    if (!rate) throw new Error(`${where}: rate must be a string`);
 
     if (per !== "vcpu" && per !== "runner")
       throw new Error(`${where}: per must be "vcpu" or "runner"`);
 
     // A string, so no price is rounded on its way through JSON.
-    if (typeof usd !== "string" || !/^\d+(\.\d+)?$/.test(usd))
+    if (usd === undefined || !/^\d+(\.\d+)?$/.test(usd))
       throw new Error(`${where}: usd_per_minute must be a decimal string, like "0.004"`);
 
-    if (from !== undefined && (typeof from !== "string" || !isDay(from)))
+    if (entry.from !== undefined && (from === undefined || !isDay(from)))
       throw new Error(`${where}: from must be a day, like "2026-12-01"`);
     const key = `${rate} ${from ?? ""}`;
 

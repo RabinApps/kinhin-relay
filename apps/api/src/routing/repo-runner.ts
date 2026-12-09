@@ -16,8 +16,8 @@ type Runner = Parameters<typeof generateJitConfig>[2];
 type Jit = Awaited<ReturnType<typeof generateJitConfig>>;
 
 /** Whether an error from generateJitConfig is GitHub refusing the request (a 4xx). */
-export function refusedStatus(error: unknown) {
-  const status = (error as { status?: number }).status ?? 0;
+export function refusedStatus(cause: unknown) {
+  const status = (cause as { status?: number }).status ?? 0;
 
   return status >= 400 && status < 500 ? status : null;
 }

@@ -1,7 +1,7 @@
 import type { BetterAuthPlugin } from "better-auth";
 import { createAuthMiddleware } from "better-auth/api";
 import { authorizationCodeRequest, getOAuth2Tokens } from "better-auth/oauth2";
-import type { JsonObject } from "@kinhin-relay/api-types";
+import { type Json, jsonObject } from "@kinhin-relay/api-types";
 
 // GitHub's token endpoint sometimes answers a sign-in's code exchange with HTTP 429 ("Access to
 // this site has been restricted"), most likely because Cloudflare's outbound IP is shared with
@@ -57,7 +57,7 @@ export function githubBusy() {
           return null;
         }
 
-        const data = (await response.json().catch(() => null)) as JsonObject | null;
+        const data = jsonObject(await response.json<Json>().catch(() => null));
 
         if (!response.ok || !data || "error" in data) {
           ctx.logger.error("GitHub OAuth token exchange failed:", data ?? response.status);

@@ -1,9 +1,9 @@
 // An error's message, with its cause's when it has one (a GitHubRateLimitError keeps GitHub's
 // answer there).
-export function errorMessage(error: unknown): string {
-  if (!(error instanceof Error)) return String(error);
+export function errorMessage(cause: unknown): string {
+  if (!(cause instanceof Error)) return String(cause);
 
-  return error.cause instanceof Error
-    ? `${error.message} (${errorMessage(error.cause)})`
-    : error.message;
+  return cause.cause instanceof Error
+    ? `${cause.message} (${errorMessage(cause.cause)})`
+    : cause.message;
 }

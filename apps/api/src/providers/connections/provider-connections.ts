@@ -106,7 +106,7 @@ function present(
     accountName: row?.accountName ?? null,
     options: row?.options ?? defaultBillingOptions(provider),
     lastSyncedAt: row?.lastSyncedAt?.toISOString() ?? null,
-    failure: (row?.failure as ConnectionFailure | null) ?? null,
+    failure: row?.failure ?? null,
     error: row?.error ?? null,
     failedAt: row?.failedAt?.toISOString() ?? null,
     recent,
@@ -296,7 +296,7 @@ export async function testConnection(
   const update = verified.ok
     ? { accountName: verified.accountName, ...NO_FAILURE }
     : verified.error === "PROVIDER_TOKEN_REJECTED"
-      ? { failure: "token_rejected", error: verified.message, failedAt: new Date() }
+      ? { failure: "token_rejected" as const, error: verified.message, failedAt: new Date() }
       : null;
 
   if (update) await db.update(schema.providerConnection).set(update).where(where);

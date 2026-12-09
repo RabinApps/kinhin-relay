@@ -30,7 +30,7 @@ export async function providerSpendUpsert(db: Db, job: FinishedJob) {
   if (!runner || !startedAt || !hasListPrices(runner.provider)) return null;
   const at = job.completedAt.getTime();
   const book = await loadPriceBook(db);
-  const rate = listRate(book, runner.provider as HostedProviderId, runner.label.toLowerCase(), at);
+  const rate = listRate(book, runner.provider, runner.label.toLowerCase(), at);
 
   if (!rate) return null;
   const usdMicros = Math.round(billedMinutes(at - startedAt.getTime()) * rate * MICROS);

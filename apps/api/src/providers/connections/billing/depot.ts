@@ -17,7 +17,7 @@ import {
 
 const BASE = "https://api.depot.dev/depot.core.v1.GithubActionsService";
 
-const call = <T>(ctx: AdapterContext, method: string, body: unknown) =>
+const call = <T, Body extends object = object>(ctx: AdapterContext, method: string, body: Body) =>
   connectUnary<T>(ctx, `${BASE}/${method}`, body);
 
 // ListGithubActionsJobs's request.

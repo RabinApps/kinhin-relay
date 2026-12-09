@@ -2,7 +2,7 @@
 // cancelling and dispatching them.
 
 import { getJson, getJsonOrNull, githubFetch, listAll, refusalMessage } from "./github-api.ts";
-import type { JsonObject } from "@kinhin-relay/api-types";
+import { type Json, jsonNumber, jsonObject, jsonText } from "@kinhin-relay/api-types";
 
 /** A workflow job as GitHub has it now, or null when it's gone. */
 async function workflowJob<T>(token: string, repo: string, jobId: number): Promise<T | null> {
@@ -90,12 +90,14 @@ export async function runAttemptTriggeringActor(
   const path = `/repos/${repo}/actions/runs/${runId}/attempts/${runAttempt}`;
 
   const { triggering_actor: actor } = await getJson<{
-    triggering_actor?: { id?: unknown; login?: unknown };
+    triggering_actor?: Json;
   }>(token, path);
 
-  return typeof actor?.id === "number" && typeof actor.login === "string"
-    ? { id: actor.id, login: actor.login }
-    : null;
+  const fields = jsonObject(actor);
+  const id = jsonNumber(fields?.id);
+  const login = jsonText(fields?.login);
+
+  return id !== undefined && login !== undefined ? { id, login } : null;
 }
 
 // A POST whose refusal is GitHub's message rather than an error. Null when GitHub took it.
@@ -235,7 +237,7 @@ export function jobAnnotationList(token: string, repo: string, jobId: number) {
 export async function jobAnnotations(token: string, repo: string, jobId: number) {
   const annotations = await jobAnnotationList(token, repo, jobId);
 
-  return annotations.flatMap((a) => (typeof a.message === "string" ? [a.message] : []));
+  return annotations.flatMap((a) => (a.message ? [a.message] : []));
 }
 
 /** What GitHub said to a workflow_dispatch: the run it started, or why it refused. */
@@ -267,7 +269,7 @@ export async function dispatchWorkflow(
       status: response.status,
       message: await refusalMessage(response, `HTTP ${response.status}`),
     };
-  const body = (await response.json().catch(() => null)) as JsonObject | null;
+  const body = jsonObject(await response.json<Json>().catch(() => null));
   const runId = Number(body?.workflow_run_id ?? body?.id);
 
   return { ok: true, runId: Number.isSafeInteger(runId) && runId > 0 ? runId : null };

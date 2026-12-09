@@ -148,9 +148,9 @@ export async function findRepo(
     .from(repo)
     .where(
       and(
-        typeof installation === "number"
-          ? eq(repo.installationId, installation)
-          : ofWorkspace(installation.workspaceId),
+        installation instanceof Object
+          ? ofWorkspace(installation.workspaceId)
+          : eq(repo.installationId, installation),
         sql`lower(${repo.fullName}) = ${fullName.toLowerCase()}`,
         isNull(repo.removedAt),
       ),

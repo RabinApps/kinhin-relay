@@ -5,6 +5,9 @@
 // - GetUsage gives unit and wall minutes per day.
 // - GenerateReport (a server stream) gives each instance with the GitHub job it served, so a job's
 //   billable time is how long its instance ran.
+import type { Json } from "@kinhin-relay/api-types";
+import { z } from "zod";
+
 import {
   type AdapterContext,
   type BillingAdapter,
@@ -100,15 +103,28 @@ export function namespaceJob(entry: ReportEntry): JobUsage | null {
   };
 }
 
+// The last envelope of a Connect stream: an error, or nothing when the stream ended cleanly.
+const StreamEnd = z
+  .object({
+    error: z
+      .object({
+        code: z.string().optional().catch(undefined),
+        message: z.string().optional().catch(undefined),
+      })
+      .optional()
+      .catch({ code: "unknown" }),
+  })
+  .catch({ error: { code: "unknown" } });
+
 /**
  * Call a Connect server-streaming method with JSON: the request and each response message are
  * enveloped (1 flag byte, 4-byte big-endian length, then JSON). The last envelope has flag 0x02
  * and carries `{ error? }`.
  */
-export async function connectStream<T>(
+export async function connectStream<T, Request extends object = object>(
   ctx: AdapterContext,
   url: string,
-  request: unknown,
+  request: Request,
 ): Promise<T[]> {
   // Called unbound: as `ctx.fetch(...)` the Workers runtime's fetch throws "Illegal invocation",
   // since its `this` would be the context object.
@@ -136,10 +152,10 @@ export async function connectStream<T>(
     const length = view.getUint32(offset + 1);
     const json = new TextDecoder().decode(bytes.subarray(offset + 5, offset + 5 + length));
     offset += 5 + length;
-    const message = JSON.parse(json) as unknown;
+    const message: Json = JSON.parse(json);
 
     if (flags & 0x02) {
-      const error = (message as { error?: { code?: string; message?: string } }).error;
+      const { error } = StreamEnd.parse(message);
 
       if (!error) return messages;
       const text = `${error.code ?? "unknown"}: ${error.message ?? ""}`;
@@ -148,6 +164,8 @@ export async function connectStream<T>(
         : new ProviderApiError(text);
     }
 
+    // SAFETY: T is the message type the method's proto declares; the caller reads its fields
+    // through num, date and text, which turn a missing or mistyped field into null.
     messages.push(message as T);
   }
 

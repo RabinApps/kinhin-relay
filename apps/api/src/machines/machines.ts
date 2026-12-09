@@ -593,10 +593,10 @@ export async function recordMacAppFirstUse(
     .values({ userId: machine.userId, machineId: machine.id, macAppVersion, firstUsedAt: now })
     .onConflictDoNothing()
     .returning({ userId: schema.macAppFirstUse.userId })
-    .catch((error: unknown) => {
+    .catch((cause: unknown) => {
       log.warn("machine.mac_app_first_use_not_saved", "Mac app first use not saved", {
         machineId: machine.id,
-        error,
+        error: cause,
       });
 
       return [];

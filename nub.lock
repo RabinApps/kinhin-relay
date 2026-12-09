@@ -430,6 +430,9 @@ importers:
 
   packages/api-types:
     dependencies:
+      '@kinhin-relay/json':
+        specifier: workspace:*
+        version: link:../json
       '@kinhin-relay/providers':
         specifier: workspace:*
         version: link:../providers
@@ -475,6 +478,8 @@ importers:
         specifier: 'catalog:'
         version: 7.0.2
 
+  packages/json: {}
+
   packages/lint-runner: {}
 
   packages/log: {}
@@ -490,7 +495,11 @@ importers:
 
   packages/posthog-proxy: {}
 
-  packages/providers: {}
+  packages/providers:
+    dependencies:
+      '@kinhin-relay/json':
+        specifier: workspace:*
+        version: link:../json
 
   packages/runner-order:
     dependencies:

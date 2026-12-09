@@ -9,6 +9,7 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
+    "@kinhin-relay/json": "workspace:*",
     "@kinhin-relay/providers": "workspace:*"
   }
 }

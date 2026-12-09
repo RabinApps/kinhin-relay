@@ -116,10 +116,10 @@ export class MachineLink extends DurableObject<Env> {
     // object alive while it sends.
     if (takenFrom && from)
       this.ctx.waitUntil(
-        this.reportTakeover(machineId, takenFrom, from, now).catch((error: unknown) =>
+        this.reportTakeover(machineId, takenFrom, from, now).catch((cause: unknown) =>
           log.error("machine.takeover_not_reported", "machine takeover not reported", {
             machineId,
-            error,
+            error: cause,
           }),
         ),
       );

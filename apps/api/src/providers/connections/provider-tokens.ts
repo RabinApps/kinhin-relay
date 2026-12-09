@@ -39,8 +39,8 @@ function importKey(env: Pick<Env, "PROVIDER_TOKEN_KEY">): Promise<CryptoKey> {
 
         return crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]);
       },
-      (error: unknown) => {
-        throw new TokenKeyError(`PROVIDER_TOKEN_KEY: ${String(error)}`);
+      (cause: unknown) => {
+        throw new TokenKeyError(`PROVIDER_TOKEN_KEY: ${String(cause)}`);
       },
     );
     // A failed read is retried on the next call rather than cached.

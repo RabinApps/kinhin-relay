@@ -6,6 +6,7 @@
 // The key doesn't expire and has no refresh token, so it's saved through connectProvider exactly
 // like a pasted key, and everything that reads the Groundbox connection works on it unchanged.
 // Groundbox's OAuth clients are public (PKCE, no client secret).
+import { type Json, jsonObject, jsonText } from "@kinhin-relay/api-types";
 import { and, eq } from "drizzle-orm";
 import { type Db, schema } from "../../db/index.ts";
 import type { Env } from "../../env.ts";
@@ -72,20 +73,17 @@ export async function exchangeCode(
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
 
-  const answer = (await response.json().catch(() => ({}))) as {
-    access_token?: unknown;
-    error?: unknown;
-    error_description?: unknown;
-  };
+  const answer = jsonObject(await response.json<Json>().catch(() => null));
+  const token = jsonText(answer?.access_token);
 
-  if (!response.ok || typeof answer.access_token !== "string")
+  if (!response.ok || token === undefined)
     throw new Error(
-      `Groundbox: ${String(answer.error ?? response.status)}${
-        answer.error_description ? ` (${String(answer.error_description)})` : ""
+      `Groundbox: ${String(answer?.error ?? response.status)}${
+        answer?.error_description ? ` (${String(answer.error_description)})` : ""
       }`,
     );
 
-  return answer.access_token;
+  return token;
 }
 
 /** The workspace's Groundbox key when "Connect with Groundbox" made it; null for a pasted key or none. */
@@ -131,10 +129,10 @@ export async function revokeSignInKey(
   workspaceId: string,
   fetcher: typeof fetch = fetch,
 ): Promise<void> {
-  const key = await signInKey(env, db, workspaceId).catch((error: unknown) => {
+  const key = await signInKey(env, db, workspaceId).catch((cause: unknown) => {
     log.warn("provider.groundbox_key_unreadable", "groundbox key unreadable", {
       workspaceId,
-      error,
+      error: cause,
     });
 
     return null;

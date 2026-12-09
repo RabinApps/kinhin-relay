@@ -2,6 +2,7 @@
 // these once a day (apps/api/src/providers/prices/price-check.ts) and holds any change for an operator to approve.
 // Parsers return what they found and throw when the page no longer looks the way they expect, so
 // a redesign shows up as a failed check instead of a wrong price.
+import { jsonList, jsonNumber, jsonObject, jsonText } from "@kinhin-relay/json";
 import { GITHUB_LARGER } from "./prices.ts";
 
 /** A price read off a provider's page: USD a minute per vCPU or per runner, as RATES says. */
@@ -111,9 +112,25 @@ export const PRICE_SOURCES: PriceSource[] = [
     // Every runner type with its platform, vCPUs and price; the smallest of each platform sets
     // the rate. Arm's "xfast" types are a separate, pricier line Kinhin Relay doesn't price.
     parse(json) {
-      const { runners } = JSON.parse(json) as {
-        runners: { runner_type: string; per_minute_usd: number; platform: string; vcpu: number }[];
-      };
+      const runners = (jsonList(jsonObject(JSON.parse(json))?.runners) ?? []).flatMap((item) => {
+        const runner = jsonObject(item);
+
+        const fields = {
+          runner_type: jsonText(runner?.runner_type),
+          per_minute_usd: jsonNumber(runner?.per_minute_usd),
+          platform: jsonText(runner?.platform),
+          vcpu: jsonNumber(runner?.vcpu),
+        };
+
+        const { runner_type, per_minute_usd, platform, vcpu } = fields;
+
+        return runner_type !== undefined &&
+          per_minute_usd !== undefined &&
+          platform !== undefined &&
+          vcpu !== undefined
+          ? [{ runner_type, per_minute_usd, platform, vcpu }]
+          : [];
+      });
 
       const smallest = (rate: string, platform: string) => {
         const runner = runners

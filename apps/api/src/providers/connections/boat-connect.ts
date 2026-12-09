@@ -33,8 +33,8 @@ export async function saveBoatGrant(
     token: grant.access,
     options: {},
     fetch: fetcher,
-  }).catch((error: unknown) => {
-    log.warn("provider.boat_me_unreadable", "boat /me unreadable", { workspaceId, error });
+  }).catch((cause: unknown) => {
+    log.warn("provider.boat_me_unreadable", "boat /me unreadable", { workspaceId, error: cause });
 
     return null;
   });

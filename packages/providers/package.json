@@ -8,5 +8,8 @@
     ".": "./src/index.ts",
     "./catalog": "./src/catalog.ts",
     "./runner-table": "./src/runner-table.ts"
+  },
+  "dependencies": {
+    "@kinhin-relay/json": "workspace:*"
   }
 }

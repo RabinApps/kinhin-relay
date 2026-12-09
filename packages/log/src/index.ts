@@ -134,15 +134,15 @@ export interface SerializedError {
 }
 
 /** Any thrown value as `{ name, message, stack, cause }`, without the stacks when `withStack` is false. */
-export function serializeError(error: unknown, depth = 0, withStack = true): SerializedError {
-  if (!(error instanceof Error)) return { name: "Error", message: String(error) };
+export function serializeError(cause: unknown, depth = 0, withStack = true): SerializedError {
+  if (!(cause instanceof Error)) return { name: "Error", message: String(cause) };
 
-  const serialized: SerializedError = { name: error.name, message: error.message };
+  const serialized: SerializedError = { name: cause.name, message: cause.message };
 
-  if (withStack && error.stack) serialized.stack = error.stack;
+  if (withStack && cause.stack) serialized.stack = cause.stack;
 
-  if (error.cause !== undefined && depth < 3) {
-    serialized.cause = serializeError(error.cause, depth + 1, withStack);
+  if (cause.cause !== undefined && depth < 3) {
+    serialized.cause = serializeError(cause.cause, depth + 1, withStack);
   }
 
   return serialized;

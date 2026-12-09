@@ -375,9 +375,9 @@ export async function renderOperatorPing(
         .leftJoin(schema.machine, eq(schema.machine.id, schema.macAppFirstUse.machineId))
         .where(eq(schema.macAppFirstUse.userId, message.userId))
         .limit(1)
-        .catch((error: unknown) => {
-          if (isMissingTable(error)) return [];
-          throw error;
+        .catch((cause: unknown) => {
+          if (isMissingTable(cause)) return [];
+          throw cause;
         });
 
       if (!first || first.role === "operator") return null;

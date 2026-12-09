@@ -110,7 +110,9 @@ async function revokeGitHubGrant(env: Env, db: Db, userId: string) {
     { basic: [env.GITHUB_APP_CLIENT_ID, env.GITHUB_APP_CLIENT_SECRET] },
     `/applications/${env.GITHUB_APP_CLIENT_ID}/grant`,
     { method: "DELETE", body: { access_token: account.accessToken }, allow: [404, 422] },
-  ).catch((error: unknown) =>
-    log.warn("account.github_grant_revoke_failed", "couldn't revoke the GitHub grant", { error }),
+  ).catch((cause: unknown) =>
+    log.warn("account.github_grant_revoke_failed", "couldn't revoke the GitHub grant", {
+      error: cause,
+    }),
   );
 }

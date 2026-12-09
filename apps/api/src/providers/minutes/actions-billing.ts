@@ -606,9 +606,9 @@ async function readDays(db: Db, installationId: number, start: Date): Promise<Da
       ),
     )
     .orderBy(asc(schema.actionsUsageDay.day))
-    .catch((error: unknown) => {
-      if (isMissingTable(error)) return [];
-      throw error;
+    .catch((cause: unknown) => {
+      if (isMissingTable(cause)) return [];
+      throw cause;
     });
 }
 
@@ -772,14 +772,14 @@ async function recordFailure(
   db: Db,
   installationId: number,
   failure: "missing_permission" | "enterprise_permission" | "sign_in_needed" | "error",
-  error: unknown,
+  cause: unknown,
   now: Date,
   fields: { plan?: string | null } = {},
 ) {
   const values: Omit<typeof schema.actionsBilling.$inferInsert, "installationId"> = {
     checkedAt: now,
     failure,
-    error: (error instanceof Error ? error.message : String(error)).slice(0, 500),
+    error: (cause instanceof Error ? cause.message : String(cause)).slice(0, 500),
   };
 
   if (fields.plan !== undefined) values.plan = fields.plan;
@@ -795,13 +795,13 @@ async function recordFailure(
 
 // The poll runs again next cycle, so a GitHub blip or D1 shedding load is a warning. The failure is
 // also recorded on the account, so the dashboard says why its usage is stale.
-function logFailure(installationId: number, error: unknown) {
-  (isTransient(error) ? log.warn : log.error)(
+function logFailure(installationId: number, cause: unknown) {
+  (isTransient(cause) ? log.warn : log.error)(
     "provider.actions_usage_failed",
     "actions usage poll failed",
     {
       installationId,
-      error,
+      error: cause,
     },
   );
 }
@@ -904,7 +904,7 @@ export async function accountUsage(
   ]);
 
   const reason: AccountUsageReason | null = billing?.failure
-    ? (billing.failure as AccountUsageReason)
+    ? billing.failure
     : !readThisCycle
       ? "not_read_yet"
       : enterprise

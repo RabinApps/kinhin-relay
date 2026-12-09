@@ -26,3 +26,9 @@ export function recordOf<const Key extends string, Value>(
   // SAFETY: the entries are one per key in `keys`, which is every key the record type has.
   return Object.fromEntries(keys.map((key) => [key, value(key)])) as Record<Key, Value>;
 }
+
+/** Whether `key` is one of `record`'s own keys, narrowing it to the record's key type. */
+export const hasKey = <Table extends object>(
+  record: Table,
+  key: string | number,
+): key is Extract<keyof Table, string | number> => Object.hasOwn(record, key);
