@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { Env } from "../env.ts";
 import { createTestEnv, stub, holdInstallationToken } from "../testing.ts";
+import { memoryState } from "../testing-durable-object.ts";
 import type { JsonObject } from "@kinhin-relay/api-types";
 
 // The installation these tests act for has a token, as the App would mint.
@@ -52,24 +53,6 @@ vi.mock("../routing/runner-protocol.ts", () => ({
 }));
 
 const { ProviderTakeover } = await import("./provider-takeover.ts");
-
-function memoryState() {
-  const data = new Map<string, unknown>();
-  let alarm: number | null = null;
-
-  const storage = {
-    get: async (key: string) => data.get(key),
-    put: async (key: string | JsonObject, value?: unknown) => {
-      if (typeof key === "string") data.set(key, value);
-      else for (const [k, v] of Object.entries(key)) data.set(k, v);
-    },
-    setAlarm: async (at: number) => {
-      alarm = at;
-    },
-  };
-
-  return { data, alarm: () => alarm, ctx: { storage } };
-}
 
 const work = {
   jobId: 42,
@@ -124,7 +107,7 @@ describe("ProviderTakeover", () => {
       ROUTER: { getByName: () => ({ providerMissed, providerPicked, providerSeen }) },
     });
     state = memoryState();
-    takeover = new ProviderTakeover(state.ctx as never, env);
+    takeover = new ProviderTakeover(state.ctx, env);
   });
 
   test("waits a minute after the job queued, and only once per job", async () => {

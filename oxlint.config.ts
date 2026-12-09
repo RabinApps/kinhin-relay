@@ -99,7 +99,7 @@ export default defineConfig({
     {
       // A test double names the members it gives and leaves their types to the test, so its
       // values are unknown on purpose. stub() checks the names against the real type.
-      files: ["apps/*/src/test-stub.ts"],
+      files: ["apps/*/src/test-stub.ts", "apps/api/src/testing-durable-object.ts"],
       rules: { "anti-slop/no-unsafe-dictionary-type": "off" },
     },
     {

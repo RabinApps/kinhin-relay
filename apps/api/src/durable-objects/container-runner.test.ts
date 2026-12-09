@@ -3,8 +3,8 @@ import type { Env } from "../env.ts";
 import { clearListedPages } from "../github/github-api.ts";
 import { IDLE_LIMIT_MS, WATCH_INTERVAL_MS } from "../routing/container-runner.ts";
 import { createTestEnv, holdInstallationToken } from "../testing.ts";
+import { memoryState } from "../testing-durable-object.ts";
 import { fakeGitHub, FakeRunners } from "../testing-github.ts";
-import type { JsonObject } from "@kinhin-relay/api-types";
 import { ContainerRunner } from "./container-runner.ts";
 
 let env: Env;
@@ -40,27 +40,6 @@ function fakeContainer() {
   };
 }
 
-function memoryState(container: ReturnType<typeof fakeContainer>) {
-  const data = new Map<string, unknown>();
-  let alarm: number | null = null;
-
-  const storage = {
-    get: async (key: string) => data.get(key),
-    put: async (key: string | JsonObject, value?: unknown) => {
-      if (typeof key === "string") data.set(key, value);
-      else for (const [k, v] of Object.entries(key)) data.set(k, v);
-    },
-    delete: async (key: string) => data.delete(key),
-    setAlarm: async (at: number) => {
-      alarm = at;
-    },
-  };
-
-  const ctx = { storage, container, waitUntil: () => {}, blockConcurrencyWhile: vi.fn() };
-
-  return { data, alarm: () => alarm, ctx };
-}
-
 const work = { jobId: 42, installationId: 7, repo: "acme/app" };
 
 describe("ContainerRunner", () => {
@@ -73,8 +52,8 @@ describe("ContainerRunner", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     vi.spyOn(console, "warn").mockImplementation(() => {});
     container = fakeContainer();
-    state = memoryState(container);
-    runner = new ContainerRunner(state.ctx as never, env);
+    state = memoryState({ container, blockConcurrencyWhile: vi.fn() });
+    runner = new ContainerRunner(state.ctx, env);
   });
 
   test("launches a container that runs a one-job runner, then checks on it every minute", async () => {

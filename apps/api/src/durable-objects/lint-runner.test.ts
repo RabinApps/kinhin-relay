@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { Env } from "../env.ts";
 import { GitHubAccessError } from "../github/github-api.ts";
 import { stub } from "../testing.ts";
-import type { JsonObject } from "@kinhin-relay/api-types";
+import { memoryState } from "../testing-durable-object.ts";
 
 const github = vi.hoisted(() => ({
   startCheckRun: vi.fn(),
@@ -64,20 +64,10 @@ function fakeContainer(answer: () => Response) {
 }
 
 function runnerWith(container: ReturnType<typeof fakeContainer>["container"]) {
-  const data = new Map<string, unknown>();
-
-  const storage = {
-    get: async (key: string) => data.get(key),
-    put: async (entries: JsonObject) => {
-      for (const [k, v] of Object.entries(entries)) data.set(k, v);
-    },
-    delete: async (key: string) => data.delete(key),
-    setAlarm: async () => {},
-  };
-
+  const { data, ctx } = memoryState({ container });
   const env = stub<Env>({ CONTAINER_RUNNER_ORGS: "acme", DB: {} });
 
-  return { data, runner: new LintRunner({ storage, container } as never, env) };
+  return { data, runner: new LintRunner(ctx, env) };
 }
 
 const work = { installationId: 7, repo: "acme/app", headSha: "abc", pullRequest: 3 };

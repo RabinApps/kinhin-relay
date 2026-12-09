@@ -2,6 +2,7 @@ import { relayInputs } from "@kinhin-relay/runner-order";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { Env } from "../env.ts";
 import { createTestEnv, stub } from "../testing.ts";
+import { memoryState } from "../testing-durable-object.ts";
 import type { JsonObject } from "@kinhin-relay/api-types";
 
 // GitHub reads the Router makes itself: tests that need them set the answers.
@@ -37,42 +38,6 @@ vi.mock("../github/runners-api.ts", async (importOriginal) => ({
 
 const { Router } = await import("./router.ts");
 const { GitHubRateLimitError } = await import("../github/github-api.ts");
-
-function memoryState() {
-  const data = new Map<string, unknown>();
-  let alarm: number | null = null;
-  const clone = <T>(value: T): T => structuredClone(value);
-
-  const storage = {
-    get: async (key: string) => clone(data.get(key)),
-    put: async (key: string | JsonObject, value?: unknown) => {
-      if (typeof key === "string") data.set(key, clone(value));
-      else for (const [k, v] of Object.entries(key)) data.set(k, clone(v));
-    },
-    delete: async (keys: string | string[]) => {
-      for (const key of [keys].flat()) data.delete(key);
-    },
-    list: async ({ prefix = "", limit = Infinity }: { prefix?: string; limit?: number } = {}) =>
-      new Map(
-        [...data]
-          .filter(([key]) => key.startsWith(prefix))
-          .sort(([a], [b]) => a.localeCompare(b))
-          .slice(0, limit)
-          .map(([key, value]) => [key, clone(value)]),
-      ),
-    getAlarm: async () => alarm,
-    setAlarm: async (at: number) => {
-      alarm = at;
-    },
-    deleteAll: async () => data.clear(),
-  };
-
-  return {
-    data,
-    alarm: () => alarm,
-    ctx: { storage, blockConcurrencyWhile: <T>(fn: () => Promise<T>) => fn() },
-  };
-}
 
 const owner = { id: 500, login: "leonel" };
 
@@ -142,7 +107,7 @@ describe("Router: jobs wait for a full machine", () => {
       },
     });
     state = memoryState();
-    router = new Router(state.ctx as never, env);
+    router = new Router(state.ctx, env);
   });
 
   test("the busy machine hears how many jobs wait for it, and when none do", async () => {
@@ -462,7 +427,7 @@ describe("Router: GitHub's API limit", () => {
       },
     });
 
-    router = new Router(memoryState().ctx as never, env);
+    router = new Router(memoryState().ctx, env);
   });
 
   test("a machine kept out by the limit says so, instead of no idle machine", async () => {
@@ -522,7 +487,7 @@ describe("Router: runners added from a repo", () => {
       },
     ]);
     db = env.DB;
-    router = new Router({ ...memoryState().ctx, id: { name: "w1" } } as never, env);
+    router = new Router(memoryState({ id: { name: "w1" } }).ctx, env);
   });
 
   test("its own repo's job goes to it, by its routing label", async () => {
@@ -659,7 +624,7 @@ describe("Router: a machine that goes offline after the pick", () => {
       STRANDED_JOB: { getByName: () => ({ start: endJob }) },
     });
     state = memoryState();
-    router = new Router(state.ctx as never, env);
+    router = new Router(state.ctx, env);
   });
 
   test("the job waits in line and goes out once the machine is back", async () => {
@@ -955,7 +920,7 @@ describe("Router: hosted providers that can't see the repo", () => {
     ])
       await env.DB.prepare(sql).bind(now).run();
     github.orgAppSlugs.mockReset().mockResolvedValue(["groundbox-dev"]);
-    router = new Router(memoryState().ctx as never, stub<Env>(env));
+    router = new Router(memoryState().ctx, stub<Env>(env));
   });
 
   test("a provider whose App isn't installed on the org is skipped", async () => {
@@ -1023,7 +988,7 @@ describe("Router: the workspace's GitHub token and runner lists", () => {
   beforeEach(async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     github.listRunners.mockReset();
-    router = new Router(memoryState().ctx as never, stub<Env>(await createTestEnv()));
+    router = new Router(memoryState().ctx, stub<Env>(await createTestEnv()));
   });
 
   test("answers the installation's token with when it expires", async () => {

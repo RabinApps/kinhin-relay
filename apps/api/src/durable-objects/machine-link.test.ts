@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { SessionState } from "./machine-session.ts";
 import type { Env } from "../env.ts";
+import type { Route } from "../routing/routing.ts";
 import { createTestEnv, stub, holdInstallationToken } from "../testing.ts";
-import type { JsonObject } from "@kinhin-relay/api-types";
+import { memoryState } from "../testing-durable-object.ts";
 
 // The installation these tests act for has a token, as the App would mint.
 beforeEach(() => holdInstallationToken(7));
@@ -38,30 +39,6 @@ vi.mock("../routing/machine-runner.ts", () => ({ mintMachineRunner: github.mintM
 
 const { MachineLink } = await import("./machine-link.ts");
 
-function memoryCtx() {
-  const data = new Map<string, unknown>();
-  let alarm: number | null = null;
-
-  const storage = {
-    get: async (key: string) => structuredClone(data.get(key)),
-    put: async (key: string | JsonObject, value?: unknown) => {
-      if (typeof key === "string") data.set(key, structuredClone(value));
-      else for (const [k, v] of Object.entries(key)) data.set(k, structuredClone(v));
-    },
-    delete: async (keys: string | string[]) => {
-      for (const key of [keys].flat()) data.delete(key);
-    },
-    list: async ({ prefix = "" }: { prefix?: string } = {}) =>
-      new Map([...data].filter(([key]) => key.startsWith(prefix))),
-    getAlarm: async () => alarm,
-    setAlarm: async (at: number) => {
-      alarm = at;
-    },
-  };
-
-  return { data, alarm: () => alarm, ctx: { storage, getWebSockets: () => [] } };
-}
-
 const runner = {
   machineId: "m1",
   installationId: 7,
@@ -80,7 +57,7 @@ const sent = <T>(rest?: T) => ({
 });
 
 describe("MachineLink: jobs that never reach their runner", () => {
-  let state: ReturnType<typeof memoryCtx>;
+  let state: ReturnType<typeof memoryState>;
   let link: InstanceType<typeof MachineLink>;
   const requeueSent = vi.fn();
 
@@ -96,8 +73,8 @@ describe("MachineLink: jobs that never reach their runner", () => {
       ROUTER: { getByName: () => ({ requeueSent }) },
     });
 
-    state = memoryCtx();
-    link = new MachineLink(state.ctx as never, env);
+    state = memoryState();
+    link = new MachineLink(state.ctx, env);
   });
 
   test("a queued job whose runner isn't connected goes back to the Router", async () => {
@@ -165,10 +142,9 @@ describe("MachineLink: jobs waiting for a slot", () => {
   });
 
   async function linkWith(ws: ReturnType<typeof socket>) {
-    const state = memoryCtx();
-    const ctx = { ...state.ctx, getWebSockets: () => [ws] };
+    const state = memoryState({ getWebSockets: () => [ws] });
 
-    return { state, link: new MachineLink(ctx as never, (await createTestEnv()) as never) };
+    return { state, link: new MachineLink(state.ctx, await createTestEnv()) };
   }
 
   const jobs = (...since: number[]) => since.map((at) => ({ repo: "acme/app", since: at }));
@@ -231,10 +207,10 @@ describe("MachineLink: sockets the gateway closed", () => {
   type Socket = ReturnType<typeof socket>;
 
   async function linkWith(sockets: Socket[]) {
-    const state = memoryCtx();
-    const ctx = { ...state.ctx, getWebSockets: () => sockets };
-
-    return new MachineLink(ctx as never, (await createTestEnv()) as never);
+    return new MachineLink(
+      memoryState({ getWebSockets: () => sockets }).ctx,
+      await createTestEnv(),
+    );
   }
 
   const reasons = () =>
@@ -272,14 +248,14 @@ describe("MachineLink: sockets the gateway closed", () => {
     const ws = socket(Date.now() - 120_000);
     const link = await linkWith([ws]);
     await link.alarm();
-    await link.webSocketClose(ws as never, 1006, "");
+    await link.webSocketClose(stub<WebSocket>(ws), 1006, "");
     expect(reasons()).toEqual(["timeout"]);
   });
 
   test("the machine's own close is logged", async () => {
     const ws = socket(Date.now());
     const link = await linkWith([ws]);
-    await link.webSocketClose(ws as never, 1000, "bye");
+    await link.webSocketClose(stub<WebSocket>(ws), 1000, "bye");
     expect(reasons()).toEqual(["closed"]);
   });
 
@@ -290,7 +266,7 @@ describe("MachineLink: sockets the gateway closed", () => {
     const link = await linkWith([ws]);
     expect(await link.status()).toMatchObject({ online: false });
     await link.webSocketMessage(
-      ws as never,
+      stub<WebSocket>(ws),
       JSON.stringify({ v: 1, type: "status", state: "idle" }),
     );
     expect(ws.deserializeAttachment()).toEqual(before);
@@ -311,25 +287,28 @@ describe("MachineLink: sending a route's job to the machine", () => {
     };
   }
 
-  const route = {
+  const route: Route = {
     id: "r1",
     machineId: "m1",
     machineName: "mac",
     repo: "leonel/cabal",
+    repositoryId: 1,
+    runId: 9,
+    createdAt: Date.now(),
+    state: "dispatched",
     installationId: 7,
     runAttempt: 1,
     jobId: 42,
     os: "macos",
   };
 
-  const work = { route, workspaceId: "w1" } as never;
+  const work = { route, workspaceId: "w1" };
   const macos = { os: "macos", arch: "arm64", runnerVersion: "2.330.0" };
 
   async function linkWith(sockets: ReturnType<typeof socket>[]) {
-    const state = memoryCtx();
-    const ctx = { ...state.ctx, getWebSockets: () => sockets };
+    const state = memoryState({ getWebSockets: () => sockets });
 
-    return { state, link: new MachineLink(ctx as never, (await createTestEnv()) as never) };
+    return { state, link: new MachineLink(state.ctx, await createTestEnv()) };
   }
 
   beforeEach(() => {

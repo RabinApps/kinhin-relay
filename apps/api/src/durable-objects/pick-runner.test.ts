@@ -5,6 +5,7 @@ import type { Env } from "../env.ts";
 import { GitHubError } from "../github/github-api.ts";
 import { MAX_ATTEMPTS, RECHECK_AFTER_MS } from "../routing/pick-attempts.ts";
 import { createTestEnv, stub } from "../testing.ts";
+import { memoryState } from "../testing-durable-object.ts";
 import type { JsonObject } from "@kinhin-relay/api-types";
 
 const fakes = vi.hoisted(() => ({
@@ -143,25 +144,6 @@ const relayMessage = {
   },
 };
 
-function memoryState() {
-  const data = new Map<string, unknown>();
-  let alarm: number | null = null;
-
-  const storage = {
-    get: async (key: string) => data.get(key),
-    put: async (key: string | JsonObject, value?: unknown) => {
-      if (typeof key === "string") data.set(key, value);
-      else for (const [k, v] of Object.entries(key)) data.set(k, v);
-    },
-    delete: async (key: string) => data.delete(key),
-    setAlarm: async (at: number) => {
-      alarm = at;
-    },
-  };
-
-  return { data, alarm: () => alarm, ctx: { storage, waitUntil: () => {} } };
-}
-
 const work = { jobId: 42, installationId: 7, repo: "acme/app", workspaceId: "w1" };
 
 const fakeBindings = {
@@ -205,7 +187,7 @@ describe("PickRunner", () => {
     runner.message = relayMessage;
     state = memoryState();
     const env = stub<Env>({ ...(await createTestEnv()), ...fakeBindings });
-    pick = new PickRunner(state.ctx as never, env);
+    pick = new PickRunner(state.ctx, env);
   });
 
   test("starts once per job, and is active until its runner is done", async () => {
