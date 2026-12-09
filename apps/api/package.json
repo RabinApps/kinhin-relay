@@ -13,7 +13,6 @@
     "@kinhin-relay/access": "workspace:*",
     "@kinhin-relay/activity": "workspace:*",
     "@kinhin-relay/api-types": "workspace:*",
-    "@kinhin-relay/blacksmith-cli": "workspace:*",
     "@kinhin-relay/email": "workspace:*",
     "@kinhin-relay/errors": "workspace:*",
     "@kinhin-relay/github-webhooks": "workspace:*",

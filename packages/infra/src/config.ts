@@ -64,7 +64,7 @@ export const deployConfig = Effect.gen(function* () {
     // Product analytics and campaign email for the hosted offering.
     posthogToken: yield* optionalText("POSTHOG_TOKEN"),
     loopsApiKey: yield* optionalSecret("LOOPS_API_KEY"),
-    // Runs the optional container features (the container runner, lint and Blacksmith usage),
+    // Runs the optional container features (the container runner and lint),
     // which need Docker to build their images. Off in `alchemy dev` unless set.
     containers: yield* Config.Boolean("KINHIN_RELAY_CONTAINERS").pipe(Config.withDefault(false)),
     // R2 credentials with write access, for the job archive Pipelines. Without them no archive is

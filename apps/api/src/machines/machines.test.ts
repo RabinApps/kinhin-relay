@@ -1,7 +1,7 @@
 import cliPackage from "../../../cli/package.json" with { type: "json" };
 import type { ActivityPage } from "@kinhin-relay/activity";
 import { eq } from "drizzle-orm";
-import { beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, onTestFinished, test, vi } from "vitest";
 import { app } from "../app.ts";
 import { createDb, schema } from "../db/index.ts";
 import type { Env } from "../env.ts";
@@ -1226,27 +1226,30 @@ describe("choosing a machine's workspaces (#363)", () => {
   test("the CLI connects Blacksmith for the workspace on its org, as an owner or admin", async () => {
     const { team, own, user } = await ownAndJoined("bs");
     const { token } = await enrollAs(own.cookie, own.workspace.id, "studio");
-    const runs: { workspaceId: string; organization: string }[] = [];
+    const asked: string[] = [];
     const key = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))));
+
+    // Each org token belongs to one Blacksmith organization, which /whoami names.
+    const orgs = new Map([
+      ["1234|own-secret", "bs-own"],
+      ["1234|team-secret", "bs-team"],
+    ]);
+
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+      const bearer = new Headers(init?.headers).get("authorization")?.replace("Bearer ", "") ?? "";
+
+      asked.push(String(input));
+
+      return Response.json({ installation_model_id: 7, org: orgs.get(bearer) });
+    });
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+    });
 
     const withBlacksmith = testing.stub<Env>({
       ...env,
       PROVIDER_TOKEN_KEY: { get: async () => key },
       INSTALLATION_TASKS: { sendBatch: async () => {} },
-      BLACKSMITH_SYNCER: {
-        idFromName: (name: string) => name,
-        get: (workspaceId: string) => ({
-          run: async (request: { organization: string }) => {
-            runs.push({ workspaceId, organization: request.organization });
-
-            return {
-              ok: true,
-              usage: { installation: { installation_name: request.organization } },
-              jobPages: [],
-            };
-          },
-        }),
-      },
     });
 
     const put = (body: Json, bearer = token) =>
@@ -1262,16 +1265,16 @@ describe("choosing a machine's workspaces (#363)", () => {
 
     // The org printed with the token picks the workspace installed on it; the user only joined
     // the team one as a member, so that one isn't theirs to connect.
-    const response = await put({ token: "1234|secret-part", options: { organization: "bs-own" } });
+    const response = await put({ token: "1234|own-secret", options: { organization: "bs-own" } });
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({
       workspace: { id: own.workspace.id, slug: "bs-own" },
       connection: { provider: "blacksmith", connected: true, accountName: "bs-own" },
     });
-    expect(runs).toEqual([{ workspaceId: own.workspace.id, organization: "bs-own" }]);
+    expect(asked).toEqual(["https://backend.blacksmith.sh/api/cli/whoami"]);
 
     const named = await put({
-      token: "1234|secret-part",
+      token: "1234|own-secret",
       options: { organization: "someone-else" },
       workspace: team.workspace.slug,
     });
@@ -1284,7 +1287,7 @@ describe("choosing a machine's workspaces (#363)", () => {
     )
       .bind(team.workspace.id, user.user.id)
       .run();
-    const unclear = await put({ token: "1234|secret-part", options: { organization: "nope" } });
+    const unclear = await put({ token: "1234|own-secret", options: { organization: "nope" } });
     expect(unclear.status).toBe(409);
     expect(await unclear.json()).toMatchObject({
       error: { code: "PROVIDER_WORKSPACE_UNCLEAR", details: { workspaces: expect.any(Array) } },
@@ -1292,7 +1295,7 @@ describe("choosing a machine's workspaces (#363)", () => {
 
     // Naming a workspace doesn't get a token for another organization in.
     const mismatched = await put({
-      token: "1234|secret-part",
+      token: "1234|own-secret",
       options: { organization: "nope" },
       workspace: team.workspace.id,
     });
@@ -1302,13 +1305,13 @@ describe("choosing a machine's workspaces (#363)", () => {
     });
 
     const picked = await put({
-      token: "1234|secret-part",
+      token: "1234|team-secret",
       options: { organization: "bs-team" },
       workspace: team.workspace.slug,
     });
 
     expect(await picked.json()).toMatchObject({ workspace: { id: team.workspace.id } });
-    expect((await put({ token: "1234|secret-part" }, "rrm_nope")).status).toBe(401);
+    expect((await put({ token: "1234|own-secret" }, "rrm_nope")).status).toBe(401);
   });
 
   test("`kinhin-relay eval` reads the same evaluations as the dashboard, as the machine's owner", async () => {

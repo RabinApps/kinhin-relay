@@ -1,49 +1,59 @@
-// Blacksmith has no public usage API, so its usage comes from its CLI: `blacksmith usage` and
-// `blacksmith jobs list`, run in a container (packages/blacksmith-cli) logged in with the
-// workspace's organization token (`blacksmith org-token create`). Both print JSON; the fixtures are
-// captured from a real organization.
+// Blacksmith has no public usage API. Its CLI's `blacksmith usage` and `blacksmith jobs list` read
+// three JSON endpoints under https://backend.blacksmith.sh/api/cli with the organization token
+// (`blacksmith org-token create`) as a bearer, and print what they answer under the same field
+// names. This adapter calls those endpoints itself. They aren't documented, so the fixtures are
+// the CLI's output for a real organization, and the CLI's own source of truth is its traffic.
 //
 // Blacksmith's billable minutes are minutes times vCPUs, each job rounded up to a whole minute: a
 // 24-second job on 4 vCPU bills 4. Cost follows runtime instead. Jobs come with GitHub's job id
 // and their billable minutes but no cost or start time, only when they were created and how long
 // they ran.
 import { z } from "zod";
-import type { CliRequest } from "@kinhin-relay/blacksmith-cli/protocol";
+import type { Json } from "@kinhin-relay/api-types";
 import {
   type AdapterContext,
   type BillingAdapter,
   type DailyUsage,
   date,
   type JobUsage,
+  MAX_PAGES,
   num,
   ProviderApiError,
-  ProviderAuthError,
+  requestJson,
   text,
   utcDay,
   type UsageWindow,
 } from "./types.ts";
 
-type CliCall = { kind: "verify" } | { kind: "usage"; start: string; end: string };
+const API = "https://backend.blacksmith.sh/api/cli";
 
-async function run(ctx: AdapterContext, call: CliCall) {
-  if (!ctx.cli) throw new ProviderApiError("the Blacksmith container isn't available here");
-  const organization = ctx.options.organization;
+const DAY_MS = 86_400_000;
 
-  if (!organization) throw new ProviderApiError("no Blacksmith organization is set");
-  const auth = { token: ctx.token, organization };
+// The jobs endpoint only takes a lookback window, not a start time.
+const JOB_WINDOWS = [
+  { since: "24h", ms: DAY_MS },
+  { since: "7d", ms: 7 * DAY_MS },
+  { since: "14d", ms: 14 * DAY_MS },
+  { since: "30d", ms: 30 * DAY_MS },
+] as const;
 
-  const request: CliRequest =
-    call.kind === "verify" ? { kind: "verify", ...auth } : { ...call, ...auth };
+const JOBS_PAGE_SIZE = 100;
 
-  const response = await ctx.cli(request);
+/** The smallest lookback that reaches `start`, or the longest one there is. */
+export function jobsSince(start: Date, now: Date): string {
+  const reach = now.getTime() - start.getTime();
 
-  if (!response.ok)
-    throw response.reason === "auth"
-      ? new ProviderAuthError(response.message)
-      : new ProviderApiError(response.message);
-
-  return response;
+  return (JOB_WINDOWS.find((window) => window.ms >= reach) ?? JOB_WINDOWS.at(-1)!).since;
 }
+
+/** A UTC time as RFC 3339 without milliseconds, the way the CLI sends it. */
+const rfc3339 = (at: Date) => at.toISOString().replace(/\.\d{3}Z$/, "Z");
+
+const get = (ctx: AdapterContext, path: string, query = new URLSearchParams()) => {
+  const search = query.toString();
+
+  return requestJson<Json>(ctx, `${API}${path}${search ? `?${search}` : ""}`);
+};
 
 // Blacksmith's JSON, read leniently: num, date and text turn a missing or mistyped field into null,
 // and a part that isn't the expected object or list reads as missing.
@@ -51,7 +61,6 @@ const Field = z.json().optional().catch(undefined);
 
 const BlacksmithUsage = z
   .object({
-    installation: z.object({ installation_name: Field }).optional().catch(undefined),
     daily: z
       .array(
         z.object({ date: Field, billable_minutes: Field, runtime_minutes: Field, cost_usd: Field }),
@@ -77,8 +86,13 @@ const BlacksmithJob = z.object({
 type BlacksmithJob = z.infer<typeof BlacksmithJob>;
 
 const BlacksmithJobPage = z
-  .object({ jobs: z.array(BlacksmithJob).optional().catch(undefined) })
+  .object({ jobs: z.array(BlacksmithJob).optional().catch(undefined), next_cursor: Field })
   .catch({});
+
+type BlacksmithJobPage = z.infer<typeof BlacksmithJobPage>;
+
+// Which Blacksmith installation the token belongs to, and its GitHub organization.
+const WhoAmI = z.object({ installation_model_id: Field, org: Field }).catch({});
 
 export function blacksmithDays(usage: BlacksmithUsage): DailyUsage[] {
   return (usage.daily ?? []).flatMap((row): DailyUsage[] => {
@@ -130,30 +144,91 @@ export function blacksmithJob(job: BlacksmithJob): JobUsage | null {
 const utcMidnight = (at: Date) =>
   new Date(Date.UTC(at.getUTCFullYear(), at.getUTCMonth(), at.getUTCDate()));
 
+/** The token's installation, which every other endpoint is under. */
+async function whoami(ctx: AdapterContext) {
+  const answer = WhoAmI.parse(await get(ctx, "/whoami"));
+  const installation = num(answer.installation_model_id);
+
+  if (installation === null)
+    throw new ProviderApiError("Blacksmith didn't say which installation the token belongs to");
+
+  return { installation, organization: text(answer.org) };
+}
+
+/**
+ * The cursor for the next page, or null to stop: no more pages, or this page already reaches back
+ * before `start` (pages come newest first).
+ */
+export function nextCursor(page: BlacksmithJobPage, start: Date): string | null {
+  const cursor = text(page.next_cursor);
+
+  if (!cursor) return null;
+
+  const times = (page.jobs ?? [])
+    .map((job) => date(job.created_at)?.getTime())
+    .filter((time) => time !== undefined);
+
+  return times.length > 0 && Math.min(...times) < start.getTime() ? null : cursor;
+}
+
+async function jobPages(ctx: AdapterContext, installation: number, start: Date, now: Date) {
+  const since = jobsSince(start, now);
+  const pages: BlacksmithJobPage[] = [];
+  const cursors = new Set<string>();
+  let cursor: string | null = null;
+
+  do {
+    const query = new URLSearchParams({ since, limit: String(JOBS_PAGE_SIZE) });
+
+    if (cursor) query.set("cursor", cursor);
+
+    const page = BlacksmithJobPage.parse(
+      await get(ctx, `/installations/${installation}/jobs`, query),
+    );
+
+    pages.push(page);
+
+    if (cursor) cursors.add(cursor);
+
+    cursor = nextCursor(page, start);
+  } while (cursor && !cursors.has(cursor) && pages.length < MAX_PAGES);
+
+  return pages;
+}
+
 export const blacksmith: BillingAdapter = {
   async verify(ctx) {
-    const { usage } = await run(ctx, { kind: "verify" });
+    const { organization } = await whoami(ctx);
 
-    return { accountName: text(BlacksmithUsage.parse(usage).installation?.installation_name) };
+    return { accountName: organization };
   },
 
   async usage(ctx, window: UsageWindow) {
+    const { installation } = await whoami(ctx);
     // From the window's UTC midnight: a day is saved whole, so a day read from mid-day would
     // replace its total with a part of it (and the free-minutes count with it).
-    const { usage, jobPages } = await run(ctx, {
-      kind: "usage",
-      start: utcMidnight(window.start).toISOString(),
-      end: window.end.toISOString(),
-    });
+    const start = utcMidnight(window.start);
+
+    const usage = BlacksmithUsage.parse(
+      await get(
+        ctx,
+        `/installations/${installation}/usage/actions`,
+        new URLSearchParams({
+          start_time: rfc3339(start),
+          end_time: rfc3339(window.end),
+          breakdown_by: "day",
+        }),
+      ),
+    );
 
     const seen = new Set<string>();
     const jobs: JobUsage[] = [];
 
-    for (const page of jobPages) {
-      for (const raw of BlacksmithJobPage.parse(page).jobs ?? []) {
+    for (const page of await jobPages(ctx, installation, start, window.end)) {
+      for (const raw of page.jobs ?? []) {
         const job = blacksmithJob(raw);
 
-        // `jobs list` reaches back by whole days, so some jobs are older than the window.
+        // Jobs reach back by whole days, so some are older than the window.
         if (!job || seen.has(job.jobId)) continue;
 
         if (job.startedAt && job.startedAt < window.start) continue;
@@ -162,6 +237,6 @@ export const blacksmith: BillingAdapter = {
       }
     }
 
-    return { jobs, days: blacksmithDays(BlacksmithUsage.parse(usage)) };
+    return { jobs, days: blacksmithDays(usage) };
   },
 };

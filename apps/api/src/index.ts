@@ -11,8 +11,6 @@ import { handleScheduled } from "./effect/scheduled.ts";
 
 export { ContainerRunner } from "./durable-objects/container-runner.ts";
 
-export { BlacksmithSyncer } from "./durable-objects/blacksmith-syncer.ts";
-
 export { LintRunner } from "./durable-objects/lint-runner.ts";
 
 export { MachineLink } from "./durable-objects/machine-link.ts";

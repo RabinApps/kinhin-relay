@@ -42,8 +42,8 @@ in the account.
 
 ## Next
 
-**Stage 2, rest.** Done: container applications for `ContainerRunner`, `LintRunner` and
-`BlacksmithSyncer` (`Cloudflare.ContainerPlatform`), the CI archive (Pipelines), Email Sending,
+**Stage 2, rest.** Done: container applications for `ContainerRunner` and `LintRunner`
+(`Cloudflare.ContainerPlatform`), the CI archive (Pipelines), Email Sending,
 the Workflow binding, the dashboard and the site all come from `packages/infra/src/stack.ts`, and
 the `wrangler.jsonc` files are gone. `nub run dev` runs everything locally without credentials.
 
@@ -91,9 +91,7 @@ the `wrangler.jsonc` files are gone. `nub run dev` runs everything locally witho
   retries once). Done: `StrandedJob`, `ProviderTakeover` (its phases in
   `src/effect/provider-takeover.ts`; the class keeps the alarm and the retry count), `ContainerRunner`
   (`src/effect/container-runner.ts`; its container, waitUntil and token cache reach the Effect
-  code as the `ContainerHost` service), `BlacksmithSyncer` (`src/effect/blacksmith-syncer.ts`:
-  timeouts with `Effect.timeoutOrElse`, the health wait as an `Effect.retry`, runs one at a time
-  behind a `Semaphore`), `LintRunner` (`src/effect/lint-runner.ts`). Promise-based calls run
+  code as the `ContainerHost` service), `LintRunner` (`src/effect/lint-runner.ts`). Promise-based calls run
   through `call` (`src/effect/call.ts`), which fails with a tagged `CallFailed`, and the container
   helpers (`timed`, `waitForServer`) are shared (`src/effect/container-server.ts`). The evaluation Workflow's body is Effect code too (`src/effect/evaluation.ts`: each Workflow
   step goes through the `WorkflowSteps` service, and its loops are `Effect.repeat`). `PickRunner`: its lifecycle (register, wait, claim,

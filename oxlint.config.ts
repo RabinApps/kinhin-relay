@@ -68,9 +68,8 @@ export default defineConfig({
     },
     {
       // The JSON readers code without a schema library parses with (the dashboard and the site
-      // keep zod out of their bundles): the one place that tells JSON's primitive types apart. The
-      // Blacksmith container keeps a copy, since it runs its src/ with node alone.
-      files: ["packages/json/src/json.ts", "packages/blacksmith-cli/src/json.ts"],
+      // keep zod out of their bundles): the one place that tells JSON's primitive types apart.
+      files: ["packages/json/src/json.ts"],
       rules: { "anti-slop/no-runtime-typeof": "off" },
     },
     {

@@ -2,7 +2,6 @@
 // provider's public API with the workspace's read-only token and turns its answer into these rows;
 // src/providers/connections/provider-sync.ts stores them.
 import { type Json, jsonNumber, jsonText } from "@kinhin-relay/api-types";
-import type { CliRequest, CliResponse } from "@kinhin-relay/blacksmith-cli/protocol";
 
 /** One job the provider ran, keyed by GitHub's job id. */
 export interface JobUsage {
@@ -47,11 +46,6 @@ export interface AdapterContext {
   token: string;
   options: Record<string, string>;
   fetch: typeof fetch;
-  /**
-   * Runs a provider's own CLI in a container, for providers without a usable API (Blacksmith).
-   * Missing where no container is bound, such as in tests that don't stub one.
-   */
-  cli?: (request: CliRequest) => Promise<CliResponse>;
 }
 
 /** The provider refused the token: it's wrong, revoked or lacks the scope. */

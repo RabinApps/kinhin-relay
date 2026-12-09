@@ -1,6 +1,5 @@
 import { fileURLToPath } from "node:url";
 import { readFileSync } from "node:fs";
-import type { CliRequest, CliResponse } from "@kinhin-relay/blacksmith-cli/protocol";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeAll, describe, expect, test, vi } from "vitest";
 import { createDb, schema } from "../../db/index.ts";
@@ -288,50 +287,42 @@ describe("connecting a provider", () => {
 
 describe("Blacksmith", () => {
   /**
-   * A BLACKSMITH_SYNCER binding that answers from the fixtures, and refuses any token but one. The
-   * token is for the organization it's logged in with, or `installedOn`.
+   * Answers Blacksmith's CLI endpoints from the fixtures, and refuses any token but one. The token
+   * belongs to the organization `org()` names when asked.
    */
-  function withBlacksmith(installedOn?: string) {
-    const requests: CliRequest[] = [];
-    const ran: string[] = [];
+  function stubBlacksmith(org: () => string) {
+    const requests: string[] = [];
 
-    const namespace = {
-      idFromName: (name: string) => name,
-      get: (workspaceId: string) => ({
-        run: async (request: CliRequest): Promise<CliResponse> => {
-          requests.push(request);
-          ran.push(workspaceId);
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(String(input));
+      const auth = new Headers(init?.headers).get("authorization");
 
-          if (request.token !== "1234|good-secret")
-            return { ok: false, reason: "auth", message: "401 Unauthorized" };
+      if (url.origin !== "https://backend.blacksmith.sh") throw new Error(`unexpected ${url}`);
+      requests.push(`${url.pathname}${url.search}`);
 
-          return {
-            ok: true,
-            usage: {
-              ...JSON.parse(fixture("blacksmith-usage.json")),
-              installation: { installation_name: installedOn ?? request.organization },
-            },
-            jobPages: request.kind === "usage" ? [JSON.parse(fixture("blacksmith-jobs.json"))] : [],
-          };
-        },
-      }),
-    };
+      if (auth !== "Bearer 1234|good-secret") return json({ error: "unauthorized" }, 401);
 
-    return {
-      env: { ...env, BLACKSMITH_SYNCER: testing.stub<Env["BLACKSMITH_SYNCER"]>(namespace) },
-      requests,
-      ran,
-    };
+      if (url.pathname === "/api/cli/whoami") return json({ installation_model_id: 7, org: org() });
+
+      if (url.pathname.endsWith("/usage/actions")) return text(fixture("blacksmith-usage.json"));
+
+      // The fixture's page has a next cursor; the page after it is the last.
+      if (url.searchParams.has("cursor")) return json({ jobs: [], next_cursor: "" });
+
+      return text(fixture("blacksmith-jobs.json"));
+    });
+
+    return requests;
   }
 
-  test("connecting checks the org token in the container, defaulting to the workspace's org", async () => {
-    const blacksmith = withBlacksmith();
+  const put = (cookie: string, body: Json) =>
+    testing.call(env, "/providers/blacksmith/connection", cookie, body, "PUT");
+
+  test("connecting checks the org token with Blacksmith, defaulting to the workspace's org", async () => {
     const { workspace, cookie } = await owner();
+    const requests = stubBlacksmith(() => workspace.slug);
 
-    const put = (body: Json) =>
-      testing.call(blacksmith.env, "/providers/blacksmith/connection", cookie, body, "PUT");
-
-    const response = await put({ token: "1234|good-secret" });
+    const response = await put(cookie, { token: "1234|good-secret" });
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({
       provider: "blacksmith",
@@ -339,43 +330,43 @@ describe("Blacksmith", () => {
       accountName: workspace.slug,
       options: { organization: workspace.slug },
     });
-    expect(blacksmith.requests).toEqual([
-      { kind: "verify", token: "1234|good-secret", organization: workspace.slug },
-    ]);
-    expect(blacksmith.ran).toEqual([workspace.id]);
+    expect(requests).toEqual(["/api/cli/whoami"]);
 
-    // A token made for another GitHub organization is refused before any run, and so is a
+    // A token made for another GitHub organization is refused before any call, and so is a
     // malformed one. The workspace's own, in any case, is fine.
-    const other = await put({ token: "1234|good-secret", options: { organization: "other-org" } });
+    const other = await put(cookie, {
+      token: "1234|good-secret",
+      options: { organization: "other-org" },
+    });
+
     expect(await other.json()).toMatchObject({
       error: { code: "PROVIDER_ORGANIZATION_MISMATCH" },
     });
-    const bad = await put({ token: "1234|good-secret", options: { organization: "no spaces" } });
-    expect(await bad.json()).toMatchObject({ error: { code: "INVALID_REQUEST" } });
-    expect(blacksmith.requests).toHaveLength(1);
 
-    const same = await put({
+    const bad = await put(cookie, {
+      token: "1234|good-secret",
+      options: { organization: "no spaces" },
+    });
+
+    expect(await bad.json()).toMatchObject({ error: { code: "INVALID_REQUEST" } });
+    expect(requests).toHaveLength(1);
+
+    const same = await put(cookie, {
       token: "1234|good-secret",
       options: { organization: workspace.slug.toUpperCase() },
     });
 
     expect(same.status).toBe(200);
 
-    const refused = await put({ token: "1234|wrong-secret" });
+    const refused = await put(cookie, { token: "1234|wrong-secret" });
     expect(await refused.json()).toMatchObject({ error: { code: "PROVIDER_TOKEN_REJECTED" } });
   });
 
   test("a token Blacksmith says is for another organization isn't saved", async () => {
-    const blacksmith = withBlacksmith("someone-else");
+    stubBlacksmith(() => "someone-else");
     const { workspace, cookie } = await owner();
 
-    const response = await testing.call(
-      blacksmith.env,
-      "/providers/blacksmith/connection",
-      cookie,
-      { token: "1234|good-secret" },
-      "PUT",
-    );
+    const response = await put(cookie, { token: "1234|good-secret" });
 
     expect(response.status).toBe(400);
     expect(await response.json()).toMatchObject({
@@ -389,25 +380,18 @@ describe("Blacksmith", () => {
     expect(row).toBeNull();
   });
 
-  test("a sync reads usage through the container and stores each job and day", async () => {
-    const blacksmith = withBlacksmith();
+  test("a sync reads usage and jobs from Blacksmith and stores each job and day", async () => {
     const { workspace, cookie } = await owner();
-    await testing.call(
-      blacksmith.env,
-      "/providers/blacksmith/connection",
-      cookie,
-      { token: "1234|good-secret" },
-      "PUT",
-    );
+    const requests = stubBlacksmith(() => workspace.slug);
+    await put(cookie, { token: "1234|good-secret" });
     const now = new Date("2026-11-20T19:00:00Z");
-    await syncConnection(blacksmith.env, workspace.id, "blacksmith", now);
-    expect(blacksmith.requests.at(-1)).toEqual({
-      kind: "usage",
-      token: "1234|good-secret",
-      organization: workspace.slug,
-      start: "2026-10-21T00:00:00.000Z",
-      end: "2026-11-20T19:00:00.000Z",
-    });
+    await syncConnection(env, workspace.id, "blacksmith", now);
+    expect(requests.slice(-4)).toEqual([
+      "/api/cli/whoami",
+      "/api/cli/installations/7/usage/actions?start_time=2026-10-21T00%3A00%3A00Z&end_time=2026-11-20T19%3A00%3A00Z&breakdown_by=day",
+      "/api/cli/installations/7/jobs?since=30d&limit=100",
+      "/api/cli/installations/7/jobs?since=30d&limit=100&cursor=MjAyNi0xMS0xOSAxOToxNDowOS4wMDM0MjR8MTM1ODE0NDQ0ODAx",
+    ]);
     const db = createDb(env.DB);
 
     const jobs = await db
@@ -427,13 +411,6 @@ describe("Blacksmith", () => {
     );
     const [connection] = await listConnections(db, workspace.id, now, "blacksmith");
     expect(connection).toMatchObject({ failure: null, lastSyncedAt: now.toISOString() });
-  });
-
-  test("without the container binding, connecting says Blacksmith can't be reached", async () => {
-    const { cookie } = await owner();
-    const response = await connect(cookie, "blacksmith", { token: "1234|good-secret" });
-    expect(response.status).toBe(502);
-    expect(await response.json()).toMatchObject({ error: { code: "PROVIDER_UNREACHABLE" } });
   });
 });
 
