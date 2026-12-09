@@ -18,10 +18,12 @@ async function setup() {
 
   const status = new Map<string, { online: boolean; disk?: { freeMb: number; totalMb: number } }>();
 
-  const githubRunners = vi.fn(async () => ({
-    runners: [] as { id: number; status: "online" | "offline" }[],
-    checkedAt: 0,
-  }));
+  const githubRunners = vi.fn(
+    async (): Promise<{
+      runners: { id: number; status: "online" | "offline" }[];
+      checkedAt: number;
+    } | null> => ({ runners: [], checkedAt: 0 }),
+  );
 
   const env = testing.stub<Env>({
     ...base,
@@ -144,7 +146,7 @@ test("emails when GitHub stops listing a runner added from it, and stays quiet w
     .bind(workspace.id, workspace.installationId, Date.now())
     .run();
   const at = new Date();
-  githubRunners.mockResolvedValue(null as never);
+  githubRunners.mockResolvedValue(null);
   await sweep(at);
   await sweep(new Date(at.getTime() + 15 * MIN));
   expect(send).not.toHaveBeenCalled();

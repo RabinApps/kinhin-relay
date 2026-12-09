@@ -18,7 +18,7 @@ import {
 import { forgetRunnerReleases } from "./runner-releases.ts";
 import { forgetInstallation } from "../operator/admin-delete.ts";
 import * as testing from "../testing.ts";
-import type { JsonObject } from "@kinhin-relay/api-types";
+import type { JsonObject, Json } from "@kinhin-relay/api-types";
 
 let env: Env;
 
@@ -48,7 +48,7 @@ beforeAll(async () => {
 
 beforeEach(() => links.clear());
 
-const call = (path: string, cookie: string, body?: unknown) =>
+const call = <Body>(path: string, cookie: string, body?: Body) =>
   testing.call(env, path, cookie, body);
 
 // A request as Cloudflare's edge delivers it: `cf-connecting-ip` and `request.cf`.
@@ -103,7 +103,7 @@ async function pollToken(deviceCode: string) {
   return { status: response.status, body: await response.json<Record<string, string>>() };
 }
 
-function claim(accessToken: string, body: unknown) {
+function claim(accessToken: string, body: Json) {
   return app.request(
     "/api/machines/claim",
     {
@@ -1213,7 +1213,7 @@ describe("choosing a machine's workspaces (#363)", () => {
       body.values,
     );
 
-    const refused = (payload: unknown) =>
+    const refused = (payload: Json) =>
       send("PUT", "/machines/me/settings", { token, body: payload }).then((r) => r.status);
 
     expect(await refused({ cacheGb: -1 })).toBe(400);
@@ -1248,7 +1248,7 @@ describe("choosing a machine's workspaces (#363)", () => {
       },
     });
 
-    const put = (body: unknown, bearer = token) =>
+    const put = (body: Json, bearer = token) =>
       app.request(
         "/api/machines/me/providers/blacksmith/connection",
         {
@@ -1813,7 +1813,7 @@ describe("a machine looking itself up", () => {
 });
 
 describe("feedback from the machine's own CLI", () => {
-  const feedback = (token: string, body: unknown, withEnv: Env = env) =>
+  const feedback = (token: string, body: Json, withEnv: Env = env) =>
     app.request(
       "/api/machines/me/feedback",
       {
@@ -1826,7 +1826,7 @@ describe("feedback from the machine's own CLI", () => {
 
   test("stores it as the owner's, redacted, and emails it naming the machine", async () => {
     const { token, machine } = await enroll("cli-feedback", "studio");
-    const send = vi.fn(async () => ({ messageId: "m1" }));
+    const send = vi.fn(async (_message: EmailMessageBuilder) => ({ messageId: "m1" }));
     const withEmail = { ...env, EMAIL: testing.stub<SendEmail>({ send }) };
 
     const response = await feedback(
@@ -1863,7 +1863,7 @@ describe("feedback from the machine's own CLI", () => {
     expect(row?.user_id).toBe(owner.userId);
 
     expect(send).toHaveBeenCalledOnce();
-    const message = (send.mock.calls[0] as unknown[])[0] as { subject: string; text: string };
+    const message = send.mock.calls[0]![0];
     expect(message.subject).toBe(
       "[feedback] bug: Kinhin Relay for Mac 0.6.0 crashed: EXC_BAD_ACCESS (SIGSEGV)",
     );
@@ -1872,7 +1872,7 @@ describe("feedback from the machine's own CLI", () => {
 
   test("an anonymous report keeps only the machine, and its email has no contact details", async () => {
     const { token, machine } = await enroll("cli-feedback-anon", "studio");
-    const send = vi.fn(async () => ({ messageId: "m1" }));
+    const send = vi.fn(async (_message: EmailMessageBuilder) => ({ messageId: "m1" }));
     const withEmail = { ...env, EMAIL: testing.stub<SendEmail>({ send }) };
 
     const response = await feedback(
@@ -1890,7 +1890,7 @@ describe("feedback from the machine's own CLI", () => {
 
     expect(row).toMatchObject({ user_id: null, machine_id: machine.id, source: "machine" });
 
-    const message = (send.mock.calls[0] as unknown[])[0] as { replyTo?: string; text: string };
+    const message = send.mock.calls[0]![0];
     expect(message.replyTo).toBeUndefined();
     expect(message.text).toContain("From: anonymous");
     expect(message.text).not.toContain("@");

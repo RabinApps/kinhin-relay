@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, test } from "vitest";
+import type { Json } from "@kinhin-relay/api-types";
 import { app } from "./app.ts";
 import type { Env } from "./env.ts";
 import * as testing from "./testing.ts";
@@ -12,8 +13,7 @@ beforeAll(async () => {
 
 const signIn = () => testing.signIn(env);
 
-const call = (path: string, cookie: string, body?: unknown) =>
-  testing.call(env, path, cookie, body);
+const call = (path: string, cookie: string, body?: Json) => testing.call(env, path, cookie, body);
 
 const createWorkspace = (cookie: string, name: string, slug: string) =>
   testing.createWorkspace(env, cookie, name, slug);
@@ -108,7 +108,7 @@ describe("workspaces", () => {
 });
 
 describe("runner order", () => {
-  const put = (id: string, cookie: string, body: unknown) =>
+  const put = (id: string, cookie: string, body: Json) =>
     app.request(
       `/api/workspaces/${id}/runner-order`,
       {
@@ -239,7 +239,7 @@ describe("public repos", () => {
 });
 
 describe("roles (#134)", () => {
-  const put = (id: string, cookie: string, body: unknown) =>
+  const put = (id: string, cookie: string, body: Json) =>
     app.request(
       `/api/workspaces/${id}/runner-order`,
       {
@@ -250,7 +250,7 @@ describe("roles (#134)", () => {
       env,
     );
 
-  const post = (path: string, cookie: string, body: unknown) => call(path, cookie, body);
+  const post = (path: string, cookie: string, body: Json) => call(path, cookie, body);
   const code = async (response: Response) => (await response.json<{ code?: string }>()).code;
 
   test("a member reads the runner order but only owners and admins change it", async () => {
@@ -336,7 +336,7 @@ describe("roles (#134)", () => {
     const admin = await testing.joinWorkspace(env, workspace.id, "admin");
     const organizationId = workspace.id;
 
-    const attempts: [string, unknown][] = [
+    const attempts: [string, Json][] = [
       [
         "/auth/organization/invite-member",
         { organizationId, email: "a@example.com", role: "member" },
@@ -506,7 +506,7 @@ describe("skipping runners that stop picking up jobs", () => {
       },
     });
 
-  const request = (path: string, cookie: string, method = "GET", body?: unknown) =>
+  const request = (path: string, cookie: string, method = "GET", body?: Json) =>
     app.request(
       `/api/workspaces/${path}`,
       {

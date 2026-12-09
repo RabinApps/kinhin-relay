@@ -1,4 +1,5 @@
 import { LEGAL_VERSIONS, legalToAgree } from "@kinhin-relay/activity";
+import type { Json } from "@kinhin-relay/api-types";
 import { beforeAll, describe, expect, test } from "vitest";
 import type { Env } from "./env.ts";
 import * as testing from "./testing.ts";
@@ -64,7 +65,7 @@ describe("POST /api/me/legal", () => {
 });
 
 describe("PUT /api/me/analytics", () => {
-  const put = (cookie: string, body: unknown) =>
+  const put = (cookie: string, body: Json) =>
     testing.call(env, "/me/analytics", cookie, body, "PUT");
 
   const offAt = async (cookie: string) =>
@@ -102,7 +103,7 @@ describe("PUT /api/me/analytics", () => {
 });
 
 describe("PUT /api/me/time-zone", () => {
-  const put = (cookie: string, body: unknown) =>
+  const put = (cookie: string, body: Json) =>
     testing.call(env, "/me/time-zone", cookie, body, "PUT");
 
   const zoneOf = async (cookie: string) =>

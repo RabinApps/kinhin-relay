@@ -26,7 +26,7 @@ describe("refreshGitHubToken", () => {
       }),
     );
 
-    const tokens = await refreshGitHubToken(options, fetcher as typeof fetch)("ghr_old");
+    const tokens = await refreshGitHubToken(options, fetcher)("ghr_old");
     expect(tokens).toMatchObject({ accessToken: "ghu_new", refreshToken: "ghr_new" });
     expect(tokens.accessTokenExpiresAt!.getTime()).toBeGreaterThan(Date.now());
     const body = new URLSearchParams(String(fetcher.mock.calls[0]![1]!.body));
@@ -61,7 +61,7 @@ describe("refreshGitHubToken", () => {
       }),
     );
 
-    await refreshGitHubToken({ ...options, db }, fetcher as typeof fetch)("ghr_mine");
+    await refreshGitHubToken({ ...options, db }, fetcher)("ghr_mine");
     expect(spy).toHaveBeenCalledTimes(2);
 
     const [account] = await db
@@ -84,7 +84,7 @@ describe("refreshGitHubToken", () => {
         error_description: "The refresh token passed is incorrect or expired.",
       });
 
-    const refresh = refreshGitHubToken(options, fetcher as typeof fetch)("ghr_old");
+    const refresh = refreshGitHubToken(options, fetcher)("ghr_old");
     await expect(refresh).rejects.toBeInstanceOf(GitHubRefreshError);
     await expect(refresh).rejects.toMatchObject({ reason: "bad_refresh_token" });
   });
@@ -92,9 +92,9 @@ describe("refreshGitHubToken", () => {
   test("throws on an HTTP error", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     const fetcher = async () => new Response("nope", { status: 500 });
-    await expect(
-      refreshGitHubToken(options, fetcher as typeof fetch)("ghr_old"),
-    ).rejects.toMatchObject({ reason: "http_500" });
+    await expect(refreshGitHubToken(options, fetcher)("ghr_old")).rejects.toMatchObject({
+      reason: "http_500",
+    });
   });
 });
 

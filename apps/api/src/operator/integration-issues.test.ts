@@ -14,7 +14,7 @@ test("emails a workspace's owners when its App is paused, reminds on schedule, a
     messageId: "m",
   }));
 
-  const env = { ...base, EMAIL: testing.stub<SendEmail>({ send }) } as Env;
+  const env = testing.stub<Env>({ ...base, EMAIL: testing.stub<SendEmail>({ send }) });
   const { cookie } = await testing.signIn(env);
   const { workspace } = await testing.createWorkspace(env, cookie, "Acme", "acme-health");
   const db = createDb(env.DB);
@@ -74,7 +74,7 @@ test("emails a workspace's owners when its GitHub minutes limit can't be applied
     messageId: "m",
   }));
 
-  const env = { ...base, EMAIL: testing.stub<SendEmail>({ send }) } as Env;
+  const env = testing.stub<Env>({ ...base, EMAIL: testing.stub<SendEmail>({ send }) });
   const { cookie } = await testing.signIn(env);
   const { workspace } = await testing.createWorkspace(env, cookie, "Acme", "acme-minutes");
   const db = createDb(env.DB);

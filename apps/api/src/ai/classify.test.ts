@@ -114,12 +114,12 @@ describe("classify", () => {
   test("is off without the binding", async () => {
     await enable();
     const { AI: _, ...rest } = env;
-    expect(await classify(rest as Env, jobType, workspaceId, { name: "lint", id: 1 }, NOW)).toEqual(
-      {
-        ok: false,
-        reason: "off",
-      },
-    );
+    expect(
+      await classify(testing.stub<Env>(rest), jobType, workspaceId, { name: "lint", id: 1 }, NOW),
+    ).toEqual({
+      ok: false,
+      reason: "off",
+    });
   });
 
   test("respects feature flags globally and per workspace", async () => {
@@ -186,7 +186,12 @@ describe("classify", () => {
 
   test("stops at the rate limit", async () => {
     await enable();
-    const limited = { ...env, AI_LIMITER: { limit: async () => ({ success: false }) } } as Env;
+
+    const limited = testing.stub<Env>({
+      ...env,
+      AI_LIMITER: { limit: async () => ({ success: false }) },
+    });
+
     expect(await classify(limited, jobType, workspaceId, { name: "a", id: 1 }, NOW)).toEqual({
       ok: false,
       reason: "rate_limited",

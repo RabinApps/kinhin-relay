@@ -58,7 +58,7 @@ function installation(overrides: Partial<GitHubInstallation> = {}): GitHubInstal
   };
 }
 
-async function webhook(event: string, payload: unknown) {
+async function webhook<Payload>(event: string, payload: Payload) {
   const message = toWebhookMessage(event, crypto.randomUUID(), JSON.stringify(payload));
   expect(message).not.toBeNull();
   await processWebhook(env, message!);

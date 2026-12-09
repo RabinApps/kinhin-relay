@@ -1,4 +1,5 @@
 import { DEFAULT_RUNNER_ORDER } from "@kinhin-relay/runner-order";
+import type { Json } from "@kinhin-relay/api-types";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { createDb, schema } from "../db/index.ts";
@@ -119,7 +120,7 @@ describe("presentRunnerOrder", () => {
 });
 
 describe("a repo's own order through the API", () => {
-  const send = (path: string, cookie: string, method: string, body?: unknown) =>
+  const send = (path: string, cookie: string, method: string, body?: Json) =>
     testing.call(env, path, cookie, body, method);
 
   async function setup() {

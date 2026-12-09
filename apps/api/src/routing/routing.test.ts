@@ -1,3 +1,4 @@
+import type { GithubActor } from "@kinhin-relay/activity";
 import { machineRunnerName } from "@kinhin-relay/machine-protocol";
 import {
   relayInputs,
@@ -1469,7 +1470,7 @@ describe("decideRoute with a minutes limit", () => {
 });
 
 describe("machine sharing (#242)", () => {
-  const atticus = { id: 1, login: "atticoos" };
+  const atticus: GithubActor = { id: 1, login: "atticoos" };
   const zach = { id: 2, login: "zach" };
   const bot = { id: 49699333, login: "dependabot[bot]" };
 
@@ -1490,7 +1491,7 @@ describe("machine sharing (#242)", () => {
     expect(admits(mine, by(zach, atticus))).toBe(false);
     expect(admits(mine, { ...by(atticus, zach), runAttempt: 1 })).toBe(false);
     // An id GitHub didn't give, or a run with no actor, matches nobody.
-    expect(admits(mine, by({ id: null, login: "atticoos" } as never))).toBe(false);
+    expect(admits(mine, by({ id: null, login: "atticoos" }))).toBe(false);
     expect(admits(mine, by(null))).toBe(false);
     // An owner with no GitHub account matches nobody either.
     expect(admits({ sharing: "only_me", ownerGithubId: null }, by(atticus))).toBe(false);
@@ -1512,7 +1513,7 @@ describe("machine sharing (#242)", () => {
     expect(admits(mine, rerun(zach, atticus))).toBe(false);
     expect(admits(mine, rerun(bot, atticus))).toBe(false);
     expect(admits(mine, rerun(null, atticus))).toBe(false);
-    expect(admits(mine, rerun({ id: null, login: "atticoos" } as never, atticus))).toBe(false);
+    expect(admits(mine, rerun({ id: null, login: "atticoos" }, atticus))).toBe(false);
     expect(admits({ sharing: "only_me", ownerGithubId: null }, rerun(atticus, atticus))).toBe(
       false,
     );

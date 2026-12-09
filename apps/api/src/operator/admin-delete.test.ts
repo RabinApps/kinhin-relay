@@ -1,4 +1,5 @@
 import { recordEvent } from "../ingest/activity-log.ts";
+import type { Json } from "@kinhin-relay/api-types";
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { app } from "../app.ts";
 import { createDb, schema } from "../db/index.ts";
@@ -34,7 +35,7 @@ beforeAll(async () => {
   vi.spyOn(console, "log").mockImplementation(() => {});
 });
 
-async function del(path: string, cookie: string, body?: unknown) {
+async function del(path: string, cookie: string, body?: Json) {
   const headers = new Headers({ cookie, "Cf-Access-Jwt-Assertion": await accessJwt() });
 
   if (body) headers.set("content-type", "application/json");

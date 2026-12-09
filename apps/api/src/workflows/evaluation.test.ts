@@ -84,7 +84,7 @@ async function run(events: FinishedAttempt[], onSleep: () => Promise<void> = asy
     },
   });
 
-  const workflow = new EvaluationWorkflow({} as never, env);
+  const workflow = new EvaluationWorkflow(testing.stub<ExecutionContext>({}), env);
   await workflow.run(
     testing.stub<WorkflowEvent<EvaluationParams>>({ payload: { evaluationId: "e1" } }),
     step,

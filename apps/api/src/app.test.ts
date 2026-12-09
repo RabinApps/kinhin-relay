@@ -1,8 +1,9 @@
 import { describe, expect, test } from "vitest";
 import { app } from "./app.ts";
 import type { Env } from "./env.ts";
+import { stub } from "./test-stub.ts";
 
-const env = {} as Env;
+const env = stub<Env>({});
 
 describe("api", () => {
   test("health responds without auth or D1", async () => {

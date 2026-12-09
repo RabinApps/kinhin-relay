@@ -1,4 +1,5 @@
 import { generateKeyPairSync } from "node:crypto";
+import type { Json } from "@kinhin-relay/api-types";
 import type { WebhookMessage } from "@kinhin-relay/github-webhooks";
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { createDb } from "../db/index.ts";
@@ -63,8 +64,7 @@ const settings = {
   logs: "failed",
 };
 
-const save = (cookie: string, body: unknown) =>
-  testing.call(env, "/telemetry", cookie, body, "PUT");
+const save = (cookie: string, body: Json) => testing.call(env, "/telemetry", cookie, body, "PUT");
 
 const STEPS = [
   {
@@ -386,7 +386,7 @@ const bucketSettings = {
   logs: "failed",
 };
 
-const saveBucket = (cookie: string, body: unknown) =>
+const saveBucket = (cookie: string, body: Json) =>
   testing.call(env, "/log-bucket", cookie, body, "PUT");
 
 type Put = { url: string; method: string; authorization: string; lines: any[] };

@@ -17,7 +17,15 @@ test("a run that never answers fails before the queue's 15-minute limit", async 
     },
   });
 
-  const run = blacksmithSyncer(env, "w1")!({ kind: "usage" } as never);
+  const usage: CliRequest = {
+    kind: "usage",
+    token: "t",
+    organization: "acme",
+    start: "2026-12-01T00:00:00Z",
+    end: "2026-12-02T00:00:00Z",
+  };
+
+  const run = blacksmithSyncer(env, "w1")!(usage);
   const failed = expect(run).rejects.toThrow("didn't answer within 720s");
   await vi.advanceTimersByTimeAsync(12 * 60_000);
   await failed;
@@ -42,9 +50,9 @@ function syncerWith(answer: () => Promise<Response>, withContainer = true) {
     }),
   };
 
-  const ctx = { container: withContainer ? container : undefined };
+  const ctx = stub<DurableObjectState>({ container: withContainer ? container : undefined });
 
-  return { container, syncer: new BlacksmithSyncer(ctx as never, {} as Env) };
+  return { container, syncer: new BlacksmithSyncer(ctx, stub<Env>({})) };
 }
 
 describe("BlacksmithSyncer", () => {

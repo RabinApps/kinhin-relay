@@ -1,6 +1,7 @@
 // Protocol 2 (Effect RPC envelopes over the machine socket), as MachineLink handles it through the
 // same rules as protocol 1.
 import { PROTOCOL_VERSION } from "@kinhin-relay/machine-protocol";
+import type { Json } from "@kinhin-relay/api-types";
 import {
   CauseFail,
   ExitFailure,
@@ -38,7 +39,7 @@ const pools = [
   },
 ];
 
-const request = (id: string, tag: string, payload: unknown = {}) =>
+const request = (id: string, tag: string, payload: Json = {}) =>
   JSON.stringify(SocketRequest.make({ id, tag, payload, headers: [] }));
 
 // A frame as it goes over the socket.

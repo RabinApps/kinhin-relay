@@ -1,4 +1,5 @@
 import type { CatalogProvider } from "@kinhin-relay/providers/catalog";
+import type { Json } from "@kinhin-relay/api-types";
 import { afterEach, beforeAll, describe, expect, test, vi } from "vitest";
 import { app } from "../../app.ts";
 import { createDb } from "../../db/index.ts";
@@ -21,7 +22,7 @@ type Account = {
   waiting: unknown[];
 };
 
-const account = (cookie: string, body?: unknown, method = "PUT", path = "") =>
+const account = (cookie: string, body?: Json, method = "PUT", path = "") =>
   testing.call(env, `/provider-account${path}`, cookie, body, method);
 
 async function link(provider: string, workspace: string | null) {

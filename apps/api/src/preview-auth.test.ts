@@ -1,4 +1,5 @@
 import { afterEach, beforeAll, describe, expect, test, vi } from "vitest";
+import type { Json } from "@kinhin-relay/api-types";
 import { app } from "./app.ts";
 import { sharedCookieDomain } from "./auth/auth.ts";
 import type { Env } from "./env.ts";
@@ -27,7 +28,7 @@ function stubGitHub() {
   vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(input instanceof Request ? input.url : input.toString());
 
-    const json = (body: unknown) =>
+    const json = (body: Json) =>
       new Response(JSON.stringify(body), { headers: { "content-type": "application/json" } });
 
     if (url.href === "https://github.com/login/oauth/access_token") {

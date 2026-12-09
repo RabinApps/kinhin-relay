@@ -1,4 +1,5 @@
 import type { WebhookMessage } from "@kinhin-relay/github-webhooks";
+import type { Json } from "@kinhin-relay/api-types";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeAll, describe, expect, test, vi } from "vitest";
 import { createDb, schema } from "../db/index.ts";
@@ -35,8 +36,7 @@ async function owner() {
   return testing.createWorkspace(env, cookie, "Acme", `acme-${crypto.randomUUID().slice(0, 8)}`);
 }
 
-const save = (cookie: string, body: unknown) =>
-  testing.call(env, "/telemetry", cookie, body, "PUT");
+const save = (cookie: string, body: Json) => testing.call(env, "/telemetry", cookie, body, "PUT");
 
 const settings = {
   endpoint: "https://api.honeycomb.io/",

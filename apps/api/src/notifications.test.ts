@@ -1,3 +1,4 @@
+import type { Json } from "@kinhin-relay/api-types";
 import { beforeAll, describe, expect, test, vi } from "vitest";
 import { emailOperators, sendEmail, type EmailArgs } from "./email.ts";
 import type { Env } from "./env.ts";
@@ -24,7 +25,7 @@ const list = async (cookie: string) =>
     }>()
   ).notifications;
 
-const set = (cookie: string, type: string, enabled: unknown) =>
+const set = (cookie: string, type: string, enabled: Json) =>
   testing.call(env, `/me/notifications/${type}`, cookie, { enabled }, "PUT");
 
 const operator = () => testing.signInOperator(env);

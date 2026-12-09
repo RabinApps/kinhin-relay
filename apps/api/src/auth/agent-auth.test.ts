@@ -5,7 +5,7 @@ import { createDb, schema } from "../db/index.ts";
 import type { Env } from "../env.ts";
 import * as testing from "../testing.ts";
 import { wellKnown } from "./well-known.ts";
-import type { JsonObject } from "@kinhin-relay/api-types";
+import type { JsonObject, Json } from "@kinhin-relay/api-types";
 
 let env: Env;
 
@@ -21,7 +21,7 @@ function base64url(bytes: ArrayBuffer | Uint8Array) {
   );
 }
 
-function post(path: string, body: unknown, cookie?: string) {
+function post(path: string, body: Json, cookie?: string) {
   return app.request(
     `/api${path}`,
     {
@@ -483,11 +483,7 @@ describe("agent sign-in", () => {
 });
 
 describe("agent feedback", () => {
-  function sendFeedback(
-    token: string,
-    body: unknown,
-    init: { env?: Env; workspace?: string } = {},
-  ) {
+  function sendFeedback(token: string, body: Json, init: { env?: Env; workspace?: string } = {}) {
     return app.request(
       "/api/feedback",
       {
@@ -514,7 +510,7 @@ describe("agent feedback", () => {
     );
 
     const { access_token, client_id } = await signInAgent(jar);
-    const send = vi.fn(async () => ({ messageId: "m1" }));
+    const send = vi.fn(async (_message: EmailMessageBuilder) => ({ messageId: "m1" }));
     const withEmail = { ...env, EMAIL: testing.stub<SendEmail>({ send }) };
 
     const response = await sendFeedback(
@@ -550,13 +546,7 @@ describe("agent feedback", () => {
 
     expect(send).toHaveBeenCalledOnce();
 
-    const message = (send.mock.calls[0] as unknown[])[0] as {
-      to: string;
-      replyTo: string;
-      subject: string;
-      text: string;
-      html: string;
-    };
+    const message = send.mock.calls[0]![0];
 
     expect(message.to).toBe("feedback@example.com");
     expect(message.replyTo).toBe(user.email);
@@ -631,7 +621,7 @@ describe("agent feedback", () => {
       "dashboard-feedback",
     );
 
-    const send = vi.fn(async () => ({ messageId: "m2" }));
+    const send = vi.fn(async (_message: EmailMessageBuilder) => ({ messageId: "m2" }));
     const withEmail = { ...env, EMAIL: testing.stub<SendEmail>({ send }) };
 
     const response = await testing.call(withEmail, "/feedback", jar, {
@@ -659,12 +649,7 @@ describe("agent feedback", () => {
 
     expect(send).toHaveBeenCalledOnce();
 
-    const message = (send.mock.calls[0] as unknown[])[0] as {
-      to: string;
-      replyTo: string;
-      subject: string;
-      text: string;
-    };
+    const message = send.mock.calls[0]![0];
 
     expect(message.to).toBe("feedback@example.com");
     expect(message.replyTo).toBe(user.email);
@@ -694,7 +679,7 @@ describe("agent feedback", () => {
 });
 
 describe("agent changes", () => {
-  const json = (body: unknown) => ({
+  const json = (body: Json) => ({
     method: "PUT",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
@@ -860,7 +845,7 @@ describe("agent changes", () => {
     }>();
 
     const path = "/me/notifications/weekly-digest";
-    const put = (body: unknown) => asAgent(path, access_token, json(body));
+    const put = (body: Json) => asAgent(path, access_token, json(body));
 
     // The list names only the granted workspace.
     const read = await (
@@ -1126,7 +1111,7 @@ describe("agent device sign-in", () => {
     const workspaceOrder = `/workspaces/${workspace.id}/runner-order`;
     const repoOrder = `${workspaceOrder}?repo=${encodeURIComponent(repo.fullName)}`;
 
-    const send = (path: string, method: string, body?: unknown) =>
+    const send = (path: string, method: string, body?: Json) =>
       asAgent(path, access_token, {
         method,
         ...(body !== undefined && {

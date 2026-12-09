@@ -337,9 +337,9 @@ describe("operator pings", () => {
     const env2 = { ...env, OPERATOR_SLACK_WEBHOOK_URL: "https://hooks.slack.com/x" };
     const message: OperatorPingMessage = { kind: "first_machine", workspaceId: ws.id };
     const first = batchOf(message, message);
-    await handleOperatorPingBatch(first.batch, env2, Date.now(), fetcher as never);
+    await handleOperatorPingBatch(first.batch, env2, Date.now(), fetcher);
     const second = batchOf(message);
-    await handleOperatorPingBatch(second.batch, env2, Date.now(), fetcher as never);
+    await handleOperatorPingBatch(second.batch, env2, Date.now(), fetcher);
     expect(slackTexts(fetcher)).toEqual([
       ":computer: *Once Co*: first machine connected, studio (Mac mini, macos)",
     ]);
@@ -359,13 +359,13 @@ describe("operator pings", () => {
     const env2 = { ...env, OPERATOR_SLACK_WEBHOOK_URL: "https://hooks.slack.com/x" };
     const message: OperatorPingMessage = { kind: "signup", userId: user.id };
     const failed = batchOf(message, { kind: "text", text: "after" });
-    await handleOperatorPingBatch(failed.batch, env2, Date.now(), fetcher as never);
+    await handleOperatorPingBatch(failed.batch, env2, Date.now(), fetcher);
     expect(failed.retried).toEqual([message]);
     expect(failed.acked).toEqual([{ kind: "text", text: "after" }]);
     expect(error).toHaveBeenCalledWith(expect.stringContaining("operator ping not sent"));
 
     const retry = batchOf(message);
-    await handleOperatorPingBatch(retry.batch, env2, Date.now(), fetcher as never);
+    await handleOperatorPingBatch(retry.batch, env2, Date.now(), fetcher);
     expect(retry.acked).toEqual([message]);
     expect(slackTexts(fetcher).filter((text) => text.includes(user.email))).toHaveLength(2);
     error.mockRestore();
@@ -374,7 +374,7 @@ describe("operator pings", () => {
   test("the queue drops pings without a Slack webhook", async () => {
     const fetcher = vi.fn(async () => new Response("ok"));
     const { batch, acked } = batchOf({ kind: "text", text: "hi" });
-    await handleOperatorPingBatch(batch, env, Date.now(), fetcher as never);
+    await handleOperatorPingBatch(batch, env, Date.now(), fetcher);
     expect(acked).toHaveLength(1);
     expect(fetcher).not.toHaveBeenCalled();
   });

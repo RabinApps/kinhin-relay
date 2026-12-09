@@ -71,7 +71,7 @@ describe("syncSpendInstallations", () => {
       return new Response("not found", { status: 404 });
     });
     await syncSpendInstallations(
-      { ...env, GITHUB_SPEND_APP_PRIVATE_KEY: { get: async () => pem } } as Env,
+      testing.stub<Env>({ ...env, GITHUB_SPEND_APP_PRIVATE_KEY: { get: async () => pem } }),
       new Date("2026-11-11T14:00:00Z"),
     );
     expect(await spendInstallationId(db, 3)).toBe(30);

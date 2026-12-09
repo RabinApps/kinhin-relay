@@ -48,7 +48,7 @@ function fakeFetch(responses: (Response | (() => Response))[]) {
   return { fetcher, calls };
 }
 
-const json = (body: unknown, status = 200) =>
+const json = <Body>(body: Body, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
 const ctx = (fetcher: typeof fetch, options: Record<string, string> = {}): AdapterContext => ({

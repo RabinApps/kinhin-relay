@@ -1,4 +1,5 @@
 import { relayInputs } from "@kinhin-relay/runner-order";
+import type { Json } from "@kinhin-relay/api-types";
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { eq } from "drizzle-orm";
 import { autoPick, relayJobOf, touchPinnedJob } from "./auto-jobs.ts";
@@ -327,7 +328,7 @@ describe("sizes planned before a repo routes", () => {
       githubUpdatedAt: now,
     });
 
-    const plan = (body: unknown) =>
+    const plan = (body: Json) =>
       testing.call(env, `/workspaces/${workspace.id}/planned-sizes`, jar, body, "PUT");
 
     const saved = await plan({

@@ -15,7 +15,7 @@ import {
 } from "./provider-sync.ts";
 import { openToken, sealToken, TokenKeyError } from "./provider-tokens.ts";
 import * as testing from "../../testing.ts";
-import type { JsonObject } from "@kinhin-relay/api-types";
+import type { JsonObject, Json } from "@kinhin-relay/api-types";
 
 const KEY = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))));
 const sent: unknown[] = [];
@@ -72,7 +72,7 @@ async function owner() {
   return testing.createWorkspace(env, cookie, "Acme", `acme-${crypto.randomUUID().slice(0, 8)}`);
 }
 
-const connect = (cookie: string, provider: string, body: unknown) =>
+const connect = (cookie: string, provider: string, body: Json) =>
   testing.call(env, `/providers/${provider}/connection`, cookie, body, "PUT");
 
 describe("choosing the workspace for a CLI connection", () => {
@@ -325,7 +325,7 @@ describe("Blacksmith", () => {
     const blacksmith = withBlacksmith();
     const { workspace, cookie } = await owner();
 
-    const put = (body: unknown) =>
+    const put = (body: Json) =>
       testing.call(blacksmith.env, "/providers/blacksmith/connection", cookie, body, "PUT");
 
     const response = await put({ token: "1234|good-secret" });

@@ -12,7 +12,7 @@ import {
 import { landingAfterSignIn } from "../routes/github.ts";
 import * as testing from "../testing.ts";
 import { processWebhook } from "../ingest/webhook-queue.ts";
-import type { JsonObject } from "@kinhin-relay/api-types";
+import type { JsonObject, Json } from "@kinhin-relay/api-types";
 
 let env: Env;
 
@@ -88,8 +88,7 @@ async function owner() {
   return { user, githubToken, workspace, cookie: jar };
 }
 
-const call = (path: string, cookie: string, body?: unknown) =>
-  testing.call(env, path, cookie, body);
+const call = (path: string, cookie: string, body?: Json) => testing.call(env, path, cookie, body);
 
 // The `state` the install link would carry for this user.
 async function installState(cookie: string, next?: string) {
@@ -163,7 +162,7 @@ async function current(cookie: string) {
 
 // A GitHub delivery as it reaches the API: through the ingress Worker's message shape and the
 // queue consumer.
-async function webhook(event: string, payload: unknown, receivedAt?: string) {
+async function webhook<Payload>(event: string, payload: Payload, receivedAt?: string) {
   const message = toWebhookMessage(event, crypto.randomUUID(), JSON.stringify(payload), receivedAt);
   expect(message).not.toBeNull();
   await processWebhook(env, message!);
@@ -385,7 +384,12 @@ describe("installing the GitHub App makes a workspace (#316)", () => {
       .privateKey.export({ type: "pkcs8", format: "pem" })
       .toString();
 
-    const keyed = { ...env, GITHUB_APP_ID: "1", GITHUB_APP_PRIVATE_KEY: { get: async () => pem } };
+    const keyed = testing.stub<Env>({
+      ...env,
+      GITHUB_APP_ID: "1",
+      GITHUB_APP_PRIVATE_KEY: { get: async () => pem },
+    });
+
     const stubbed = globalThis.fetch;
     vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) => {
       const url = input instanceof Request ? input.url : String(input);
@@ -432,7 +436,7 @@ describe("installing the GitHub App makes a workspace (#316)", () => {
     const response = await app.request(
       `/api/github/setup?installation_id=${id}&setup_action=install`,
       { headers: { cookie } },
-      keyed as Env,
+      keyed,
     );
 
     expect(response.headers.get("location")).toBe("/settings/github?github=enterprise");

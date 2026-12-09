@@ -127,7 +127,7 @@ export async function signInOperator(env: Env) {
   return signedIn;
 }
 
-export function call(env: Env, path: string, cookie: string, body?: unknown, method = "POST") {
+export function call<Body>(env: Env, path: string, cookie: string, body?: Body, method = "POST") {
   // No body and no method is a GET; a DELETE needs no body.
   const init: RequestInit =
     body === undefined && method !== "DELETE"

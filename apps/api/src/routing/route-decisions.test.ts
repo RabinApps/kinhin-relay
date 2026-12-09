@@ -13,6 +13,7 @@ import {
   routedStep,
 } from "./route-decisions.ts";
 import * as testing from "../testing.ts";
+import type { SkippedStep } from "./routing.ts";
 import { stub } from "../test-stub.ts";
 
 let db: Db;
@@ -79,10 +80,10 @@ const context = (runAttempt = 1) => ({
   triggeredBy: null,
 });
 
-const routed = (runner: string, skipped: { key: "machine"; reason: string }[] = []) => ({
+const routed = (runner: string, skipped: SkippedStep[] = []) => ({
   runner,
   step: "machine" as const,
-  skipped: skipped as never,
+  skipped,
   notInOrder: [],
 });
 

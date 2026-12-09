@@ -65,7 +65,7 @@ function fakeEnv(
   return { env, asked, posted };
 }
 
-function rpc(env: Env, body: unknown, token = "good", headers: Record<string, string> = {}) {
+function rpc<Body>(env: Env, body: Body, token = "good", headers: Record<string, string> = {}) {
   return worker.fetch(
     new Request(MCP_URL, {
       method: "POST",
