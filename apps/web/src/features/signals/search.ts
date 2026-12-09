@@ -1,3 +1,4 @@
+import { keysOf } from "@kinhin-relay/api-types";
 // The Signals page's URL state: range, filters, breakdown and the open signal row. Light enough for
 // the route's loader to import.
 import { DOCS_URL } from "@/components/site-footer";
@@ -30,7 +31,7 @@ export const ranges = rangeSearch(RANGES, DEFAULT_RANGE);
 
 export const BREAKDOWNS = BREAKDOWN_VIEWS.map((option) => option.value);
 
-const SIGNAL_IDS = Object.keys(SIGNAL_COPY) as SignalId[];
+const SIGNAL_IDS = keysOf(SIGNAL_COPY);
 
 // `by` is how the Breakdown splits jobs; the filter's values narrow the page; `signal`, `in` and
 // `subject` name the signal row whose runs are open in the panel.

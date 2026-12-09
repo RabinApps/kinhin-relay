@@ -1,3 +1,4 @@
+import { isOneOf, type Json, jsonNumber, jsonText } from "@kinhin-relay/api-types";
 // A report's time range, as one string that goes in the URL as it is: a rolling preset such as
 // `24h` or `14d`, a calendar one such as `today`, `week` or `month`, or a custom range of local dates,
 // `2026-11-01..2026-11-07` (both days included).
@@ -46,16 +47,23 @@ function rollingMs(range: RollingRange) {
   return amount * (range.endsWith("h") ? HOUR_MS : DAY_MS);
 }
 
-const isRolling = (value: string): value is RollingRange =>
-  (ROLLING as readonly string[]).includes(value);
+const isRolling = (value: string): value is RollingRange => isOneOf(ROLLING, value);
 
-export const isCalendar = (value: unknown): value is CalendarRange =>
-  (CALENDAR as readonly unknown[]).includes(value);
+export const isCalendar = (value: string): value is CalendarRange => isOneOf(CALENDAR, value);
 
 export const isCustom = (range: TimeRange): range is CustomRange => range.includes("..");
 
 /** The rolling preset for a range of `days` days, as the older `?days=` params counted them. */
-export const dayPreset = (days: number) => (days === 1 ? "24h" : `${days}d`) as RollingRange;
+export const dayPreset = (days: number): RollingRange => rollingPreset(days) ?? "30d";
+
+// The rolling preset of exactly `days` days, if there is one.
+function rollingPreset(days: number) {
+  const preset = days === 1 ? "24h" : `${days}d`;
+
+  return isOneOf(ROLLING, preset) ? preset : undefined;
+}
+
+const isCustomText = (value: string): value is CustomRange => value.includes("..");
 
 /** How many whole days a rolling preset spans, at least one. */
 export const presetDays = (range: RollingRange) =>
@@ -262,20 +270,22 @@ export type RangeOptions = {
 
 /** A range from the URL when it's one the page offers, other than `fallback`. */
 export function timeRangeParam(
-  value: unknown,
+  param: Json | undefined,
   { presets, customDays }: RangeOptions,
   fallback: TimeRange,
   now = Date.now(),
 ): TimeRange | undefined {
-  if (typeof value !== "string" || value === fallback) return undefined;
+  const value = jsonText(param);
 
-  if ((presets as readonly string[]).includes(value)) return value as RangePreset;
+  if (value === undefined || value === fallback) return undefined;
 
-  if (!customDays) return undefined;
+  if (isOneOf(presets, value)) return value;
+
+  if (!customDays || !isCustomText(value)) return undefined;
   const custom = parseCustom(value);
 
   return custom && custom.start >= customRangeStart(customDays, now) && custom.end <= now
-    ? (value as CustomRange)
+    ? value
     : undefined;
 }
 
@@ -284,10 +294,12 @@ export function timeRangeParam(
  * link's day count, so `?days=7` reads as `7d`.
  */
 export function rangeOrDaysParam(
-  range: unknown,
-  days: unknown,
+  range: Json | undefined,
+  days: Json | undefined,
   options: RangeOptions,
   fallback: TimeRange,
 ) {
-  return timeRangeParam(range ?? (days ? dayPreset(Number(days)) : undefined), options, fallback);
+  const count = jsonNumber(days) ?? Number(jsonText(days));
+
+  return timeRangeParam(range ?? (count ? rollingPreset(count) : undefined), options, fallback);
 }

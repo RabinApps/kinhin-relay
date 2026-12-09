@@ -1,3 +1,4 @@
+import { type Role } from "@kinhin-relay/api-types";
 import { api } from "@/lib/api";
 import { organization } from "@/lib/auth-client";
 
@@ -20,8 +21,17 @@ export type MembersData = {
 };
 
 /** Better Auth's error code, or a generic message, as a thrown Error. */
+class MemberError extends Error {
+  constructor(
+    message: string,
+    readonly code: string | undefined,
+  ) {
+    super(message);
+  }
+}
+
 function fail(error: { code?: string; message?: string } | null, fallback: string): never {
-  throw Object.assign(new Error(error?.message || fallback), { code: error?.code });
+  throw new MemberError(error?.message || fallback, error?.code);
 }
 
 export async function getMembersData(workspaceId: string): Promise<MembersData> {
@@ -38,19 +48,19 @@ export async function getMembersData(workspaceId: string): Promise<MembersData> 
   };
 }
 
-export async function updateMemberRole(workspaceId: string, memberId: string, role: string) {
+export async function updateMemberRole(workspaceId: string, memberId: string, role: Role) {
   const { error } = await organization.updateMemberRole({
     organizationId: workspaceId,
     memberId,
-    role: role as "member",
+    role,
   });
 
   if (error) fail(error, "Couldn't change the role.");
 }
 
 /** A friendlier line for Better Auth's error codes. */
-export function memberErrorMessage(error: unknown, fallback: string) {
-  const code = (error as { code?: string } | null)?.code;
+export function memberErrorMessage(cause: unknown, fallback: string) {
+  const code = cause instanceof MemberError ? cause.code : undefined;
 
   switch (code) {
     case "YOU_CANNOT_LEAVE_THE_ORGANIZATION_WITHOUT_AN_OWNER":

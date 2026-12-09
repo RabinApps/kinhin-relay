@@ -1,3 +1,4 @@
+import { isOneOf } from "@kinhin-relay/api-types";
 // Provider evaluations: try a hosted provider on one of a workspace's workflows without touching
 // its Router.
 //
@@ -85,7 +86,7 @@ export const EVALUABLE_PROVIDERS: readonly HostedProviderId[] = HOSTED_PROVIDER_
 );
 
 export const isEvaluable = (provider: string): provider is HostedProviderId =>
-  (EVALUABLE_PROVIDERS as readonly string[]).includes(provider);
+  isOneOf(EVALUABLE_PROVIDERS, provider);
 
 type State = (typeof schema.evaluation.$inferSelect)["state"];
 

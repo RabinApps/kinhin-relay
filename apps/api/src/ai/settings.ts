@@ -1,3 +1,4 @@
+import { keysOf } from "@kinhin-relay/api-types";
 // Who may call the AI model, and how much (src/ai/classify.ts): a global switch and budget that
 // operators set in Admin › AI, each workspace's own switch (Settings › General), and operator
 // overrides per workspace. Workspaces start on: nothing runs until an operator turns on the global
@@ -18,7 +19,7 @@ export const AI_FEATURES = {
 
 export type AiFeature = keyof typeof AI_FEATURES;
 
-export const AI_FEATURE_IDS = Object.keys(AI_FEATURES) as AiFeature[];
+export const AI_FEATURE_IDS = keysOf(AI_FEATURES);
 
 export type AiGlobalSettings = {
   enabled: boolean;

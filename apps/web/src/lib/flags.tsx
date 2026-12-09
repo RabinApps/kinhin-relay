@@ -19,6 +19,7 @@ const REVALIDATE_MS = 60_000;
 
 /** Every flag set to `value`. */
 export const allFlags = (value: boolean) =>
+  // SAFETY: one entry for each of FLAG_KEYS, which are the keys Flags has.
   Object.fromEntries(FLAG_KEYS.map((key: FlagKey) => [key, value])) as Flags;
 
 // Keyed by the workspace they were read for, so switching workspace never shows the old ones.

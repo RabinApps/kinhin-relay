@@ -1,3 +1,4 @@
+import { isOneOf, ROLES } from "@kinhin-relay/api-types";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { PageHeader } from "@/components/page-header";
@@ -94,10 +95,10 @@ function MemberRow({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const name = member.user.name || member.user.email;
-  const roleLabel = ROLE_LABELS[member.role as Role] ?? member.role;
+  const roleLabel = isOneOf(ROLES, member.role) ? ROLE_LABELS[member.role] : member.role;
 
   async function changeRole(role: string) {
-    if (role === member.role) return;
+    if (role === member.role || !isOneOf(ROLES, role)) return;
     setPending(true);
     setError(null);
 

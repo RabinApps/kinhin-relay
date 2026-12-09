@@ -1,3 +1,4 @@
+import { keysOf } from "@kinhin-relay/api-types";
 import { PRICE_FILE_PATH, rateText } from "@kinhin-relay/providers";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { ArrowRightIcon, ArrowUpRightIcon, CircleAlertIcon, CircleCheckIcon } from "lucide-react";
@@ -130,9 +131,7 @@ function ListingSection({ account, manager, onChange }: SectionProps) {
   const [fields, setFields] = useState(() => fieldsOf(account));
   const saved = fieldsOf(account);
 
-  const changed = (Object.keys(fields) as (keyof ListingFields)[]).some(
-    (key) => fields[key] !== saved[key],
-  );
+  const changed = keysOf(fields).some((key) => fields[key] !== saved[key]);
 
   const input = (key: keyof ListingFields) => ({
     disabled: !manager,

@@ -14,7 +14,7 @@ export const CARD_RANGES: RangeOptions = {
 
 /** The Usage page's range when a card can cover it, else this month. */
 export const cardRange = (range: TimeRange): TimeRange =>
-  CARD_RANGES.presets.includes(range as never) ? range : "month";
+  CARD_RANGES.presets.some((preset) => preset === range) ? range : "month";
 
 function getBreakdown(by: BreakdownBy, range: TimeRange, repo?: string, perDay = false) {
   const window = resolveRange(range);

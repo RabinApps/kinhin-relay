@@ -1,3 +1,4 @@
+import { isOneOf } from "@kinhin-relay/api-types";
 import { recordEvent } from "../ingest/activity-log.ts";
 import { type GithubActor, RouteWalk } from "@kinhin-relay/activity";
 import { HOSTED_PROVIDER_IDS } from "@kinhin-relay/providers";
@@ -50,8 +51,7 @@ export async function recordPick(db: Db, pick: PickRecord) {
   // workspace went to that step, so every later run doesn't queue a ping the consumer drops.
   const step = decision?.runner != null && pick.repositoryId !== null ? decision.step : null;
 
-  const pingable =
-    step === "machine" || (HOSTED_PROVIDER_IDS as readonly string[]).includes(step ?? "");
+  const pingable = step === "machine" || isOneOf(HOSTED_PROVIDER_IDS, step ?? "");
 
   const [, first] = await Promise.all([
     decision && pick.repositoryId !== null

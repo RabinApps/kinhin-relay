@@ -20,6 +20,7 @@ import {
   runAgent,
   type RunFilters,
   type JsonObject,
+  keysOf,
 } from "@kinhin-relay/api-types";
 import { type SQL, sql } from "drizzle-orm";
 import { readJobTypes } from "../ai/job-type.ts";
@@ -154,7 +155,7 @@ const emptySums = (): Sums => ({
 });
 
 function addSums(into: Sums, from: Sums) {
-  for (const key of Object.keys(into) as (keyof Sums)[]) into[key] += from[key];
+  for (const key of keysOf(into)) into[key] += from[key];
 }
 
 function counts(sums: Sums, runLevel: boolean): BreakdownCounts {

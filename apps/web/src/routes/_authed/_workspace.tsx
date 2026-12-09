@@ -144,7 +144,8 @@ export const Route = createFileRoute("/_authed/_workspace")({
     }
 
     // A link naming a workspace switches to it first, so it opens where it was made.
-    const named = textParam((location.search as { workspace?: unknown }).workspace);
+    const raw: JsonObject = location.search;
+    const named = textParam(raw.workspace);
 
     const workspaceId =
       (named && (await activateNamedWorkspace(context.session, named))) ||
@@ -152,7 +153,7 @@ export const Route = createFileRoute("/_authed/_workspace")({
 
     if (!workspaceId) {
       // Keep GitHub's word on the way, such as an install request waiting on an org owner.
-      const { github } = location.search as { github?: unknown };
+      const { github } = raw;
       throw redirect({ to: "/welcome", search: isGitHubOutcome(github) ? { github } : {} });
     }
 

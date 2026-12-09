@@ -1,3 +1,4 @@
+import { isOneOf, type Json, jsonText, keysOf } from "@kinhin-relay/api-types";
 // What GET /api/github/setup reports back in ?github=, in plain language.
 export const githubOutcomes = {
   connected: { tone: "go", message: "GitHub account connected." },
@@ -30,8 +31,8 @@ export const githubOutcomes = {
 
 export type GitHubOutcome = keyof typeof githubOutcomes;
 
-export function isGitHubOutcome(value: unknown): value is GitHubOutcome {
-  return typeof value === "string" && Object.hasOwn(githubOutcomes, value);
+export function isGitHubOutcome(value: Json | undefined): value is GitHubOutcome {
+  return isOneOf(keysOf(githubOutcomes), jsonText(value));
 }
 
 /** Where to send the browser to install the GitHub App, coming back to `next` afterwards. */

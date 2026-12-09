@@ -1,3 +1,4 @@
+import { isOneOf } from "@kinhin-relay/api-types";
 import type { RequestContext } from "../request-context.ts";
 import type { RequestInput } from "../effect/request.ts";
 import { recordEvent } from "../ingest/activity-log.ts";
@@ -558,8 +559,7 @@ export const workspaceRoutes = {
   deleteByIdProviderHealthByKeyByLabel: async (c: RequestContext, input: RequestInput) => {
     const key = input.params.key ?? "";
 
-    if (!(HOSTED_PROVIDER_IDS as readonly string[]).includes(key))
-      throw new AppError("PROVIDER_UNKNOWN");
+    if (!isOneOf(HOSTED_PROVIDER_IDS, key)) throw new AppError("PROVIDER_UNKNOWN");
     await c.env.ROUTER.getByName(input.params.id ?? "").clearHealth(key, input.params.label ?? "");
 
     return { cleared: true };

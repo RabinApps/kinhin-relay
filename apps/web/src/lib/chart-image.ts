@@ -121,7 +121,7 @@ const RESET = "h1,h2,h3,h4,h5,h6,p{margin:0}";
 function addReset(clone: Node) {
   const style = document.createElement("style");
   style.textContent = RESET;
-  (clone as Element).prepend(style);
+  if (clone instanceof Element) clone.prepend(style);
 }
 
 let logo: Promise<HTMLImageElement> | undefined;

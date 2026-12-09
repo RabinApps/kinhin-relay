@@ -7,6 +7,9 @@ import {
   type PartTimes,
   type SetupItem,
   type WorkKind,
+  isOneOf,
+  keysOf,
+  entriesOf,
 } from "@kinhin-relay/api-types";
 
 export type { Part, PartTimes, SetupItem, WorkKind };
@@ -22,7 +25,7 @@ const SETUP_LABELS = {
   cache: "Cache restore and save",
 } satisfies Record<SetupItem, string>;
 
-export const SETUP_ORDER = Object.keys(SETUP_LABELS) as SetupItem[];
+export const SETUP_ORDER = keysOf(SETUP_LABELS);
 
 export const setupLabel = (item: SetupItem) => SETUP_LABELS[item];
 
@@ -31,14 +34,14 @@ const WORK_LABELS = { build: "Build", test: "Test", other: "Other work" } satisf
   string
 >;
 
-export const WORK_ORDER = Object.keys(WORK_LABELS) as WorkKind[];
+export const WORK_ORDER = keysOf(WORK_LABELS);
 
 export const workLabel = (work: WorkKind) => WORK_LABELS[work];
 
 export const isSetup = (part: Part): part is SetupItem => part in SETUP_LABELS;
 
 /** Whether a cache step could cover a setup item; the rest runs every time anyway. */
-export const isCacheable = (item: SetupItem) => (CACHEABLE as readonly SetupItem[]).includes(item);
+export const isCacheable = (item: SetupItem) => isOneOf(CACHEABLE, item);
 
 /** Time inside jobs, in ms: setup by item, the setup under a cache step, and work by kind. */
 export type Inside = {
@@ -63,8 +66,8 @@ function addPart(inside: Inside, part: Part, ms: number, cached: boolean) {
 
 /** Adds a job's parts into `into`; `cached` is the setup it has a cache step for. */
 export function addParts(into: Inside, parts: PartTimes, cached: readonly SetupItem[]) {
-  for (const [part, ms] of Object.entries(parts) as [Part, number][])
-    addPart(into, part, ms, cached.includes(part as SetupItem));
+  for (const [part, ms] of entriesOf(parts))
+    addPart(into, part, ms, isOneOf(cached, part));
 
   return into;
 }

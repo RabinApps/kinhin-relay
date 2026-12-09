@@ -1,9 +1,10 @@
+import { textParam } from "@/lib/search-params";
 import type { MachineView } from "@/components/runner-card";
 import { DAY_MS } from "@/lib/job-times";
 import type { Machine, MachineSharing } from "@/lib/machines";
 import { PROVIDER_DEFAULT_RANGE, PROVIDER_RANGES } from "@/lib/providers";
 import { type TimeRange, timeRangeParam } from "@/lib/time-range";
-import type { JsonObject } from "@kinhin-relay/api-types";
+import { type JsonObject, entriesOf, jsonFlag } from "@kinhin-relay/api-types";
 
 /**
  * A self-hosted runner that's been offline this long, with no jobs, is hidden until asked for.
@@ -20,10 +21,9 @@ export const TONE_LABELS = {
   missing: "Not on GitHub",
 } as const;
 
-export const STATUSES = Object.entries(TONE_LABELS).map(([value, label]) => ({
-  value: value as MachineView["tone"],
-  label,
-}));
+export const STATUSES = entriesOf<MachineView["tone"], string>(TONE_LABELS).map(
+  ([value, label]) => ({ value, label }),
+);
 
 /** The Runners page's filters, kept in the URL so a reload or a shared link keeps them. */
 export type RunnerSearch = {
@@ -40,16 +40,13 @@ export type RunnerSearch = {
 };
 
 export function validateRunnerSearch(search: JsonObject): RunnerSearch {
-  const text = (value: unknown) =>
-    typeof value === "string" && value.trim() ? value.trim() : undefined;
-
   const runs = search.runs === "only_me" || search.runs === "anyone" ? search.runs : undefined;
 
   return {
-    status: text(search.status),
-    owner: text(search.owner),
+    status: textParam(search.status),
+    owner: textParam(search.owner),
     runs,
-    inactive: [true, 1, "1", "true"].includes(search.inactive as never) ? true : undefined,
+    inactive: jsonFlag(search.inactive) || undefined,
     cloud: timeRangeParam(search.cloud, PROVIDER_RANGES, PROVIDER_DEFAULT_RANGE),
   };
 }

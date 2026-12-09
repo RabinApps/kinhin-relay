@@ -17,6 +17,7 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   if (import.meta.env.DEV && import.meta.env.VITE_AUTH_DISABLED === "true") {
     const { sampleAnswer } = await import("@/lib/sample/answers");
 
+    // SAFETY: the sample answers mirror the API's answer for each path, which T names.
     return sampleAnswer(path, init) as T;
   }
 
@@ -32,10 +33,12 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
     throw error;
   }
 
+  // SAFETY: T is the answer type @kinhin-relay/api-types gives this path, and the dashboard ships
+  // with the API that answers it.
   return (await res.json()) as T;
 }
 
 /** What went wrong, in words: the API's own message for an API error. */
-export function errorText(caught: unknown) {
-  return caught instanceof Error ? caught.message : String(caught);
+export function errorText(cause: unknown) {
+  return cause instanceof Error ? cause.message : String(cause);
 }

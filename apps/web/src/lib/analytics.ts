@@ -13,6 +13,7 @@
 // builds on our own domains (@kinhin-relay/posthog-proxy/hosts), so a copy of this repo deployed
 // elsewhere sends nothing. Nothing is sent when the browser asks with Global Privacy Control, for
 // operators, or for anyone who turned analytics off in Settings › Profile.
+import { jsonText } from "@kinhin-relay/api-types";
 import type { CaptureResult, PostHog } from "posthog-js";
 import { analyticsEnabled } from "@kinhin-relay/posthog-proxy/hosts";
 import { useRouter } from "@tanstack/react-router";
@@ -62,9 +63,9 @@ function scrub(event: CaptureResult | null): CaptureResult | null {
   if (!event) return event;
 
   for (const key of ["$current_url", "$referrer", "$prev_pageview_url"]) {
-    const value = event.properties[key];
+    const value = jsonText(event.properties[key]);
 
-    if (typeof value === "string") event.properties[key] = scrubUrl(value);
+    if (value !== undefined) event.properties[key] = scrubUrl(value);
   }
 
   return event;
@@ -79,7 +80,8 @@ let identified: string | undefined;
 // Global Privacy Control, or a signed-in operator or person who turned analytics off.
 const gpc = () =>
   typeof navigator !== "undefined" &&
-  (navigator as { globalPrivacyControl?: boolean }).globalPrivacyControl === true;
+  "globalPrivacyControl" in navigator &&
+  navigator.globalPrivacyControl === true;
 
 let blocked = gpc();
 let grouped: string | undefined;

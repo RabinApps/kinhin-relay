@@ -9,7 +9,7 @@ export function useCopy(text: string | (() => string)) {
 
   async function copy() {
     try {
-      await navigator.clipboard.writeText(typeof text === "function" ? text() : text);
+      await navigator.clipboard.writeText(text instanceof Function ? text() : text);
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     } catch {

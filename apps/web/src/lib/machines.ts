@@ -395,6 +395,6 @@ export function formatUserCode(userCode: string) {
 }
 
 /** What a failed approval means for the person at the approval page. */
-export function describeDeviceError(error: unknown) {
-  return error instanceof AppError ? error.message : "Something went wrong. Try again.";
+export function describeDeviceError(cause: unknown) {
+  return cause instanceof AppError ? cause.message : "Something went wrong. Try again.";
 }

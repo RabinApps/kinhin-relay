@@ -2,6 +2,7 @@
 // its name, its own steps, its workflow's name and its runner labels. The first input for
 // runner-size and skip advice. The hourly signals task classifies a few new jobs per workspace
 // while AI is on for it (classifyJobTypes); job-times.ts adds the answer to each job's row.
+import { z } from "zod";
 import { matrixName, PICK } from "../reports/job-sql.ts";
 import { DAY_MS } from "../time.ts";
 import type { JobType } from "@kinhin-relay/api-types";
@@ -103,6 +104,22 @@ const SURE = 0.7;
  * model's, else null. The model's answers stay hidden while the workspace has AI turned off. Reports
  * call it once per row, so each job's answer is worked out once.
  */
+// A stored answer's kind, or null for a kind a later version dropped.
+const StoredType = z.enum([
+  "lint",
+  "test",
+  "e2e",
+  "build",
+  "deploy",
+  "other",
+]) satisfies z.ZodType<JobType>;
+
+const storedType = (kind: string): JobType | null => {
+  const type = StoredType.safeParse(kind);
+
+  return type.success ? type.data : null;
+};
+
 export async function readJobTypes(db: Db, workspaceId: string) {
   const [off, rows] = await Promise.all([
     aiTurnedOff(db, workspaceId),
@@ -112,7 +129,7 @@ export async function readJobTypes(db: Db, workspaceId: string) {
   const answers = new Map(
     (off ? [] : rows).map((row) => [
       jobTypeKey(row.repositoryId, row.workflow, row.job),
-      row.confidence >= SHOWN ? (row.kind as JobType) : null,
+      row.confidence >= SHOWN ? storedType(row.kind) : null,
     ]),
   );
 

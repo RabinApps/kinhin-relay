@@ -1,4 +1,4 @@
-import type { FailureCause, RunAgent, RunFilters } from "@kinhin-relay/api-types";
+import { type FailureCause, type RunAgent, type RunFilters, type Json, jsonText } from "@kinhin-relay/api-types";
 import { api } from "@/lib/api";
 import { pageQuery } from "@/lib/query";
 import type { RouteWalk } from "@/lib/route-walk";
@@ -114,8 +114,8 @@ export type RunIds = Pick<Run, "repositoryId" | "runId" | "runAttempt">;
 
 export const runParam = (run: RunIds) => `${run.repositoryId}-${run.runId}-${run.runAttempt}`;
 
-export function parseRunParam(value: unknown): RunIds | undefined {
-  const match = typeof value === "string" && /^(\d+)-(\d+)-(\d+)$/.exec(value);
+export function parseRunParam(value: Json | undefined): RunIds | undefined {
+  const match = /^(\d+)-(\d+)-(\d+)$/.exec(jsonText(value) ?? "");
 
   if (!match) return undefined;
 

@@ -2,23 +2,24 @@
 // URL while it's at its default, so a plain link shows the page as it always has.
 import { useNavigate } from "@tanstack/react-router";
 import { type RangeOptions, rangeOrDaysParam, type TimeRange } from "./time-range";
-import type { JsonObject } from "@kinhin-relay/api-types";
+import { isOneOf, type Json, type JsonObject, jsonText } from "@kinhin-relay/api-types";
 
 /** `?days=` when it's one of the page's ranges other than its default. */
-export function rangeParam(value: unknown, ranges: readonly number[], fallback: number) {
+export function rangeParam(value: Json | undefined, ranges: readonly number[], fallback: number) {
   const days = Number(value);
 
   return ranges.includes(days) && days !== fallback ? days : undefined;
 }
 
 /** A choice from the URL when it's one of `options` other than the first, the default. */
-export function optionParam<V extends string>(value: unknown, options: readonly V[]) {
-  return options.slice(1).includes(value as V) ? (value as V) : undefined;
+export function optionParam<V extends string>(value: Json | undefined, options: readonly V[]) {
+  const choice = jsonText(value);
+
+  return isOneOf(options.slice(1), choice) ? choice : undefined;
 }
 
 /** Free text from the URL, such as a repo or a search, when there is any. */
-export const textParam = (value: unknown) =>
-  typeof value === "string" && value.trim() ? value.trim() : undefined;
+export const textParam = (value: Json | undefined) => jsonText(value)?.trim() || undefined;
 
 /**
  * Sets some of the page's params, keeping the rest. A filter change replaces the history entry, so
@@ -30,6 +31,8 @@ export function useSetSearch<S>() {
   return (patch: Partial<S>) =>
     void navigate({
       to: ".",
+      // SAFETY: navigate types `search` by the route it goes to, which "." leaves open; S is the
+      // search type of the page that calls this hook, and the update keeps it whole.
       search: ((prev: S) => ({ ...prev, ...patch })) as never,
       replace: true,
       // The page stays where it is: only part of it changes.

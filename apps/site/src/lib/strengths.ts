@@ -1,3 +1,4 @@
+import { keysOf } from "@kinhin-relay/api-types";
 // What each runner cloud is good at, for the cards on /integrations and the homepage. The page lists
 // situations a team is in ("Mac apps", "Cost per build") down the side. "Everything" leads each card
 // with what the provider is good for ("Docker builds") and one number as proof, by name. A picked
@@ -409,7 +410,7 @@ export function strengthChips(id: IntegrationId): { stat: string; label: string 
   const provider = byId(id);
 
   if (!provider) return [];
-  const needs = Object.keys(provider.strengths) as NeedId[];
+  const needs = keysOf(provider.strengths);
   needs.sort((a, b) => Number(b === provider.main) - Number(a === provider.main));
 
   const chips = needs.map((need) => {
@@ -439,7 +440,7 @@ export function alsoGoodAt(id: IntegrationId) {
   const provider = byId(id);
 
   if (!provider) return null;
-  const needs = Object.keys(provider.strengths) as NeedId[];
+  const needs = keysOf(provider.strengths);
   const need = RANKED.has(provider.main) ? provider.main : needs.find((each) => RANKED.has(each));
 
   if (!need) return null;

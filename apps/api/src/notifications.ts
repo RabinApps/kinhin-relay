@@ -1,3 +1,4 @@
+import { keysOf } from "@kinhin-relay/api-types";
 /**
  * Which emails a person gets, chosen in Account settings. Each type starts at its `on` default;
  * src/db/schema.ts notificationSetting keeps only what someone changed. Emails about a workspace
@@ -44,7 +45,7 @@ export function isNotificationType(type: string): type is NotificationType {
 export function notificationTypesFor(user: { role?: string | null }) {
   const operator = isOperator(user);
 
-  return (Object.keys(NOTIFICATION_TYPES) as NotificationType[]).filter(
+  return keysOf(NOTIFICATION_TYPES).filter(
     (type) => operator || !NOTIFICATION_TYPES[type].operator,
   );
 }

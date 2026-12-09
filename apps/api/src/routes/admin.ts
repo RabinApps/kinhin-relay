@@ -1,3 +1,4 @@
+import { isOneOf } from "@kinhin-relay/api-types";
 import type { RequestContext } from "../request-context.ts";
 import type { RequestInput } from "../effect/request.ts";
 /**
@@ -28,7 +29,7 @@ const JobsQuery = z.object({
   days: z.coerce
     .number()
     .int()
-    .refine((days) => (JOB_COUNT_RANGES as readonly number[]).includes(days))
+    .refine((days) => isOneOf(JOB_COUNT_RANGES, days))
     .default(7),
   // "1" counts our own workspaces too.
   internal: z.enum(["0", "1"]).default("0"),

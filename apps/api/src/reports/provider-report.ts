@@ -1,3 +1,4 @@
+import { keysOf } from "@kinhin-relay/api-types";
 // The provider pages: what this workspace's jobs did on each provider over the last few days, in
 // total and per runner type, with an estimated cost. Read from job_timing like Job times
 // (src/reports/job-times.ts), with the same rows, environments and sample buckets, so the numbers match
@@ -317,7 +318,7 @@ function totalOf(groups: Group[]) {
   for (const group of groups) {
     mergeInto(bucket, group.bucket);
 
-    for (const key of Object.keys(sums) as (keyof Sums)[]) sums[key] += group[key];
+    for (const key of keysOf(sums)) sums[key] += group[key];
   }
 
   return countsOf(bucket, sums);

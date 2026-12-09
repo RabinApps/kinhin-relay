@@ -1,3 +1,4 @@
+import { keysOf } from "@kinhin-relay/api-types";
 import { api } from "@/lib/api";
 import {
   addInside,
@@ -63,7 +64,7 @@ const TYPE_LABELS = {
   none: "Not sorted",
 } satisfies Record<TypeKey, string>;
 
-export const TYPE_ORDER = Object.keys(TYPE_LABELS) as TypeKey[];
+export const TYPE_ORDER = keysOf(TYPE_LABELS);
 
 export const typeLabel = (key: TypeKey) => TYPE_LABELS[key];
 
@@ -92,13 +93,19 @@ export type TypeSummary = {
   days: { start: number; ms: Partial<Record<TypeKey, number>>; total: number }[];
 };
 
+interface TypeDay {
+  start: number;
+  ms: Partial<Record<TypeKey, number>>;
+  total: number;
+}
+
 /** Adds the report's jobs up by type, for one repo or all of them. */
 export function summarize(report: JobTypeTimes, repository = "all"): TypeSummary {
   const totals = new Map<TypeKey, TypeTotal>();
 
-  const days = Array.from({ length: report.days }, (_, i) => ({
+  const days = Array.from({ length: report.days }, (_, i): TypeDay => ({
     start: report.start + i * DAY_MS,
-    ms: {} as Partial<Record<TypeKey, number>>,
+    ms: {},
     total: 0,
   }));
 

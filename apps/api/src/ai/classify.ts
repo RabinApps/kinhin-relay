@@ -20,7 +20,8 @@ import { sha256Hex } from "../hash.ts";
 import { type AiFeature, aiAccess, withinBudget } from "./settings.ts";
 import { log } from "../log.ts";
 import type { Fields } from "@kinhin-relay/log";
-import type { JsonObject } from "@kinhin-relay/api-types";
+import type { Json, JsonObject } from "@kinhin-relay/api-types";
+import { z } from "zod";
 
 /**
  * Cloudflare's Clef-flash: hosted by Cloudflare, which keeps no prompts and trains on none. It
@@ -131,13 +132,13 @@ export async function classify<Input, Qs extends Questions>(
         ])
       : null;
 
-    const hit = key && (await readCache(db, key, now));
+    const hit = key ? readAnswers(classifier.questions, await readCache(db, key, now)) : null;
 
     if (hit) {
       await count({ cacheHits: 1 });
       logCall("cached");
 
-      return { ok: true, answers: hit as Answers<Qs>, cached: true };
+      return { ok: true, answers: hit, cached: true };
     }
 
     if (!(await withinBudget(db, workspaceId, limits, now))) return skip("budget");
@@ -146,7 +147,7 @@ export async function classify<Input, Qs extends Questions>(
       return skip("rate_limited");
     }
 
-    const response = unwrap(
+    const response = ModelResponse.parse(
       await env.AI.run(
         model,
         { ...selector(model), state, questions: classifier.questions },
@@ -163,11 +164,9 @@ export async function classify<Input, Qs extends Questions>(
       ),
     );
 
-    const usage = response.usage as { input_tokens?: number; output_tokens?: number } | undefined;
-
     const tokens = {
-      inputTokens: Number(usage?.input_tokens ?? 0),
-      outputTokens: Number(usage?.output_tokens ?? 0),
+      inputTokens: response.usage?.input_tokens ?? 0,
+      outputTokens: response.usage?.output_tokens ?? 0,
     };
 
     const answers = readAnswers(classifier.questions, response.answers);
@@ -201,47 +200,60 @@ export async function classify<Input, Qs extends Questions>(
   }
 }
 
-type ModelResponse = { answers?: unknown; usage?: unknown };
+const ModelBody = z.object({
+  answers: z.json().optional(),
+  usage: z
+    .object({ input_tokens: z.number().optional(), output_tokens: z.number().optional() })
+    .optional()
+    .catch(undefined),
+});
 
 /**
  * The model's response body. Partner models like Jev answer as `{ state: "Completed", result }`
- * through the binding, while Cloudflare's Clef models answer with the body itself.
+ * through the binding, while Cloudflare's Clef models answer with the body itself. A body of
+ * another shape reads as no answers.
  */
-function unwrap(response: unknown): ModelResponse {
-  const body = (response ?? {}) as ModelResponse & { result?: unknown };
+const ModelResponse = z
+  .union([
+    z
+      .object({ answers: z.never().optional(), result: ModelBody })
+      .transform(({ result }) => result),
+    ModelBody,
+  ])
+  .catch({});
 
-  return body.answers === undefined && body.result && typeof body.result === "object"
-    ? (body.result as ModelResponse)
-    : body;
-}
+// The answer to each type of question: its type, and for a score or yes/no question the number.
+const AnswerShape = {
+  choice: z.looseObject({ type: z.literal("choice"), choice: z.string() }),
+  score: z.looseObject({ type: z.literal("score"), score: z.number() }),
+  noul: z.looseObject({ type: z.literal("noul"), noul: z.number() }),
+};
 
 /** The model's answers, if there's one of the right type for every question. */
-function readAnswers<Qs extends Questions>(questions: Qs, value: unknown): Answers<Qs> | null {
-  if (!value || typeof value !== "object") return null;
-  const answers = value as Record<string, { type?: unknown } | undefined>;
+function readAnswers<Qs extends Questions>(
+  questions: Qs,
+  value: Json | undefined,
+): Answers<Qs> | null {
+  const shape = Object.fromEntries(
+    Object.entries(questions).map(([name, question]) => [name, AnswerShape[question.type]]),
+  );
+  const answers = z.looseObject(shape).safeParse(value);
 
-  for (const [name, question] of Object.entries(questions)) {
-    const answer = answers[name];
-
-    if (answer?.type !== question.type) return null;
-    const number = (answer as JsonObject)[question.type];
-
-    if (question.type !== "choice" && typeof number !== "number") return null;
-  }
-
-  return answers as Answers<Qs>;
+  // SAFETY: the schema built from `questions` just checked that every question has an answer of
+  // its own type, which is what Answers<Qs> spells out per question.
+  return answers.success ? (answers.data as Answers<Qs>) : null;
 }
 
 /**
  * A SHA-256 hex digest of `parts` as canonical JSON (object keys sorted), for ai_cache. Callers
  * should strip what makes equal questions look different, like timestamps and ids, before this.
  */
-export const aiCacheKey = (parts: unknown) => sha256Hex(canonicalJson(parts));
+export const aiCacheKey = (parts: Json) => sha256Hex(canonicalJson(parts));
 
-function canonicalJson(value: unknown): string {
+function canonicalJson(value: Json | undefined): string {
   if (Array.isArray(value)) return `[${value.map(canonicalJson).join(",")}]`;
 
-  if (value && typeof value === "object") {
+  if (value instanceof Object) {
     const entries = Object.entries(value)
       .filter(([, v]) => v !== undefined)
       .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
@@ -252,21 +264,21 @@ function canonicalJson(value: unknown): string {
   return JSON.stringify(value) ?? "null";
 }
 
-async function readCache(db: Db, key: string, now: number): Promise<JsonObject | null> {
+async function readCache(db: Db, key: string, now: number): Promise<Json | undefined> {
   const [row] = await db
     .select({ answers: schema.aiCache.answers })
     .from(schema.aiCache)
     .where(and(eq(schema.aiCache.key, key), gt(schema.aiCache.expiresAt, new Date(now))));
 
-  return row ? JSON.parse(row.answers) : null;
+  return row ? z.json().parse(JSON.parse(row.answers)) : undefined;
 }
 
-function cacheUpsert(
+function cacheUpsert<Qs extends Questions>(
   db: Db,
   key: string,
   workspaceId: string,
   feature: AiFeature,
-  answers: unknown,
+  answers: Answers<Qs>,
   now: number,
   days: number,
 ) {

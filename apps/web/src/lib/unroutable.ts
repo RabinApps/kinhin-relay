@@ -1,3 +1,4 @@
+import { isOneOf, keysOf } from "@kinhin-relay/api-types";
 // Why jobs couldn't route (GET /api/workspaces/:id/unroutable), for the Router page, and the
 // words for each reason, which Admin › Routing shares.
 import type { SkipReason } from "@kinhin-relay/activity";
@@ -79,8 +80,7 @@ const SETUP_REASONS: Record<SetupReason, string> = {
   other: "Other setup problem",
 };
 
-const isRunnerKey = (key: string): key is RunnerKey =>
-  (RUNNER_KEYS as readonly string[]).includes(key);
+const isRunnerKey = (key: string): key is RunnerKey => isOneOf(RUNNER_KEYS, key);
 
 const providerName = (key: string) =>
   isRunnerKey(key) ? RUNNER_LABELS[key] : key.charAt(0).toUpperCase() + key.slice(1);
@@ -88,7 +88,9 @@ const providerName = (key: string) =>
 /** "Self-hosted: no machine online and idle", or a setup problem's own words. */
 export function reasonText(reason: ReasonKey) {
   if (reason.kind === "setup") return SETUP_REASONS[reason.reason];
-  const text = ROUTING_REASONS[reason.reason as SkipReason] ?? reason.reason.replaceAll("_", " ");
+  const text = isOneOf(keysOf(ROUTING_REASONS), reason.reason)
+    ? ROUTING_REASONS[reason.reason]
+    : reason.reason.replaceAll("_", " ");
 
   return `${providerName(reason.provider)}: ${text}`;
 }
@@ -117,7 +119,7 @@ export function reasonFix(reason: ReasonKey): ReasonFix | null {
   const name = providerName(provider);
   const page = { to: "/providers/$provider" as const, provider };
 
-  switch (reason.reason as SkipReason) {
+  switch (reason.reason) {
     case "no_machine":
     case "machine_full":
     case "machine_paused":

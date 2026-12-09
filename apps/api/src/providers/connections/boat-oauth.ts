@@ -14,6 +14,7 @@
 // that died mid-refresh doesn't strand the row; the next one sends the same refresh token again,
 // which Boat answers within a minute.
 import { and, eq } from "drizzle-orm";
+import { z } from "zod";
 import { base64url } from "../../base64url.ts";
 import { type Db, schema } from "../../db/index.ts";
 import type { Env } from "../../env.ts";
@@ -39,15 +40,17 @@ const POLL_MS = 250;
 const TIMEOUT_MS = 20_000;
 
 /** A Boat OAuth grant, as sealed in provider_connection.token. A pasted key is a bare string. */
-export interface BoatGrant {
-  kind: "boat-oauth";
-  access: string;
-  refresh: string;
+const BoatGrant = z.object({
+  kind: z.literal("boat-oauth"),
+  access: z.string(),
+  refresh: z.string(),
   /** Epoch ms the access token stops working. */
-  expiresAt: number;
+  expiresAt: z.number(),
   /** Epoch ms until which one caller is refreshing; absent when nobody is. */
-  leaseUntil?: number;
-}
+  leaseUntil: z.number().optional(),
+});
+
+export type BoatGrant = z.infer<typeof BoatGrant>;
 
 export type OAuthEnv = Pick<
   Env,
@@ -67,14 +70,9 @@ export function parseGrant(opened: string): BoatGrant | null {
   if (!opened.startsWith("{")) return null;
 
   try {
-    const value = JSON.parse(opened) as Partial<BoatGrant>;
+    const grant = BoatGrant.safeParse(JSON.parse(opened));
 
-    return value.kind === "boat-oauth" &&
-      typeof value.access === "string" &&
-      typeof value.refresh === "string" &&
-      typeof value.expiresAt === "number"
-      ? (value as BoatGrant)
-      : null;
+    return grant.success ? grant.data : null;
   } catch {
     return null;
   }
@@ -110,13 +108,16 @@ export function authorizeUrl(
   return url.toString();
 }
 
-interface TokenAnswer {
-  access_token?: unknown;
-  refresh_token?: unknown;
-  expires_in?: unknown;
-  error?: unknown;
-  error_description?: unknown;
-}
+// Boat's token endpoint answer. Fields of another type read as missing.
+const TokenAnswer = z
+  .object({
+    access_token: z.string().optional().catch(undefined),
+    refresh_token: z.string().optional().catch(undefined),
+    expires_in: z.number().optional().catch(undefined),
+    error: z.json().optional(),
+    error_description: z.json().optional(),
+  })
+  .catch({});
 
 async function tokenRequest(
   env: OAuthEnv,
@@ -139,7 +140,7 @@ async function tokenRequest(
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
 
-  const answer = (await response.json().catch(() => ({}))) as TokenAnswer;
+  const answer = TokenAnswer.parse(await response.json().catch(() => ({})));
 
   if (!response.ok) {
     const reason = `Boat: ${String(answer.error ?? response.status)}${
@@ -152,9 +153,9 @@ async function tokenRequest(
     throw new ProviderApiError(reason);
   }
 
-  if (typeof answer.access_token !== "string" || typeof answer.refresh_token !== "string")
+  if (answer.access_token === undefined || answer.refresh_token === undefined)
     throw new ProviderApiError("Boat's token answer had no tokens");
-  const seconds = typeof answer.expires_in === "number" ? answer.expires_in : 3600;
+  const seconds = answer.expires_in ?? 3600;
 
   return {
     kind: "boat-oauth",
@@ -249,12 +250,16 @@ async function refreshGrant(
       .returning({ token: schema.providerConnection.token });
 
     if (claimed.length === 1) {
-      const next = await tokenRequest(
-        env,
-        { grant_type: "refresh_token", refresh_token: grant.refresh },
-        fetcher,
-        now(),
-      ).catch(async (error: unknown) => {
+      let next: BoatGrant;
+
+      try {
+        next = await tokenRequest(
+          env,
+          { grant_type: "refresh_token", refresh_token: grant.refresh },
+          fetcher,
+          now(),
+        );
+      } catch (error) {
         // Let the next caller try at once, unless Boat ended the grant.
         if (!(error instanceof ProviderAuthError))
           await db
@@ -262,7 +267,7 @@ async function refreshGrant(
             .set({ token: sealed })
             .where(where(workspaceId, provider, claim));
         throw error;
-      });
+      }
 
       await db
         .update(schema.providerConnection)

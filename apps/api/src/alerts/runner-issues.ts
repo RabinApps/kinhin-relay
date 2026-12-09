@@ -9,7 +9,7 @@
  * night; a runner added from GitHub is the org's, so it always counts.
  */
 import { and, eq, inArray, isNotNull, isNull, or } from "drizzle-orm";
-import { LOW_DISK_MB } from "@kinhin-relay/api-types";
+import { LOW_DISK_MB, isOneOf } from "@kinhin-relay/api-types";
 import type { WorkspaceProblem } from "@kinhin-relay/email";
 import { addedRunnerScope, runnerListKey } from "../github/github-runners.ts";
 import { type Db, schema } from "../db/index.ts";
@@ -199,8 +199,7 @@ export async function sweepRunners(env: Env, db: Db, now = new Date()) {
  */
 export async function runnerAlerts(db: Db, alerts: HealthAlert[]): Promise<WorkspaceAlert[]> {
   const due = alerts.flatMap((alert) => {
-    if (alert.state !== "failing" || !(RUNNER_KINDS as readonly string[]).includes(alert.kind))
-      return [];
+    if (alert.state !== "failing" || !isOneOf(RUNNER_KINDS, alert.kind)) return [];
     const named = parseKey(alert.key);
 
     return named ? [{ ...alert, ...named, kind: alert.kind as RunnerKind }] : [];

@@ -157,9 +157,9 @@ export function cachedWorkspace(id: string): Promise<CurrentWorkspace> {
 
         return value;
       },
-      (error: unknown) => {
+      (cause: unknown) => {
         if (workspaceLoad?.promise === promise) workspaceLoad = undefined;
-        throw error;
+        throw cause;
       },
     );
 
@@ -228,12 +228,12 @@ export function revalidateWorkspace(): Promise<void> {
 
         if (JSON.stringify(value) !== JSON.stringify(cached.value)) onChange();
       },
-      (error: unknown) => {
+      (cause: unknown) => {
         // Gone or no longer ours: the guard reads it again and sends them to /welcome. Anything
         // else (offline, a 500) keeps the copy.
         if (workspace !== cached) return;
 
-        if (error instanceof AppError && (error.status === 409 || error.status === 401)) {
+        if (cause instanceof AppError && (cause.status === 409 || cause.status === 401)) {
           forgetSession();
           onChange();
         }

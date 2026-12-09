@@ -1,3 +1,4 @@
+import { keysOf } from "@kinhin-relay/api-types";
 // The Router's outcomes for the dev preview (lib/sample/answers.ts), like GET
 // /api/workspaces/:id/route-outcomes.
 import { DAY_MS } from "../job-times";
@@ -28,8 +29,7 @@ export function sampleRouteOutcomes(now = Date.now()): RouteOutcomes {
 
   const counts: OutcomeCounts = { first: 0, movedOn: 0, waited: 0, failed: 0 };
 
-  for (const day of buckets)
-    for (const key of Object.keys(counts) as (keyof OutcomeCounts)[]) counts[key] += day[key];
+  for (const day of buckets) for (const key of keysOf(counts)) counts[key] += day[key];
 
   return {
     from,

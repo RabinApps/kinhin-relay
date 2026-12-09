@@ -163,7 +163,7 @@ export function dateText(ms: number) {
 /** Midnight of a `YYYY-MM-DD` day, or NaN when it isn't a real day. */
 export function parseDateText(text: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return Number.NaN;
-  const [year, month, day] = text.split("-").map(Number) as [number, number, number];
+  const [year = Number.NaN, month = Number.NaN, day = Number.NaN] = text.split("-").map(Number);
   const check = new Date(Date.UTC(year, month - 1, day));
 
   if (check.getUTCDate() !== day) return Number.NaN;

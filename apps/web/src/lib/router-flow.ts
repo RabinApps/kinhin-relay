@@ -185,7 +185,7 @@ export function flowLayout({
   // providers by providerOrder, sizes smallest first.
   const rank: Record<FlowColumn, (key: string) => number> = {
     repository: (repo) => (repo === OTHER_REPOS ? Infinity : 0),
-    route: (key) => FLOW_ROUTES.indexOf(key as FlowRoute),
+    route: (key) => FLOW_ROUTES.findIndex((route) => route === key),
     provider: (key) => providers.indexOf(key),
     size: sizeRank,
   };

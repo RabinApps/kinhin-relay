@@ -1,3 +1,4 @@
+import { keysOf } from "@kinhin-relay/api-types";
 // The Signals page as checks: a summary per area, the signals that turned something up (each
 // opening into a table of where), and the ones that passed.
 import { Link, useNavigate } from "@tanstack/react-router";
@@ -169,8 +170,8 @@ export function Section({
   );
 }
 
-const ALL_SIGNALS = Object.keys(SIGNAL_COPY) as SignalId[];
-const AREA_IDS = Object.keys(AREAS) as SignalArea[];
+const ALL_SIGNALS = keysOf(SIGNAL_COPY);
+const AREA_IDS = keysOf(AREAS);
 
 /** Each area's signals, the ones that turned something up first, and the ones that didn't. */
 function checks(report: SignalsReport, area: SignalArea) {

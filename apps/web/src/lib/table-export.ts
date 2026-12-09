@@ -25,20 +25,18 @@ export const seconds = (ms: number | null | undefined) =>
   ms === null || ms === undefined ? null : Math.round(ms / 100) / 10;
 
 /** A cell as plain text: dates in ISO form, lists joined, nothing for a missing value. */
-function text(value: unknown): string {
+function text(value: Cell): string {
   if (value === null || value === undefined) return "";
 
   if (value instanceof Date) return value.toISOString();
 
   if (Array.isArray(value)) return value.map(text).join(", ");
 
-  if (typeof value === "object") return JSON.stringify(value);
-
   return String(value);
 }
 
 /** RFC 4180: a field with a comma, quote or line break goes in quotes, its quotes doubled. */
-const csvField = (value: unknown) => {
+const csvField = (value: Cell) => {
   const field = text(value);
 
   return /[",\r\n]/.test(field) ? `"${field.replaceAll('"', '""')}"` : field;
@@ -53,12 +51,12 @@ export function toCsv<TData>(rows: TData[], columns: ExportColumn<TData>[]) {
 }
 
 /** A JSON value: numbers and booleans as they are, null for a missing value, else text. */
-const jsonValue = (value: unknown) =>
+const jsonValue = (value: Cell) =>
   value === null || value === undefined
     ? null
-    : typeof value === "number" || typeof value === "boolean"
-      ? value
-      : text(value);
+    : value instanceof Date || Array.isArray(value)
+      ? text(value)
+      : value;
 
 /** One object per row, keyed by heading. */
 export function toJson<TData>(rows: TData[], columns: ExportColumn<TData>[]) {
@@ -69,7 +67,7 @@ export function toJson<TData>(rows: TData[], columns: ExportColumn<TData>[]) {
   return `${JSON.stringify(records, null, 2)}\n`;
 }
 
-const markdownCell = (value: unknown) =>
+const markdownCell = (value: Cell) =>
   text(value)
     .replaceAll("|", "\\|")
     .replace(/\s*\n\s*/g, " ");

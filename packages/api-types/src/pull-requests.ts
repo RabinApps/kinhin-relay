@@ -1,3 +1,4 @@
+import { isOneOf } from "./records.ts";
 import type { RunAgent } from "./agents.ts";
 import { interpolate } from "./job-times.ts";
 
@@ -127,7 +128,7 @@ export const DEFAULT_PULL_REQUEST_SORT: PullRequestSort = { id: "minutes", desc:
 export const pullRequestSortParam = ({ id, desc }: PullRequestSort) => (desc ? id : `${id}-asc`);
 
 export const isPullRequestSortBy = (id: string): id is PullRequestSortBy =>
-  (PULL_REQUEST_SORTS as readonly string[]).includes(id);
+  isOneOf(PULL_REQUEST_SORTS, id);
 
 /** The sort a `sort=` names, or the default when it names none. */
 export function parsePullRequestSort(value: unknown): PullRequestSort {
