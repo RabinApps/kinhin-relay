@@ -1,10 +1,9 @@
-//! Runs the job a `run` message hands the machine: on this machine in a slot's copy of
-//! actions/runner, or in a VM.
+//! Runs the job a `run` message hands the machine, on this machine in a slot's copy of
+//! actions/runner.
 
 use crate::connection::{Report, Run};
 use crate::events;
 use crate::history;
-use crate::isolated::{self, Isolation};
 use crate::jit_config;
 use crate::protocol::{JobState, JobUpdate, JobUsage};
 use crate::usage::{self, Source};
@@ -20,20 +19,13 @@ const RUNNER_ENV: [&str; 8] = [
     "HOME", "USER", "LOGNAME", "PATH", "LANG", "LC_ALL", "TMPDIR", "SHELL",
 ];
 
-/// Where a job's runner runs.
-#[derive(Clone, Debug)]
-pub enum Launcher {
-    /// A slot's runner directory, holding run.sh.
-    Host(PathBuf),
-    Vm(Arc<Isolation>),
-}
-
 /// The runner's own name for the job and GitHub's result for it, once it prints them.
 type RunnerResult = Arc<Mutex<Option<(String, String)>>>;
 
 /// Runs the job and reports each update. `prefix` goes in front of each line of its output.
+/// `dir` is the slot's runner directory, holding run.sh.
 pub async fn run(
-    launcher: Launcher,
+    dir: PathBuf,
     run: Run,
     slot: u32,
     prefix: String,
@@ -69,36 +61,16 @@ pub async fn run(
         Ok(None) => {}
     }
 
-    let mut command;
-    let mut lease = None;
-    match &launcher {
-        Launcher::Host(dir) => {
-            if !take_lock(&dir.join("job.lock")) {
-                let message = format!("Another job is using the runner in {}.", dir.display());
-                report(update(JobState::Failed, Some(message), None));
-                return;
-            }
-            clean(dir).await;
-            command = Command::new(dir.join("run.sh"));
-            command
-                .args(["--jitconfig", &run.jit_config])
-                .current_dir(dir);
-        }
-        Launcher::Vm(isolation) => {
-            let saves = run.job.as_ref().is_some_and(|j| j.saves_cache);
-            lease = isolation
-                .cache
-                .as_ref()
-                .zip(repo.as_deref())
-                .and_then(|(cache, repo)| cache.lease(repo, saves));
-            let args = isolated::run_args(&route_id, slot, isolation, lease.as_ref());
-            isolation
-                .debug
-                .write(&format!("$ container {}", args.join(" ")));
-            command = Command::new(isolated::container_command());
-            command.args(&args);
-        }
+    if !take_lock(&dir.join("job.lock")) {
+        let message = format!("Another job is using the runner in {}.", dir.display());
+        report(update(JobState::Failed, Some(message), None));
+        return;
     }
+    clean(&dir).await;
+    let mut command = Command::new(dir.join("run.sh"));
+    command
+        .args(["--jitconfig", &run.jit_config])
+        .current_dir(&dir);
     command
         .env_clear()
         .envs(
@@ -109,20 +81,14 @@ pub async fn run(
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
-    if let Launcher::Vm(_) = &launcher {
-        command.env("RUNNER_JIT_CONFIG", &run.jit_config);
-    }
 
     let runner_result: RunnerResult = Arc::default();
     let mut started = None;
-    let (result, clean_exit) = match command.spawn() {
-        Err(e) => (
-            update(
-                JobState::Failed,
-                Some(format!("Could not start the runner: {e}")),
-                None,
-            ),
-            false,
+    let result = match command.spawn() {
+        Err(e) => update(
+            JobState::Failed,
+            Some(format!("Could not start the runner: {e}")),
+            None,
         ),
         Ok(mut child) => {
             report(update(JobState::Started, None, None));
@@ -131,21 +97,14 @@ pub async fn run(
                 history::now_ms(),
                 std::time::Instant::now(),
             ));
-            let source = match &launcher {
-                Launcher::Host(_) => match child.id() {
-                    Some(pid) => Some(Source::Tree {
-                        pid,
-                        cpus: crate::sys::cpu_count(),
-                        memory_mb: (crate::sys::total_memory().await as f64 / 1024.0 / 1024.0)
-                            .round() as u64,
-                    }),
-                    None => None,
-                },
-                Launcher::Vm(i) => Some(Source::Vm {
-                    name: isolated::container_name(&route_id),
-                    cpus: i.cpus,
-                    memory_mb: u64::from(i.memory_gb) * 1024,
+            let source = match child.id() {
+                Some(pid) => Some(Source::Tree {
+                    pid,
+                    cpus: crate::sys::cpu_count(),
+                    memory_mb: (crate::sys::total_memory().await as f64 / 1024.0 / 1024.0).round()
+                        as u64,
                 }),
+                None => None,
             };
             let sampler = source.map(usage::sample);
             let out = child.stdout.take().map(|s| {
@@ -164,39 +123,23 @@ pub async fn run(
                 }
                 None => None,
             };
-            if let Launcher::Vm(i) = &launcher {
-                i.debug.write(&format!(
-                    "{}: exit {status:?}",
-                    isolated::container_name(&route_id)
-                ));
-            }
             match status {
-                Ok(s) if s.success() => (update(JobState::Finished, None, usage), true),
+                Ok(s) if s.success() => update(JobState::Finished, None, usage),
                 Ok(s) => {
                     use std::os::unix::process::ExitStatusExt;
                     let message = match s.signal() {
                         Some(sig) => format!("The runner was stopped by {}", signal_name(sig)),
                         None => format!("The runner exited with {}", s.code().unwrap_or(-1)),
                     };
-                    (update(JobState::Failed, Some(message), usage), false)
+                    update(JobState::Failed, Some(message), usage)
                 }
-                Err(e) => (update(JobState::Failed, Some(e.to_string()), usage), false),
+                Err(e) => update(JobState::Failed, Some(e.to_string()), usage),
             }
         }
     };
 
-    match &launcher {
-        Launcher::Host(dir) => {
-            clean(dir).await;
-            let _ = std::fs::remove_file(dir.join("job.lock"));
-        }
-        // `--rm` deletes the VM after a clean exit. Anything else may have left it behind.
-        Launcher::Vm(i) if !clean_exit => isolated::cleanup(&route_id, i).await,
-        Launcher::Vm(_) => {}
-    }
-    if let Some(lease) = lease {
-        lease.finish();
-    }
+    clean(&dir).await;
+    let _ = std::fs::remove_file(dir.join("job.lock"));
     if let Some((started_at, started_at_ms, clock)) = started {
         let entry = history::Entry::from(history::Finished {
             route_id: &route_id,

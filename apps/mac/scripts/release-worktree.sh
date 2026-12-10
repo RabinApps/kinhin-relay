@@ -10,6 +10,11 @@
 # last release made where it is.
 set -euo pipefail
 
+# Parked: Kinhin replaces this app, and the CLI it bundles runs only on Linux now. Releasing it
+# would publish an app whose CLI refuses to start.
+echo "error: the Mac app release is parked. Kinhin replaces this app." >&2
+exit 1
+
 root="$(cd "$(dirname "$0")/../../.." && pwd)"
 worktree="${KINHIN_RELAY_RELEASE_WORKTREE:-$(dirname "$root")/kinhin-relay-release}"
 step() { printf '\n==> %s\n' "$*"; }

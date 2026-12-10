@@ -1,15 +1,14 @@
-//! `kinhin-relay connect`: signs in when needed, gets the runner (and the VMs) ready, and keeps the
-//! machine online, and `kinhin-relay login`.
+//! `kinhin-relay connect`: signs in when needed, gets the runner ready, and keeps the machine
+//! online, and `kinhin-relay login`.
 
 use crate::connection::{self, End, Report, Run, RunJob};
 use crate::credentials::{self, Credentials};
 use crate::error::Error;
 use crate::events::{self, Event};
 use crate::install::{self, Installed};
-use crate::isolated::{self, Isolation, Wanted};
-use crate::job::{self, Launcher};
+use crate::job;
 use crate::login;
-use crate::protocol::{Hello, JobState, JobUpdate, Place, VmSize};
+use crate::protocol::{Hello, JobState, JobUpdate};
 use crate::share::{self, Share};
 use crate::sys::{self, blocking};
 use crate::ui;
@@ -31,18 +30,6 @@ pub struct Args {
     pub name: Option<String>,
     pub share: Option<String>,
     pub concurrency: Option<String>,
-    pub isolated: Option<bool>,
-    pub macos: bool,
-    pub cpus: Option<String>,
-    pub memory: Option<String>,
-    pub image: Option<String>,
-    pub local_network: bool,
-    pub no_cache: bool,
-    pub cache_gb: Option<String>,
-    pub cache_total_gb: Option<String>,
-    pub cache_days: Option<String>,
-    pub no_docker_cache: bool,
-    pub docker_cache_gb: Option<String>,
     pub events: bool,
 }
 
@@ -66,19 +53,6 @@ impl Args {
                 "--name" => out.name = Some(value()?),
                 "--share" => out.share = Some(value()?),
                 "--concurrency" => out.concurrency = Some(value()?),
-                "--cpus" => out.cpus = Some(value()?),
-                "--memory" => out.memory = Some(value()?),
-                "--image" => out.image = Some(value()?),
-                "--isolated" => out.isolated = Some(true),
-                "--no-isolated" => out.isolated = Some(false),
-                "--macos" => out.macos = true,
-                "--local-network" => out.local_network = true,
-                "--no-cache" => out.no_cache = true,
-                "--cache-gb" => out.cache_gb = Some(value()?),
-                "--cache-total-gb" => out.cache_total_gb = Some(value()?),
-                "--cache-days" => out.cache_days = Some(value()?),
-                "--no-docker-cache" => out.no_docker_cache = true,
-                "--docker-cache-gb" => out.docker_cache_gb = Some(value()?),
                 "--events" => out.events = true,
                 other => {
                     return Err(Error::new(
@@ -110,39 +84,22 @@ fn whole_flag(flag: &str, value: Option<&str>, most: u64) -> Result<Option<u64>,
         })
 }
 
-/// The tool caches VM jobs keep, or None with --no-cache.
-fn cache_limits(args: &Args) -> Result<Option<isolated::cache::Limits>, Error> {
-    if args.no_cache {
-        return Ok(None);
-    }
-    let defaults = isolated::cache::Limits::default();
-    let limit = |flag, value: &Option<String>, default| {
-        Ok::<_, Error>(whole_flag(flag, value.as_deref(), 10_000)?.unwrap_or(default))
-    };
-    Ok(Some(isolated::cache::Limits {
-        repo_gb: limit("--cache-gb", &args.cache_gb, defaults.repo_gb)?,
-        total_gb: limit("--cache-total-gb", &args.cache_total_gb, defaults.total_gb)?,
-        days: limit("--cache-days", &args.cache_days, defaults.days)?,
-        docker_gb: match defaults.docker_gb {
-            Some(gb) if !args.no_docker_cache => {
-                Some(limit("--docker-cache-gb", &args.docker_cache_gb, gb)?)
-            }
-            _ => None,
-        },
-    }))
-}
-
 fn fail(error: &Error) {
     crate::ui::error(&error.message);
     events::emit(&Event::error(error.code, error.message.clone()));
 }
 
-/// The number of jobs at once: --concurrency, or as many VMs of the asked size as fit, or 2 with
-/// 8 or more cores.
-fn concurrency(value: Option<&str>, size: Wanted, cores: u32, memory: u64) -> Result<u32, Error> {
+/// The number of jobs at once: --concurrency, or 2 with 8 or more cores.
+fn concurrency(value: Option<&str>, cores: u32) -> Result<u32, Error> {
     Ok(match whole_flag("--concurrency", value, 1000)? {
         Some(n) => n as u32,
-        None => isolated::slots_for(size, cores, memory).unwrap_or(if cores >= 8 { 2 } else { 1 }),
+        None => {
+            if cores >= 8 {
+                2
+            } else {
+                1
+            }
+        }
     })
 }
 
@@ -151,17 +108,7 @@ pub async fn command(args: Args) -> i32 {
         events::start();
     }
     crate::ui::intro("Kinhin Relay");
-    let cores = sys::cpu_count();
-    let memory = sys::total_memory().await;
-    let prepared =
-        isolated::parse_size(args.cpus.as_deref(), args.memory.as_deref(), cores, memory).and_then(
-            |size| {
-                let slots = concurrency(args.concurrency.as_deref(), size, cores, memory)?;
-                isolated::check_fits(size, slots, memory)?;
-                Ok((size, slots))
-            },
-        );
-    let (size, slots) = match prepared {
+    let slots = match concurrency(args.concurrency.as_deref(), sys::cpu_count()) {
         Ok(p) => p,
         Err(e) => {
             fail(&e);
@@ -184,7 +131,7 @@ pub async fn command(args: Args) -> i32 {
         return 1;
     }
     let code = loop {
-        match connect_machine(&args, size, slots).await {
+        match connect_machine(&args, slots).await {
             Ok(Some(code)) => break code,
             // Signed out before coming online: sign in again.
             Ok(None) => continue,
@@ -205,52 +152,13 @@ pub async fn command(args: Args) -> i32 {
 struct Current {
     runner_version: String,
     host: Vec<PathBuf>,
-    vm: Option<Arc<Isolation>>,
     running: u32,
 }
 
 /// Ok(Some(exit code)) when done, Ok(None) to sign in again.
-async fn connect_machine(args: &Args, size: Wanted, slots: u32) -> Result<Option<i32>, Error> {
+async fn connect_machine(args: &Args, slots: u32) -> Result<Option<i32>, Error> {
     let share = share::arg(args.share.as_deref())?;
-    let vm_flag = [
-        ("macos", args.macos),
-        ("image", args.image.is_some()),
-        ("local-network", args.local_network),
-    ]
-    .into_iter()
-    .find(|(_, on)| *on)
-    .map(|(f, _)| f)
-    .or(if size.cpus.is_some() {
-        Some("cpus")
-    } else if size.memory_gb.is_some() {
-        Some("memory")
-    } else {
-        None
-    });
-    if let (Some(false), Some(flag)) = (args.isolated, vm_flag) {
-        return Err(Error::new(
-            "USAGE",
-            format!("--{flag} doesn't go with --no-isolated."),
-        ));
-    }
-    let (runner_os, arch) = install::platform()?;
-    let host_os = if runner_os == "osx" { "macos" } else { "linux" };
-    let asked = args.isolated == Some(true) || vm_flag.is_some();
-    if asked && let Some(reason) = isolated::unsupported_reason().await {
-        return Err(Error::new("ISOLATED_UNSUPPORTED", reason));
-    }
-    let state = if asked || args.isolated == Some(false) {
-        None
-    } else {
-        Some(isolated::state().await)
-    };
-    let use_vms = asked || state == Some(isolated::State::Ready);
-    // Jobs in VMs run on Linux. With --macos the Mac offers both.
-    let (os, place) = match (use_vms, args.macos) {
-        (false, _) => (host_os, None),
-        (true, true) => (host_os, Some(Place { os: "linux", arch })),
-        (true, false) => ("linux", None),
-    };
+    let (os, arch) = install::platform()?;
 
     let mut saved =
         credentials::read().map_err(|e| Error::new("CREDENTIALS_UNREADABLE", e.to_string()))?;
@@ -283,131 +191,21 @@ async fn connect_machine(args: &Args, size: Wanted, slots: u32) -> Result<Option
     // Run inside a repo that isn't set up yet, offer to route its jobs here (`kinhin-relay init`).
     // Only when someone is at the terminal to answer.
     if ui::can_ask() {
-        let _ = tokio::task::spawn_blocking(move || crate::init::offer_setup(use_vms)).await;
+        let _ = tokio::task::spawn_blocking(crate::init::offer_setup).await;
     }
-
-    // Someone at the terminal hears about a newer CLI now, and again each day `connect` stays up.
-    // The check runs in the background and never holds up connecting.
-    let update_notices = (ui::interactive() && !events::on() && std::env::var_os("CI").is_none())
-        .then(|| {
-            tokio::spawn(async {
-                loop {
-                    if let Ok(Some(latest)) =
-                        tokio::task::spawn_blocking(crate::update_check::check).await
-                    {
-                        ui::warn(&crate::update_check::notice(&latest));
-                    }
-                    tokio::time::sleep(crate::update_check::CHECK_INTERVAL).await;
-                }
-            })
-        });
 
     let home = credentials::home();
     let runners = home.join("runner");
     let log = |line: &str| events::log(line);
-    let on_host = !use_vms || args.macos;
     let current = Arc::new(Mutex::new(Current {
         runner_version: String::new(),
         host: Vec::new(),
-        vm: None,
         running: 0,
     }));
-
-    let firewall = use_vms && isolated::firewall_installed();
-    let debug = use_vms.then(|| isolated::DebugLog::start(&home));
-    let mut vm_size = None;
-    if let Some(debug) = &debug {
-        if firewall {
-            log(if args.local_network {
-                "The firewall on this Mac is on, so --local-network has no effect. Turn it off with `kinhin-relay firewall off`."
-            } else {
-                "The firewall on this Mac is on."
-            });
-            if crate::firewall::outdated() {
-                log(
-                    "The firewall on this Mac is from an older version of kinhin-relay. Run `kinhin-relay firewall on` again to update it.",
-                );
-            }
-        }
-        let runner_version = if args.image.is_some() {
-            String::from("custom")
-        } else {
-            let r = runners.clone();
-            blocking(move || install::latest_version(&r, &events::log)).await?
-        };
-        let limits = cache_limits(args)?;
-        let cache = limits.map(|limits| {
-            let cache = isolated::cache::Cache::new(isolated::cache::root(&home), limits);
-            let start = cache.clone();
-            tokio::task::spawn_blocking(move || {
-                start.set_up();
-                start.trim_in_background();
-            });
-            cache
-        });
-        let isolation = isolated::prepare(isolated::Prepare {
-            slots,
-            image: args.image.clone(),
-            local_network: args.local_network && !firewall,
-            size,
-            log: &log,
-            debug: debug.clone(),
-            home: home.clone(),
-            runner_version,
-            keep: Vec::new(),
-            cache,
-        })
-        .await?;
-        log(&format!(
-            "Each job runs in its own Linux VM with {} CPUs and {} GB of memory.",
-            isolation.cpus, isolation.memory_gb
-        ));
-        if isolation.local_network {
-            log("Jobs can reach this Mac and your local network.");
-        }
-        if isolation.cache.is_some() {
-            log(&format!(
-                "Jobs keep tool caches and Docker images between runs in {}. Only default-branch jobs save to them. Turn them off with --no-cache.",
-                isolated::cache::root(&home).display()
-            ));
-        }
-        log(&format!(
-            "If something goes wrong, {} has the details.",
-            debug.path.display()
-        ));
-        if !args.macos {
-            log(
-                "Jobs run in a Linux VM on this Mac. To take macOS jobs too, run `kinhin-relay connect --macos`.",
-            );
-        }
-        vm_size = Some(VmSize {
-            cpus: isolation.cpus,
-            memory_gb: isolation.memory_gb,
-            cache_gb: limits.map_or(0, |l| l.repo_gb),
-            docker_cache_gb: limits.and_then(|l| l.docker_gb).unwrap_or(0),
-        });
-        let mut now = current.lock().unwrap();
-        if !args.macos {
-            now.runner_version.clone_from(&isolation.runner_version);
-        }
-        now.vm = Some(Arc::new(isolation));
-    }
-    if on_host {
+    {
         let r = runners.clone();
         let runner = blocking(move || install::ensure(&r, &events::log)).await?;
         use_runner(&current, &runner, slots).await?;
-        if let Some(hint) = state.filter(|_| !use_vms).and_then(isolated::setup_hint) {
-            crate::ui::warn(&hint);
-        }
-        if args.macos {
-            crate::ui::warn(
-                "Linux jobs run in a VM. macOS jobs run on this Mac itself, where they can read your files. Only take macOS jobs from repos you trust.",
-            );
-        } else if args.isolated == Some(false) {
-            crate::ui::warn(
-                "Jobs run on this machine itself, where they can read your files. Only take jobs from repos you trust.",
-            );
-        }
     }
     log(&if slots == 1 {
         "Running 1 job at a time. Change with --concurrency.".to_string()
@@ -417,21 +215,12 @@ async fn connect_machine(args: &Args, size: Wanted, slots: u32) -> Result<Option
     let device = crate::device::detect().await;
 
     let (stop_tx, stop_rx) = watch::channel(false);
-    // An image given with --image brings its own runner, so the VMs keep it.
-    let update_vms = use_vms && args.image.is_none();
-    let updater = (on_host || update_vms).then(|| {
-        tokio::spawn(keep_runner_updated(UpdateContext {
-            current: current.clone(),
-            runners: runners.clone(),
-            slots,
-            on_host,
-            vms: update_vms,
-            macos: args.macos,
-            size,
-            home: home.clone(),
-            stop: stop_rx.clone(),
-        }))
-    });
+    let updater = tokio::spawn(keep_runner_updated(UpdateContext {
+        current: current.clone(),
+        runners: runners.clone(),
+        slots,
+        stop: stop_rx.clone(),
+    }));
 
     // Ctrl-C (or SIGINT to the group) goes offline and lets a running job's runner clean up; a
     // second one exits on the spot.
@@ -467,29 +256,28 @@ async fn connect_machine(args: &Args, size: Wanted, slots: u32) -> Result<Option
         rotates_token: true,
         hears_waiting: true,
         slots,
-        isolated: place,
-        vm: vm_size,
+        isolated: None,
+        vm: None,
     };
     let run_job: RunJob = {
         let current = current.clone();
-        let isolated_only = use_vms && !args.macos;
         Arc::new(move |run: Run, slot: u32, report: Report| {
             let current = current.clone();
             Box::pin(async move {
-                // A job sent for a VM never runs on this machine itself.
-                let launcher = {
-                    let now = current.lock().unwrap();
-                    if run.isolated || isolated_only {
-                        now.vm.clone().map(Launcher::Vm)
-                    } else {
-                        now.host.get(slot as usize - 1).cloned().map(Launcher::Host)
-                    }
+                // This machine has no VMs, so it never runs a job sent for one.
+                let dir = if run.isolated {
+                    None
+                } else {
+                    current.lock().unwrap().host.get(slot as usize - 1).cloned()
                 };
-                let Some(launcher) = launcher else {
+                let Some(dir) = dir else {
                     report(JobUpdate {
                         route_id: run.route_id,
                         state: JobState::Failed,
-                        message: Some("The job was sent for a VM, and this machine isn't running jobs in one.".into()),
+                        message: Some(
+                            "The job was sent for a VM, and this machine doesn't run jobs in one."
+                                .into(),
+                        ),
                         usage: None,
                     });
                     return;
@@ -500,7 +288,7 @@ async fn connect_machine(args: &Args, size: Wanted, slots: u32) -> Result<Option
                     (String::new(), String::new())
                 };
                 current.lock().unwrap().running += 1;
-                job::run(launcher, run, slot, prefix, report, note).await;
+                job::run(dir, run, slot, prefix, report, note).await;
                 current.lock().unwrap().running -= 1;
             })
         })
@@ -527,12 +315,7 @@ async fn connect_machine(args: &Args, size: Wanted, slots: u32) -> Result<Option
     .await;
     let _ = stop_tx.send(true);
     crate::live::end();
-    if let Some(u) = update_notices {
-        u.abort();
-    }
-    if let Some(u) = updater {
-        u.abort();
-    }
+    updater.abort();
     if let Some(c) = commands {
         c.abort();
     }
@@ -571,7 +354,7 @@ async fn connect_machine(args: &Args, size: Wanted, slots: u32) -> Result<Option
         }
         End::Rejected(m) => {
             ui::error(&format!("The gateway rejected this CLI: {m}"));
-            ui::outro("Update it with `npx kinhin-relay@latest connect`.");
+            ui::outro("Update the CLI and run `kinhin-relay connect` again.");
         }
     }
     Ok(Some(code))
@@ -643,7 +426,7 @@ async fn enroll(
         ui::warn(&notice);
     } else {
         ui::info(&format!(
-            "Runs jobs in {}.\nChange with: kinhin-relay workspaces",
+            "Runs jobs in {}. Change them on the Runners page.",
             whoami::names(&workspaces)
         ));
     }
@@ -655,7 +438,7 @@ async fn enroll(
             choice = ask_sharing(&workspaces);
         } else {
             ui::info(
-                "Only jobs you started run here. `kinhin-relay share anyone` lets teammates' jobs run here too.",
+                "Only jobs you started run here. To let teammates' jobs run here too, run `kinhin-relay connect --share anyone`.",
             );
         }
     }
@@ -682,7 +465,9 @@ fn ask_sharing(workspaces: &[login::Workspace]) -> Option<Share> {
         Some(0) => Some(Share::OnlyMe),
         Some(_) => Some(Share::Anyone),
         None => {
-            ui::info("Keeping only-me. Change it any time with `kinhin-relay share`.");
+            ui::info(
+                "Keeping only-me. Change it any time with `kinhin-relay connect --share anyone`.",
+            );
             None
         }
     }
@@ -699,7 +484,7 @@ async fn apply_sharing(
     match tokio::task::spawn_blocking(move || share::set(&c, share)).await {
         Ok(share::Outcome::Ok(now)) => ui::info(&format!("Sharing: {}", now.summary(&scope))),
         Ok(share::Outcome::Failed(reason)) => ui::warn(&format!(
-            "Couldn't set sharing: {reason}. Run `kinhin-relay share {}` to try again.",
+            "Couldn't set sharing: {reason}. Run `kinhin-relay connect --share {}` to try again.",
             share.choice()
         )),
         _ => {}
@@ -724,18 +509,6 @@ pub async fn login_command(args: &[String]) -> i32 {
     let result = async {
         let args = Args::parse(args)?;
         if args.concurrency.is_some()
-            || args.isolated.is_some()
-            || args.macos
-            || args.cpus.is_some()
-            || args.memory.is_some()
-            || args.image.is_some()
-            || args.local_network
-            || args.no_cache
-            || args.cache_gb.is_some()
-            || args.cache_total_gb.is_some()
-            || args.cache_days.is_some()
-            || args.no_docker_cache
-            || args.docker_cache_gb.is_some()
             || args.events
         {
             return Err(Error::new(
@@ -781,9 +554,7 @@ pub async fn login_command(args: &[String]) -> i32 {
             )),
             None => {}
         }
-        let (os, arch) = install::platform()?;
-        let os = if os == "osx" { "macos" } else { "linux" };
-        enroll(&server, args.name, (os, arch), share).await?;
+        enroll(&server, args.name, install::platform()?, share).await?;
         ui::outro("Run `kinhin-relay connect` to put this machine online.");
         Ok(())
     }
@@ -802,9 +573,7 @@ pub async fn login_command(args: &[String]) -> i32 {
 /// online.
 pub async fn sign_in_for_init() -> Result<(), Error> {
     let server = server_for(None, None)?;
-    let (os, arch) = install::platform()?;
-    let os = if os == "osx" { "macos" } else { "linux" };
-    enroll(&server, None, (os, arch), None).await?;
+    enroll(&server, None, install::platform()?, None).await?;
     Ok(())
 }
 
@@ -856,11 +625,6 @@ struct UpdateContext {
     current: Arc<Mutex<Current>>,
     runners: PathBuf,
     slots: u32,
-    on_host: bool,
-    vms: bool,
-    macos: bool,
-    size: Wanted,
-    home: PathBuf,
     stop: watch::Receiver<bool>,
 }
 
@@ -899,36 +663,9 @@ async fn keep_runner_updated(ctx: UpdateContext) {
 }
 
 async fn update(ctx: &UpdateContext, version: &str) -> Result<(), Error> {
-    if ctx.vms {
-        let old = ctx.current.lock().unwrap().vm.clone();
-        if let Some(old) = old {
-            let isolation = isolated::prepare(isolated::Prepare {
-                slots: ctx.slots,
-                image: None,
-                local_network: old.local_network,
-                size: ctx.size,
-                log: &|l: &str| events::log(l),
-                debug: old.debug.clone(),
-                home: ctx.home.clone(),
-                runner_version: version.to_string(),
-                // Jobs may still be running from the old images.
-                keep: vec![old.base.clone(), old.image.clone()],
-                cache: old.cache.clone(),
-            })
-            .await?;
-            let mut now = ctx.current.lock().unwrap();
-            if !ctx.macos {
-                now.runner_version = version.to_string();
-            }
-            now.vm = Some(Arc::new(isolation));
-        }
-    }
-    if ctx.on_host {
-        let (r, v) = (ctx.runners.clone(), version.to_string());
-        let runner = blocking(move || install::install_version(&r, &v)).await?;
-        use_runner(&ctx.current, &runner, ctx.slots).await?;
-    }
-    Ok(())
+    let (r, v) = (ctx.runners.clone(), version.to_string());
+    let runner = blocking(move || install::install_version(&r, &v)).await?;
+    use_runner(&ctx.current, &runner, ctx.slots).await
 }
 
 #[cfg(test)]
@@ -937,46 +674,23 @@ mod tests {
 
     #[test]
     fn parses_flags() {
-        let args: Vec<String> = [
-            "--events",
-            "--concurrency=3",
-            "--share",
-            "anyone",
-            "--no-isolated",
-        ]
-        .map(String::from)
-        .into();
+        let args: Vec<String> = ["--events", "--concurrency=3", "--share", "anyone"]
+            .map(String::from)
+            .into();
         let parsed = Args::parse(&args).unwrap();
         assert!(parsed.events);
         assert_eq!(parsed.concurrency.as_deref(), Some("3"));
         assert_eq!(parsed.share.as_deref(), Some("anyone"));
-        assert_eq!(parsed.isolated, Some(false));
+        assert!(Args::parse(&["--isolated".to_string()]).is_err());
         assert!(Args::parse(&["--bogus".to_string()]).is_err());
         assert!(Args::parse(&["--server".to_string()]).is_err());
     }
 
     #[test]
     fn picks_concurrency() {
-        let gb = 1u64 << 30;
-        assert_eq!(concurrency(None, Wanted::default(), 8, 16 * gb).unwrap(), 2);
-        assert_eq!(concurrency(None, Wanted::default(), 4, 16 * gb).unwrap(), 1);
-        assert_eq!(
-            concurrency(
-                None,
-                Wanted {
-                    cpus: Some(2),
-                    memory_gb: None
-                },
-                8,
-                16 * gb
-            )
-            .unwrap(),
-            4
-        );
-        assert_eq!(
-            concurrency(Some("5"), Wanted::default(), 8, 16 * gb).unwrap(),
-            5
-        );
-        assert!(concurrency(Some("0"), Wanted::default(), 8, 16 * gb).is_err());
+        assert_eq!(concurrency(None, 8).unwrap(), 2);
+        assert_eq!(concurrency(None, 4).unwrap(), 1);
+        assert_eq!(concurrency(Some("5"), 8).unwrap(), 5);
+        assert!(concurrency(Some("0"), 8).is_err());
     }
 }

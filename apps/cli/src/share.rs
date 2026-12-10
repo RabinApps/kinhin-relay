@@ -1,4 +1,4 @@
-//! Who can run jobs on this machine: `kinhin-relay share`, `connect --share`. The CLI says only-me
+//! Who can run jobs on this machine: `connect --share` and `login --share`. The CLI says only-me
 //! and anyone; the gateway stores only_me and anyone.
 
 use crate::api::{self, Reply};
@@ -112,78 +112,6 @@ pub fn set(credentials: &Credentials, share: Share) -> Outcome {
         Reply::Status(status, body) => Outcome::Failed(api::failure_reason(server, status, &body)),
         Reply::Unreachable(reason) => Outcome::Failed(reason),
     }
-}
-
-/// `kinhin-relay share [only-me|anyone]`: shows the setting, or changes it.
-pub fn command(credentials: &Credentials, value: Option<&str>) -> Result<(), Error> {
-    let name = &credentials.machine.name;
-    let Some(value) = value else {
-        return show(credentials);
-    };
-    let share = Share::parse(value).ok_or_else(|| {
-        Error::new(
-            "USAGE",
-            "Use `kinhin-relay share only-me` or `kinhin-relay share anyone`.",
-        )
-    })?;
-    match set(credentials, share) {
-        Outcome::Ok(now) => {
-            println!(
-                "{name} is now a {}: it {}.",
-                now.kind(),
-                now.meaning("your workspaces")
-            );
-            Ok(())
-        }
-        Outcome::Revoked => Err(revoked(name)),
-        Outcome::Failed(reason) => Err(Error::new(
-            "SHARE_FAILED",
-            format!("Couldn't change sharing for {name}: {reason}."),
-        )),
-    }
-}
-
-fn show(credentials: &Credentials) -> Result<(), Error> {
-    use crate::whoami::{self, Identity};
-    let name = &credentials.machine.name;
-    let identity = match whoami::fetch(credentials) {
-        Identity::Ok(identity) => identity,
-        Identity::Revoked => return Err(revoked(name)),
-        Identity::Unverified(reason) => {
-            return Err(Error::new(
-                "SHARE_FAILED",
-                format!("Couldn't check sharing for {name}: {reason}."),
-            ));
-        }
-    };
-    let Some(share) = identity["machine"]["sharing"]
-        .as_str()
-        .and_then(Share::from_sharing)
-    else {
-        return Err(Error::new(
-            "SHARE_UNSUPPORTED",
-            format!("{} doesn't support sharing yet.", credentials.server),
-        ));
-    };
-    let workspaces = crate::login::read_workspaces(&identity);
-    let scope = whoami::scope(&workspaces);
-    let other = match share {
-        Share::OnlyMe => "anyone",
-        Share::Anyone => "only-me",
-    };
-    println!(
-        "{name} is a {} ({}): it {}.",
-        share.kind(),
-        share.choice(),
-        share.meaning(&scope)
-    );
-    if workspaces.is_empty() {
-        println!("{name} isn't in a workspace yet, so this matters once it is.");
-    } else if workspaces.iter().all(|w| w.member_count == Some(1)) {
-        println!("Nobody else is in {scope} yet, so this matters once a teammate joins.");
-    }
-    println!("Change it with `kinhin-relay share {other}`.");
-    Ok(())
 }
 
 pub fn revoked(name: &str) -> Error {

@@ -21,21 +21,12 @@ pub struct Reading {
 pub enum Source {
     /// The runner process and everything under it, on this machine.
     Tree { pid: u32, cpus: u32, memory_mb: u64 },
-    /// A VM, read with `container stats`.
-    Vm {
-        name: String,
-        cpus: u32,
-        memory_mb: u64,
-    },
 }
 
 impl Source {
     fn capacity(&self) -> (u32, u64) {
         match self {
             Source::Tree {
-                cpus, memory_mb, ..
-            }
-            | Source::Vm {
                 cpus, memory_mb, ..
             } => (*cpus, *memory_mb),
         }
@@ -46,20 +37,6 @@ impl Source {
             Source::Tree { pid, cpus, .. } => {
                 let output = sys::run("ps", &["-A", "-o", "pid=,ppid=,%cpu=,rss="]).await?;
                 tree_reading(&output, *pid, *cpus)
-            }
-            Source::Vm { name, cpus, .. } => {
-                let output = sys::run(
-                    &crate::isolated::container_command(),
-                    &["stats", "--format", "json", "--no-stream", name],
-                )
-                .await?;
-                let stats: serde_json::Value = serde_json::from_str(&output).ok()?;
-                let cpu = stats[0]["cpuUtilization"].as_f64()?;
-                let memory = stats[0]["memoryUsageBytes"].as_f64()?;
-                Some(Reading {
-                    cpu: cpu / f64::from(*cpus),
-                    memory_bytes: memory as u64,
-                })
             }
         }
     }

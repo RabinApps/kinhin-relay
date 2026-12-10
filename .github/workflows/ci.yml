@@ -75,8 +75,8 @@ jobs:
       # would surprise someone after merge, so catch it here.
       - run: nub run tegami:lint
 
-  # The CLI, which npm ships and the Mac menu bar app bundles. Its own job, beside `check`, so
-  # its Rust build doesn't wait behind the TypeScript checks. It needs Node but not nub.
+  # The Linux CLI. Its own job, beside `check`, so its Rust build doesn't wait behind the
+  # TypeScript checks. It needs Node but not nub. Its release is parked (publish-npm.yml).
   cli:
     name: Test the Rust CLI
     if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
@@ -94,8 +94,7 @@ jobs:
         if: github.event_name == 'pull_request'
         run: |
           if git diff --quiet HEAD^1 HEAD -- apps/cli packages/machine-protocol/src/contract/socket.ts \
-            packages/providers/src scripts/npm-packages.mjs scripts/smoke-npm-package.sh \
-            scripts/smoke-cli-binary.sh .github/workflows/ci.yml; then
+            packages/providers/src scripts/smoke-cli-binary.sh .github/workflows/ci.yml; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
@@ -115,14 +114,13 @@ jobs:
           cargo fmt --check
           cargo clippy --locked --all-targets -- -D warnings
           cargo test --locked
-      # What npm ships: `kinhin-relay` and the package with this platform's binary, checked
-      # through the launcher with scripts/smoke-cli-binary.sh. Pull requests pack a debug build,
-      # which reuses what the tests compiled; the size-optimized release build runs on main.
-      - name: Verify npm packages
+      # The binary runs and `connect --events` keeps stdout to JSON lines. The debug build reuses
+      # what the tests compiled.
+      - name: Smoke-test the binary
         if: steps.cli.outputs.changed != 'false'
-        env:
-          CLI_PROFILE: ${{ github.event_name == 'pull_request' && 'debug' || 'release' }}
-        run: bash scripts/smoke-npm-package.sh
+        run: |
+          (cd apps/cli && cargo build --locked)
+          bash scripts/smoke-cli-binary.sh apps/cli/target/debug/kinhin-relay
 
   # The Mac app's KinhinRelayKit (what it reads from `kinhin-relay connect --events` and the CLI's
   # other JSON) builds on Linux, so its tests run here on every change to it or to the CLI. They

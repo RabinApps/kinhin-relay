@@ -1,12 +1,11 @@
 //! The jobs this machine ran, newest last, one JSON object per line in
-//! ~/.kinhin-relay/history.jsonl. `connect` appends a line when each job's runner exits, the Mac
-//! app reads the file, and `kinhin-relay history` prints it. totals.json beside it counts the jobs
+//! ~/.kinhin-relay/history.jsonl. `connect` appends a line when each job's runner exits, and
+//! apps that run `connect` can read the file. totals.json beside it counts the jobs
 //! trimmed off it.
 
-use crate::error::Error;
 use crate::protocol::{JobState, JobUsage, RunJob};
 use serde::{Deserialize, Serialize};
-use std::io::{BufRead, Write};
+use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -169,134 +168,25 @@ fn trim(file: &Path, keep: usize) {
     }
 }
 
-/// The newest `limit` jobs, newest first. Lines this version can't read are skipped.
-pub fn read(file: &Path, limit: usize) -> Vec<Entry> {
-    let Ok(f) = std::fs::File::open(file) else {
-        return Vec::new();
-    };
-    let mut entries: Vec<Entry> = std::io::BufReader::new(f)
-        .lines()
-        .map_while(Result::ok)
-        .filter_map(|line| serde_json::from_str(&line).ok())
-        .collect();
-    entries.reverse();
-    entries.truncate(limit);
-    entries
-}
-
-/// `kinhin-relay history [--json] [--limit N]`.
-pub fn command(args: &[String]) -> Result<(), Error> {
-    let mut json = false;
-    let mut limit = 20;
-    let mut rest = args.iter();
-    while let Some(arg) = rest.next() {
-        match arg.as_str() {
-            "--json" => json = true,
-            "--limit" => {
-                limit = rest
-                    .next()
-                    .and_then(|n| n.parse().ok())
-                    .filter(|n| *n > 0)
-                    .ok_or_else(|| {
-                        Error::new("INVALID_ARGUMENT", "--limit takes a number above 0.")
-                    })?;
-            }
-            other => {
-                return Err(Error::new(
-                    "INVALID_ARGUMENT",
-                    format!(
-                        "Unknown option {other:?}. Usage: kinhin-relay history [--json] [--limit N]"
-                    ),
-                ));
-            }
-        }
-    }
-    let entries = read(&path(), limit);
-    if json {
-        println!(
-            "{}",
-            serde_json::to_string_pretty(&entries).unwrap_or_else(|_| "[]".into())
-        );
-        return Ok(());
-    }
-    if entries.is_empty() {
-        println!(
-            "No jobs have run on this machine yet. Jobs show here once `kinhin-relay connect` runs one."
-        );
-        return Ok(());
-    }
-    let now = now_ms();
-    let name_width = entries
-        .iter()
-        .map(|e| title(e).chars().count())
-        .max()
-        .unwrap_or(0)
-        .min(48);
-    for entry in &entries {
-        let title = title(entry);
-        let title: String = title.chars().take(48).collect();
-        let repo = entry.repo.as_deref().unwrap_or("");
-        println!(
-            "{} {title:<name_width$}  {:<8}  {:>8}  {:>8}  {repo}",
-            mark(entry),
-            outcome(entry),
-            duration(entry.duration_ms),
-            ago(now.saturating_sub(entry.started_at_ms + entry.duration_ms)),
-        );
-    }
-    Ok(())
-}
-
-fn title(entry: &Entry) -> String {
-    match (&entry.workflow, &entry.job) {
-        (Some(workflow), Some(job)) => format!("{workflow} › {job}"),
-        (None, Some(job)) => job.clone(),
-        _ => format!("Job {}", entry.route_id),
-    }
-}
-
-/// GitHub's result, else whether the runner itself failed.
-pub fn outcome(entry: &Entry) -> String {
-    match (&entry.result, &entry.state) {
-        (Some(result), _) => result.clone(),
-        (None, JobState::Failed) => "Error".into(),
-        (None, _) => "Done".into(),
-    }
-}
-
-fn mark(entry: &Entry) -> &'static str {
-    match outcome(entry).as_str() {
-        "Succeeded" => "✓",
-        "Failed" | "Error" => "✕",
-        "Canceled" => "–",
-        _ => "•",
-    }
-}
-
-/// 45s, 4m 10s, 1h 02m.
-pub fn duration(ms: u64) -> String {
-    let secs = ms / 1000;
-    match secs {
-        0..60 => format!("{secs}s"),
-        60..3600 => format!("{}m {:02}s", secs / 60, secs % 60),
-        _ => format!("{}h {:02}m", secs / 3600, secs % 3600 / 60),
-    }
-}
-
-/// just now, 12m ago, 3h ago, 2d ago.
-pub fn ago(ms: u64) -> String {
-    let mins = ms / 60_000;
-    match mins {
-        0 => "just now".into(),
-        1..60 => format!("{mins}m ago"),
-        60..1440 => format!("{}h ago", mins / 60),
-        _ => format!("{}d ago", mins / 1440),
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::io::BufRead;
+
+    /// The newest `limit` jobs, newest first. Lines this version can't read are skipped.
+    fn read(file: &Path, limit: usize) -> Vec<Entry> {
+        let Ok(f) = std::fs::File::open(file) else {
+            return Vec::new();
+        };
+        let mut entries: Vec<Entry> = std::io::BufReader::new(f)
+            .lines()
+            .map_while(Result::ok)
+            .filter_map(|line| serde_json::from_str(&line).ok())
+            .collect();
+        entries.reverse();
+        entries.truncate(limit);
+        entries
+    }
 
     fn entry(route_id: &str) -> Entry {
         Entry::from(Finished {
@@ -404,15 +294,5 @@ mod tests {
         assert_eq!(totals.duration_ms, 6 * 250_000);
         assert_eq!(totals.since_ms, 1_000);
         std::fs::remove_dir_all(file.parent().unwrap()).unwrap();
-    }
-
-    #[test]
-    fn writes_short_times() {
-        assert_eq!(duration(45_000), "45s");
-        assert_eq!(duration(250_000), "4m 10s");
-        assert_eq!(duration(3_720_000), "1h 02m");
-        assert_eq!(ago(30_000), "just now");
-        assert_eq!(ago(12 * 60_000), "12m ago");
-        assert_eq!(ago(3 * 3_600_000), "3h ago");
     }
 }

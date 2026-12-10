@@ -23,13 +23,10 @@ pub struct Download {
     pub sha256: String,
 }
 
-/// The runner's own names for this platform: ("osx" | "linux", "x64" | "arm64").
+/// The runner's own names for this platform: ("linux", "x64" | "arm64"). The CLI only runs on
+/// Linux: on a Mac, Kinhin takes jobs instead.
 pub fn platform() -> Result<(&'static str, &'static str), Error> {
-    let os = match std::env::consts::OS {
-        "macos" => Some("osx"),
-        "linux" => Some("linux"),
-        _ => None,
-    };
+    let os = (std::env::consts::OS == "linux").then_some("linux");
     let arch = match std::env::consts::ARCH {
         "x86_64" => Some("x64"),
         "aarch64" => Some("arm64"),
@@ -41,7 +38,7 @@ pub fn platform() -> Result<(&'static str, &'static str), Error> {
         (Some(os), Some(arch)) if !root => Ok((os, arch)),
         _ => Err(Error::new(
             "UNSUPPORTED_MACHINE",
-            "Run as a regular user on macOS or Linux (x64 or arm64).",
+            "Run as a regular user on Linux (x64 or arm64). On a Mac, use Kinhin to take jobs.",
         )),
     }
 }

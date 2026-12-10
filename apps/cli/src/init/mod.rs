@@ -12,7 +12,6 @@
 //!
 //! `--plan --json` and `--apply` are what an agent setting up Kinhin Relay drives.
 
-pub mod branch;
 mod diff;
 mod repo;
 mod workflows;
@@ -96,7 +95,7 @@ fn signed_in() -> bool {
 const COMMIT_AND_PUSH: &str = "Commit and push to start routing.";
 
 /// Printed after init routes jobs (or finds them routed) for someone who has never signed in.
-const NOT_SIGNED_IN: &str = "You haven't signed in to Kinhin Relay on this computer. Run `npx kinhin-relay login` to sign in and install the GitHub App before you push, or each relay job waits for a runner and the job after it never starts.";
+const NOT_SIGNED_IN: &str = "You haven't signed in to Kinhin Relay on this computer. Run `kinhin-relay login` to sign in and install the GitHub App before you push, or each relay job waits for a runner and the job after it never starts.";
 
 impl Plan {
     /// Whether to tell the user to sign in: some job is routed (or about to be) and nobody has
@@ -550,17 +549,11 @@ pub async fn command(args: &[String]) -> i32 {
             }
         }
     }
-    // Whether jobs here would run in VMs only matters inside a checkout.
-    let in_checkout = std::env::current_dir()
-        .ok()
-        .and_then(|cwd| repo::find_root(&cwd))
-        .is_some();
-    let vm = in_checkout && crate::isolated::state().await == crate::isolated::State::Ready;
     let run = move || -> Result<Option<(Plan, Ending)>, String> {
         let cwd = std::env::current_dir().map_err(|e| e.to_string())?;
         let plan = Plan {
             exact,
-            ..plan(&cwd, vm, &allow_deploy)?
+            ..plan(&cwd, false, &allow_deploy)?
         };
         if let Some(list) = apply_list {
             return apply(&plan, &list, json).map(|()| None);
@@ -583,9 +576,9 @@ pub async fn command(args: &[String]) -> i32 {
             let mut message = ending.message;
             if ending.offer_sign_in {
                 let push = if offer_sign_in(&plan).await {
-                    "Commit and push to start routing, and run `npx kinhin-relay connect` to take jobs on this computer."
+                    "Commit and push to start routing, and run `kinhin-relay connect` to take jobs on this computer."
                 } else {
-                    "Run `npx kinhin-relay login` before you push."
+                    "Run `kinhin-relay login` before you push."
                 };
                 message = match message.strip_suffix(COMMIT_AND_PUSH) {
                     Some(start) => format!("{start}{push}"),
@@ -672,13 +665,13 @@ fn remember_declined(path: &Path, repo: &str) {
 /// could use Kinhin Relay but doesn't yet, asks once whether to set it up (default no) and runs the
 /// same picker as `init`. A "no" is remembered for that repo; `kinhin-relay init` still works.
 /// Never fails: `connect` goes online either way.
-pub fn offer_setup(vm: bool) {
+pub fn offer_setup() {
     let Ok(cwd) = std::env::current_dir() else {
         return;
     };
     // Outside a checkout there's nothing to offer. GitHub is only asked once the local checks
     // say there would be an offer, since `connect` waits on this before going online.
-    let Ok(mut plan) = local_plan(&cwd, vm, &[]) else {
+    let Ok(mut plan) = local_plan(&cwd, false, &[]) else {
         return;
     };
     if !should_offer_setup(&plan) {

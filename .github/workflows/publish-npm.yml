@@ -8,15 +8,18 @@
 #   release.
 #
 # npm trusted publishing is set up for this file name (publish-npm.yml), so
-# keep the name. There's no NPM_TOKEN secret. It runs on `main`, which this
-# repository doesn't have yet: it stays idle until the CLI is renamed and its
-# npm package and trusted publishing are set up for Kinhin Relay.
+# keep the name. There's no NPM_TOKEN secret.
+#
+# Parked until after launch: the CLI is Linux-only for now and nothing
+# publishes it. It only runs by hand, and its first job is off, so even a
+# manual run does nothing. To bring releases back, decide how the CLI ships
+# (npm or Linux binaries), drop the macOS builds from the matrix and from
+# scripts/npm-packages.mjs, add `push: branches: [master]` back under `on`,
+# and remove `if: false` from the `version` job.
 
 name: Release
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 concurrency:
@@ -29,6 +32,7 @@ permissions:
 jobs:
   version:
     name: Version or check npm
+    if: false # Parked, see the top of this file.
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
