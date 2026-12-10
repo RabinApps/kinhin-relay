@@ -76,6 +76,8 @@ jobs:
 
       # The deploy installs nothing and has no package manager, so the archive carries the built
       # site and only production dependencies.
+      # The excludes below drop what the deploy never runs: local workerd binaries, the prebuilt
+      # site's build tools and type-checkers. Each would otherwise be packed once per link to it.
       - name: Install, build the site, and prune dev dependencies
         if: steps.version.outputs.publish == 'true'
         run: |
@@ -97,6 +99,18 @@ jobs:
             tests/**
             .github/**
             *.png
+            node_modules/**/workerd/bin/workerd
+            node_modules/**/workerd-linux-64/bin/workerd
+            node_modules/**/@typescript/typescript-linux-x64/
+            node_modules/**/drizzle-kit/
+            node_modules/**/pagefind/
+            node_modules/**/@pagefind/
+            node_modules/**/@img/
+            node_modules/**/sharp/
+            node_modules/**/@astrojs/
+            node_modules/**/astro/
+            node_modules/**/satori/
+            node_modules/**/@resvg/
 
   # Pack preview only: no environment and no id-token.
   dry-run:
@@ -138,3 +152,15 @@ jobs:
             tests/**
             .github/**
             *.png
+            node_modules/**/workerd/bin/workerd
+            node_modules/**/workerd-linux-64/bin/workerd
+            node_modules/**/@typescript/typescript-linux-x64/
+            node_modules/**/drizzle-kit/
+            node_modules/**/pagefind/
+            node_modules/**/@pagefind/
+            node_modules/**/@img/
+            node_modules/**/sharp/
+            node_modules/**/@astrojs/
+            node_modules/**/astro/
+            node_modules/**/satori/
+            node_modules/**/@resvg/
