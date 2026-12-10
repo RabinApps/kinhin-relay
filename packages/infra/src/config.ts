@@ -28,9 +28,18 @@ export const deployConfig = Effect.gen(function* () {
     onNone: () => text("KINHIN_RELAY_DASHBOARD_URL"),
   });
 
+  // Serves the domain as a Cloudflare for SaaS custom hostname on a zone in this account, for a
+  // domain whose DNS lives somewhere else, such as another Cloudflare account. The domain's owner
+  // adds a CNAME from it to the origin, a hostname this deploy creates in that zone.
+  const saas = Option.all({
+    zoneId: yield* optionalText("KINHIN_RELAY_SAAS_ZONE_ID"),
+    origin: yield* optionalText("KINHIN_RELAY_SAAS_ORIGIN"),
+  });
+
   return {
     domain,
     dashboardUrl,
+    saas,
     githubAppId: yield* text("GITHUB_APP_ID"),
     githubAppSlug: yield* text("GITHUB_APP_SLUG"),
     githubAppClientId: yield* text("GITHUB_APP_CLIENT_ID"),

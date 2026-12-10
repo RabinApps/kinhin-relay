@@ -254,6 +254,61 @@ function devServer(dev: boolean): Partial<Pick<Cloudflare.Website.ViteProps, "de
   );
 }
 
+/**
+ * Where the front door serves: on workers.dev without a domain, on the domain as a Worker custom
+ * domain when its zone is in this account, or through Cloudflare for SaaS (customHostname) when
+ * KINHIN_RELAY_SAAS_ZONE_ID and KINHIN_RELAY_SAAS_ORIGIN are set.
+ */
+const hosting = (config: DeployConfig) =>
+  Option.match(config.domain, {
+    onNone: () => Effect.succeed({ workersDev: true }),
+    onSome: (host) =>
+      Option.match(config.saas, {
+        onNone: () => Effect.succeed({ domain: host, workersDev: false }),
+        onSome: ({ zoneId }) =>
+          Effect.succeed({ routes: [{ pattern: `${host}/*`, zoneId }], workersDev: false }),
+      }),
+  });
+
+/**
+ * The Cloudflare for SaaS setup for a domain whose DNS lives outside this account: an originless
+ * proxied record as the zone's fallback origin, and the domain as a custom hostname on the zone.
+ * Cloudflare validates the hostname and issues its certificate over HTTP once the domain's CNAME to
+ * the origin is in place. The deploy prints the CNAME and the optional ownership TXT record.
+ */
+const customHostname = (config: DeployConfig) =>
+  Option.match(Option.all({ host: config.domain, saas: config.saas }), {
+    onNone: () => Effect.succeed({}),
+    onSome: ({ host, saas }) =>
+      Effect.gen(function* () {
+        const origin = yield* Cloudflare.DNS.Record("saas-origin", {
+          zoneId: saas.zoneId,
+          name: saas.origin,
+          type: "AAAA",
+          content: "100::",
+          proxied: true,
+        });
+
+        yield* Cloudflare.CustomHostname.FallbackOrigin("saas-fallback-origin", {
+          zoneId: saas.zoneId,
+          origin: origin.name,
+        });
+
+        const hostname = yield* Cloudflare.CustomHostname.CustomHostname("saas-hostname", {
+          zoneId: saas.zoneId,
+          hostname: host,
+          ssl: { method: "http" },
+        });
+
+        return {
+          cname: { name: host, target: saas.origin },
+          ownershipTxt: hostname.ownershipVerification,
+          hostnameStatus: hostname.status,
+          certificateStatus: hostname.sslStatus,
+        };
+      }),
+  });
+
 export const kinhinRelay = Effect.gen(function* () {
   const stage = yield* Stage;
   const config = yield* deployConfig;
@@ -443,10 +498,7 @@ export const kinhinRelay = Effect.gen(function* () {
     main: "worker/index.ts",
     compatibility: COMPATIBILITY,
     observability: OBSERVABILITY,
-    ...Option.match(config.domain, {
-      onNone: () => ({ workersDev: true }),
-      onSome: (host) => ({ domain: host, workersDev: false }),
-    }),
+    ...(yield* hosting(config)),
     ...devServer(dev),
     assets: { runWorkerFirst: true, notFoundHandling: "single-page-application" },
     env: {
@@ -459,5 +511,5 @@ export const kinhinRelay = Effect.gen(function* () {
     },
   });
 
-  return { stage, url: web.url };
+  return { stage, url: web.url, ...(yield* customHostname(config)) };
 });
