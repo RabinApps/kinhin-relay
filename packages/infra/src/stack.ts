@@ -198,8 +198,8 @@ function dashboardOrigin(config: DeployConfig, dev: boolean) {
   );
 }
 
-// Email sign-in with a one-time code that the API logs instead of sending (apps/api/src/auth/
-// local-sign-in.ts). Only `alchemy dev` turns it on, for local work and the e2e suite.
+// One-click sign-in as a local developer (apps/api/src/auth/local-sign-in.ts). Only `alchemy dev`
+// turns it on.
 function localSignIn(dev: boolean): { LOCAL_SIGN_IN?: string } {
   return Match.value(dev).pipe(
     Match.when(true, () => ({ LOCAL_SIGN_IN: "true" })),

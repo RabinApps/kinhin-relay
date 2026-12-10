@@ -236,7 +236,7 @@ export function createAuth(
       agentGrantClaim(env),
       // Signing in with the code GitHub sends after an install (routes/github.ts /setup).
       installSignIn({ setupURL: new URL("/api/github/setup", env.BETTER_AUTH_URL).toString() }),
-      // Email codes in the terminal, only under `alchemy dev` (src/auth/local-sign-in.ts).
+      // One-click sign-in as a local developer, only under `alchemy dev` (src/auth/local-sign-in.ts).
       ...localSignIn(env),
     ],
   });

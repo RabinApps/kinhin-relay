@@ -3,7 +3,6 @@ import { CheckIcon } from "lucide-react";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Brand } from "@/components/brand";
 import { LegalNotice } from "@/components/legal-notice";
-import { LocalSignIn } from "@/components/local-sign-in";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -26,6 +25,7 @@ import {
 import { approveAgentDevice } from "@/lib/agents";
 import { describePlace } from "@/lib/device";
 import { agreedSession } from "@/lib/legal";
+import { signInLocally } from "@/lib/local-sign-in";
 import { onboardingStep, shouldOpenInstall } from "@/lib/onboarding";
 import { cn } from "@/lib/utils";
 import { usePageTitle } from "@/lib/page-title";
@@ -92,9 +92,16 @@ export const Route = createFileRoute("/device")({
     github: isGitHubOutcome(search.github) ? search.github : undefined,
     install: search.install === "opened" ? "opened" : undefined,
   }),
-  beforeLoad: async ({ location }) => ({
-    session: authDisabled ? null : await agreedSession(location.href),
-  }),
+  beforeLoad: async ({ location }) => {
+    if (authDisabled) return { session: null };
+
+    const session = await agreedSession(location.href);
+
+    // `nub run dev`: sign in as the local developer, so the code shows at once (lib/local-sign-in.ts).
+    if (!session && (await signInLocally())) return { session: await agreedSession(location.href) };
+
+    return { session };
+  },
   loaderDeps: ({ search }) => ({
     userCode: search.user_code,
     name: search.name,
@@ -245,7 +252,10 @@ function Onboarding({ loaded }: { loaded: Extract<Loaded, { kind: "review" }> })
     null,
   );
 
-  const step = onboardingStep({ hasWorkspace: loaded.workspaces.length > 0, outcome: github });
+  // `nub run dev` often has no GitHub App, and approving needs no workspace, so it goes straight on.
+  const step = import.meta.env.DEV
+    ? "approve"
+    : onboardingStep({ hasWorkspace: loaded.workspaces.length > 0, outcome: github });
 
   if (result?.action === "approved")
     return (
@@ -412,7 +422,6 @@ function SignInStep() {
             {error}
           </p>
         )}
-        {import.meta.env.DEV && <LocalSignIn next={back} />}
         <LegalNotice action="continuing" />
       </CardContent>
     </Card>
@@ -445,22 +454,8 @@ function ConnectGitHubStep({ outcome }: { outcome?: GitHubOutcome }) {
           {/* A full page load: this leaves the dashboard for GitHub's install page. */}
           <a href={githubInstallHref(back)}>Install on GitHub</a>
         </Button>
-        {import.meta.env.DEV && <SkipGitHubLocally />}
       </CardContent>
     </Card>
-  );
-}
-
-// Under `nub run dev` there is often no GitHub App. Approving needs no workspace (onboardingStep), so
-// carry on as if an org owner still has to accept the install.
-function SkipGitHubLocally() {
-  const url = new URL(window.location.href);
-  url.searchParams.set("github", "requested");
-
-  return (
-    <Button asChild variant="outline" className="w-full">
-      <a href={`${url.pathname}${url.search}`}>Approve without GitHub (local development)</a>
-    </Button>
   );
 }
 
@@ -488,6 +483,7 @@ function ApproveStep({
   const [error, setError] = useState<string | null>(null);
   // Only reachable with no workspace after a request to an org's owners (onboardingStep).
   const awaitingOwner = !agent && workspaces.length === 0;
+  const awaitingInstall = awaitingOwner && (!import.meta.env.DEV || outcome === "requested");
 
   const [picked, setPicked] = useState(
     () => new Set(workspaces.filter((workspace) => agent || !workspace.joined).map((w) => w.id)),
@@ -560,7 +556,7 @@ function ApproveStep({
               GitHub account connected.
             </p>
           )}
-          {awaitingOwner && (
+          {awaitingInstall && (
             <p
               role="status"
               className="rounded-md border border-run-edge bg-run/15 px-3 py-2 text-sm"
