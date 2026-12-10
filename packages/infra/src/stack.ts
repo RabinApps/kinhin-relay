@@ -1,7 +1,7 @@
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as Cloudflare from "@alchemy.run/cloudflare";
-import { ALCHEMY_DEV, Stage } from "alchemy";
+import { ALCHEMY_DEV, makeRandom, Stage } from "alchemy";
 import * as Output from "alchemy/Output";
 import { Self } from "alchemy/Self";
 import * as Effect from "effect/Effect";
@@ -53,13 +53,35 @@ const present = <A, B>(name: string, value: Option.Option<A>, as: (value: A) => 
 
 const same = <A>(value: A) => value;
 
+/**
+ * A machine secret that a deploy leaves empty gets a random 32-byte value. Alchemy keeps it in
+ * state, so later deploys keep the same one. `encode` turns the hex text into the form the app reads.
+ */
+const generated = (
+  id: string,
+  value: Redacted.Redacted<string>,
+  encode: (hex: string) => string = same,
+) =>
+  Match.value(Redacted.value(value) === "").pipe(
+    Match.when(false, () => Effect.succeed(Output.asOutput(value))),
+    Match.orElse(() =>
+      Effect.map(makeRandom(id, { bytes: 32 }), (random) =>
+        random.pipe(Output.map((text) => Redacted.make(encode(Redacted.value(text))))),
+      ),
+    ),
+  );
+
+const hexToBase64 = (hex: string) => Buffer.from(hex, "hex").toString("base64");
+
 /** Secrets the API and webhooks Workers read from the Secrets Store. */
-const storeSecrets = (config: DeployConfig) =>
+const storeSecrets = (config: DeployConfig, dev: boolean) =>
   Effect.gen(function* () {
     const store = yield* Cloudflare.SecretsStore.Store("secrets");
 
-    const secret = (name: string, value: Redacted.Redacted<string>) =>
-      Cloudflare.SecretsStore.Secret(name, { store, name, value });
+    const secret = (
+      name: string,
+      value: Redacted.Redacted<string> | Output.Output<Redacted.Redacted<string>>,
+    ) => Cloudflare.SecretsStore.Secret(name, { store, name, value });
 
     // Every secret is bound, empty when unset, so the Workers read an empty value rather than a
     // missing binding.
@@ -83,7 +105,16 @@ const storeSecrets = (config: DeployConfig) =>
           "GITHUB_SPEND_WEBHOOK_SECRET",
           config.githubSpendWebhookSecret,
         ),
-        PROVIDER_TOKEN_KEY: secret("PROVIDER_TOKEN_KEY", config.providerTokenKey),
+        // AES-256-GCM key, 32 bytes in base64 (apps/api/src/providers/connections/provider-tokens.ts).
+        PROVIDER_TOKEN_KEY: Effect.flatMap(
+          Match.value(dev).pipe(
+            Match.when(true, () => Effect.succeed(Output.asOutput(config.providerTokenKey))),
+            Match.orElse(() =>
+              generated("provider-token-key", config.providerTokenKey, hexToBase64),
+            ),
+          ),
+          (value) => secret("PROVIDER_TOKEN_KEY", value),
+        ),
         BOAT_OAUTH_CLIENT_SECRET: secret(
           "BOAT_OAUTH_CLIENT_SECRET",
           Option.getOrElse(config.boatOauthClientSecret, () => Redacted.make("")),
@@ -179,14 +210,14 @@ function durableObjectOf(api: Cloudflare.Worker, logicalId: string, className: s
   return namespace as unknown as Cloudflare.DurableObject;
 }
 
-// Sessions need a secret. `alchemy dev` signs local ones with a fixed value when none is set; a
-// deploy can't get this far without one (missingForDeploy).
+// Sessions need a secret. `alchemy dev` signs local ones with a fixed value when none is set, and a
+// deploy generates one that later deploys keep.
 function authSecret(config: DeployConfig, dev: boolean) {
   return Match.value({ dev, empty: Redacted.value(config.betterAuthSecret) === "" }).pipe(
     Match.when({ dev: true, empty: true }, () =>
-      Redacted.make("kinhin-relay-local-dev-only-secret"),
+      Effect.succeed(Output.asOutput(Redacted.make("kinhin-relay-local-dev-only-secret"))),
     ),
-    Match.orElse(() => config.betterAuthSecret),
+    Match.orElse(() => generated("better-auth-secret", config.betterAuthSecret)),
   );
 }
 
@@ -251,7 +282,7 @@ export const kinhinRelay = Effect.gen(function* () {
   });
 
   const flags = yield* Cloudflare.Flagship.App("flags", { name: prefix });
-  const secrets = yield* storeSecrets(config);
+  const secrets = yield* storeSecrets(config, dev);
   const archives = yield* archive(prefix, config);
 
   const durableObjects = Object.fromEntries(
@@ -321,7 +352,7 @@ export const kinhinRelay = Effect.gen(function* () {
       BETTER_AUTH_URL: dashboardUrl,
       DASHBOARD_URL: dashboardUrl,
       AGENTS_MCP_URL: dashboardUrl === "" ? "" : `${dashboardUrl}/mcp`,
-      BETTER_AUTH_SECRET: authSecret(config, dev),
+      BETTER_AUTH_SECRET: yield* authSecret(config, dev),
       GITHUB_APP_ID: config.githubAppId,
       GITHUB_APP_SLUG: config.githubAppSlug,
       GITHUB_APP_CLIENT_ID: config.githubAppClientId,
@@ -384,10 +415,11 @@ export const kinhinRelay = Effect.gen(function* () {
     },
   });
 
-  // The landing pages at / and the docs at /docs, built by Astro.
+  // The landing pages at / and the docs at /docs, built by Astro. The alchemy.new archive ships
+  // them prebuilt with a .prebuilt marker, because its deploy has no package manager to build with.
   const site = yield* Cloudflare.Website.StaticSite("site", {
     name: `${prefix}-site`,
-    command: "nub run build",
+    command: "test -f .prebuilt || nub run build",
     cwd: app("apps/site"),
     outdir: app("apps/site/dist"),
     main: app("apps/site/worker/index.ts"),

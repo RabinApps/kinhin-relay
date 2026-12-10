@@ -87,5 +87,4 @@ export const missingForDeploy = (config: DeployConfig) =>
     ["GITHUB_APP_CLIENT_SECRET", Redacted.value(config.githubAppClientSecret)],
     ["GITHUB_APP_PRIVATE_KEY", Redacted.value(config.githubAppPrivateKey)],
     ["GITHUB_WEBHOOK_SECRET", Redacted.value(config.githubWebhookSecret)],
-    ["BETTER_AUTH_SECRET", Redacted.value(config.betterAuthSecret)],
   ].flatMap(([name, value]) => (value === "" ? [name] : []));

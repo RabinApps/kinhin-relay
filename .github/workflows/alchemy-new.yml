@@ -1,0 +1,140 @@
+name: alchemy.new
+
+# Publishes the version in VERSION to the alchemy.new registry as rabinapps/kinhin-relay, once CI
+# passes on master. A version that is already published is skipped, so bump VERSION to release.
+# Pull requests pack the same archive as a dry run, with no registry access.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [master]
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+
+concurrency:
+  group: alchemy-new-${{ github.head_ref || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  LEFTHOOK: "0"
+
+jobs:
+  # The only job that requests id-token or uses the alchemy-new environment. Forks don't publish.
+  publish:
+    name: Publish to alchemy.new
+    if: >-
+      github.repository == 'RabinApps/kinhin-relay' &&
+      github.ref == 'refs/heads/master' &&
+      (github.event_name == 'workflow_dispatch' || (
+        github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.head_repository.full_name == github.repository
+      ))
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: alchemy-new
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+
+      - name: Skip a version that is already published
+        id: version
+        run: |
+          set -euo pipefail
+          if [ ! -f VERSION ]; then
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::No VERSION file yet, so nothing is published."
+            exit 0
+          fi
+          version="$(tr -d '[:space:]' < VERSION)"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          status=$(curl -s -o /dev/null -w '%{http_code}' "https://alchemy.new/v1/packages/rabinapps/kinhin-relay/versions/$version")
+          if [ "$status" = "200" ]; then
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::rabinapps/kinhin-relay $version is already published. Bump VERSION to release."
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.version.outputs.publish == 'true'
+        uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+      - if: steps.version.outputs.publish == 'true'
+        uses: nubjs/setup-nub@v0
+        with:
+          nub-version: 0.11.2
+
+      # The deploy installs nothing and has no package manager, so the archive carries the built
+      # site and only production dependencies.
+      - name: Install, build the site, and prune dev dependencies
+        if: steps.version.outputs.publish == 'true'
+        run: |
+          nub install --frozen-lockfile
+          (cd apps/site && nub run build && touch .prebuilt)
+          nub prune --prod
+
+      - name: Publish to alchemy.new
+        if: steps.version.outputs.publish == 'true'
+        uses: SolZeroAI/alchemy-new-publish-action@v1
+        with:
+          version: ${{ steps.version.outputs.version }}
+          exclude: |
+            **/*.map
+            apps/cli/**
+            apps/mac/**
+            plugins/**
+            skills/**
+            tests/**
+            .github/**
+            *.png
+
+  # Pack preview only: no environment and no id-token.
+  dry-run:
+    name: Dry-run alchemy.new package
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.draft == false &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+      - uses: nubjs/setup-nub@v0
+        with:
+          nub-version: 0.11.2
+
+      - name: Install, build the site, and prune dev dependencies
+        run: |
+          nub install --frozen-lockfile
+          (cd apps/site && nub run build && touch .prebuilt)
+          nub prune --prod
+
+      - name: Dry-run publish to alchemy.new
+        uses: SolZeroAI/alchemy-new-publish-action@v1
+        with:
+          version: 0.0.0-dry-run
+          dry-run: true
+          exclude: |
+            **/*.map
+            apps/cli/**
+            apps/mac/**
+            plugins/**
+            skills/**
+            tests/**
+            .github/**
+            *.png

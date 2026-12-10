@@ -9,9 +9,9 @@
     "github": "RabinApps",
   },
   "source": {
-    "kind": "github",
-    "repository": "RabinApps/kinhin-relay",
-    "ref": "master",
+    "kind": "registry",
+    "org": "rabinapps",
+    "project": "kinhin-relay",
   },
   "deployment": {
     "entrypoint": "packages/infra/alchemy.run.ts",
@@ -78,16 +78,15 @@
     {
       "name": "BETTER_AUTH_SECRET",
       "label": "Session secret",
-      "description": "Signs dashboard sessions. alchemy.new generates one.",
-      "required": true,
+      "description": "Optional. Signs dashboard sessions. When you leave it empty, the first deploy creates one and later deploys keep it.",
+      "required": false,
       "secret": true,
       "type": "string",
-      "generate": "password",
     },
     {
       "name": "PROVIDER_TOKEN_KEY",
       "label": "Provider token key",
-      "description": "Optional. A base64 AES-256 key that encrypts provider API keys you paste into the dashboard.",
+      "description": "Optional. A base64 AES-256 key that encrypts provider API keys you paste into the dashboard. When you leave it empty, the first deploy creates one and later deploys keep it.",
       "required": false,
       "secret": true,
       "type": "string",
