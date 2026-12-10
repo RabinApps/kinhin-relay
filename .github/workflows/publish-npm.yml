@@ -11,11 +11,12 @@
 # keep the name. There's no NPM_TOKEN secret.
 #
 # Parked until after launch: the CLI is Linux-only for now and nothing
-# publishes it. It only runs by hand, and its first job is off, so even a
-# manual run does nothing. To bring releases back, decide how the CLI ships
+# publishes it. It only runs by hand, and its first job runs only when the
+# repository variable CLI_RELEASE is `on`, which isn't set, so even a manual
+# run does nothing. To bring releases back, decide how the CLI ships
 # (npm or Linux binaries), drop the macOS builds from the matrix and from
 # scripts/npm-packages.mjs, add `push: branches: [master]` back under `on`,
-# and remove `if: false` from the `version` job.
+# and remove the `if:` from the `version` job.
 
 name: Release
 
@@ -32,7 +33,7 @@ permissions:
 jobs:
   version:
     name: Version or check npm
-    if: false # Parked, see the top of this file.
+    if: vars.CLI_RELEASE == 'on' # Parked, see the top of this file.
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
