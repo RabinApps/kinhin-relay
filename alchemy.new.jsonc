@@ -93,5 +93,5 @@
       "type": "string",
     },
   ],
-  "tags": ["github-actions", "ci", "runners", "cloudflare", "self-hosted"],
+  "tags": ["github-actions", "runners", "self-hosted"],
 }
