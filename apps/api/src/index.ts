@@ -8,6 +8,7 @@ import type { JobLogMessage } from "./telemetry/logs.ts";
 import { wellKnown } from "./auth/well-known.ts";
 import { handleQueue } from "./effect/queue.ts";
 import { handleScheduled } from "./effect/scheduled.ts";
+import { useStoredGitHubApp } from "./github/stored-app.ts";
 
 export { ContainerRunner } from "./durable-objects/container-runner.ts";
 
@@ -29,10 +30,24 @@ export { EvaluationWorkflow } from "./workflows/evaluation.ts";
 // from the ingress Worker (apps/webhooks), not over HTTP; the cron's per-installation work, the
 // spans for workspaces' trace exports and the jobs whose logs they export have queues of their own
 // (src/effect/queue.ts). The crons' tasks are listed in src/effect/scheduled.ts.
+// A one-click deploy keeps its GitHub App in D1, and each handler reads it in first
+// (src/github/stored-app.ts).
 export default {
-  fetch: (request, env, ctx) => wellKnown(request, env) ?? app.fetch(request, env, ctx),
-  queue: (batch, env) => handleQueue(batch, env),
-  scheduled: (controller, env) => handleScheduled(controller, env),
+  fetch: async (request, env, ctx) => {
+    await useStoredGitHubApp(env);
+
+    return wellKnown(request, env) ?? app.fetch(request, env, ctx);
+  },
+  queue: async (batch, env) => {
+    await useStoredGitHubApp(env);
+
+    return handleQueue(batch, env);
+  },
+  scheduled: async (controller, env) => {
+    await useStoredGitHubApp(env);
+
+    return handleScheduled(controller, env);
+  },
 } satisfies ExportedHandler<
   Env,
   WebhookMessage | InstallationTask | TelemetryMessage | JobLogMessage | OperatorPingMessage

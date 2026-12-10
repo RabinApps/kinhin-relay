@@ -2128,3 +2128,23 @@ export const stripeEvent = sqliteTable(
   },
   (table) => [index("stripe_event_received_idx").on(table.receivedAt)],
 );
+
+// The GitHub App a self-hosted deploy created from the dashboard's first-run page
+// (src/routes/setup.ts), when the deploy set no GITHUB_APP_* values. One row at most. The client
+// secret and private key are sealed with PROVIDER_TOKEN_KEY (src/github/stored-app.ts).
+export const githubApp = sqliteTable("github_app", {
+  // Always 1, so a second setup can't add another App.
+  id: integer("id").primaryKey(),
+  appId: text("app_id").notNull(),
+  slug: text("slug").notNull(),
+  clientId: text("client_id").notNull(),
+  clientSecret: text("client_secret").notNull(),
+  privateKey: text("private_key").notNull(),
+  // The account that owns the App, and its settings page.
+  owner: text("owner").notNull(),
+  htmlUrl: text("html_url").notNull(),
+  // The dashboard origin the App was created from. Its URLs point there, so it stands in for
+  // KINHIN_RELAY_DASHBOARD_URL when the deploy didn't set one.
+  origin: text("origin").notNull(),
+  createdAt: timestamps.createdAt,
+});

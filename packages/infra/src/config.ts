@@ -8,8 +8,8 @@ import * as Redacted from "effect/Redacted";
  * shell, an env file passed to `alchemy deploy --env-file`, or the alchemy.new deploy form
  * (alchemy.new.jsonc lists them). `.env.example` lists them for `alchemy dev`.
  *
- * `alchemy dev` runs every Worker locally with no GitHub App and no Cloudflare account, so the
- * GitHub App's settings default to empty there. missingForDeploy names the ones a deploy needs.
+ * The GitHub App's settings default to empty. `alchemy dev` runs without an App, and a deploy
+ * without one creates it from the dashboard's first-run page (apps/api/src/routes/setup.ts).
  */
 const text = (name: string) => Config.String(name).pipe(Config.withDefault(""));
 const secret = (name: string) => Config.Redacted(name).pipe(Config.withDefault(Redacted.make("")));
@@ -77,14 +77,3 @@ export const deployConfig = Effect.gen(function* () {
 }).pipe(Effect.orDie);
 
 export type DeployConfig = Effect.Success<typeof deployConfig>;
-
-/** The settings a deployed stage can't run without, by name, that this deploy leaves empty. */
-export const missingForDeploy = (config: DeployConfig) =>
-  [
-    ["GITHUB_APP_ID", config.githubAppId],
-    ["GITHUB_APP_SLUG", config.githubAppSlug],
-    ["GITHUB_APP_CLIENT_ID", config.githubAppClientId],
-    ["GITHUB_APP_CLIENT_SECRET", Redacted.value(config.githubAppClientSecret)],
-    ["GITHUB_APP_PRIVATE_KEY", Redacted.value(config.githubAppPrivateKey)],
-    ["GITHUB_WEBHOOK_SECRET", Redacted.value(config.githubWebhookSecret)],
-  ].flatMap(([name, value]) => (value === "" ? [name] : []));

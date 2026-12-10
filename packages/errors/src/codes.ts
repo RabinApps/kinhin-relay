@@ -204,6 +204,10 @@ export const ERRORS = {
     message: "GitHub's API limit was reached. Try again shortly.",
   },
   GITHUB_APP_NOT_CONFIGURED: { status: 500, message: "The GitHub App isn't set up." },
+  GITHUB_APP_ALREADY_SET_UP: {
+    status: 409,
+    message: "This relay already has a GitHub App. Sign in with GitHub instead.",
+  },
 
   // Stripe
   STRIPE_NOT_CONFIGURED: { status: 503, message: "Payments aren't set up yet." },

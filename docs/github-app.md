@@ -4,6 +4,10 @@ Kinhin Relay reaches GitHub mainly through one GitHub App, **Kinhin Relay** ([gi
 
 The App can be installed on an **organization** or a **personal account**. Both work. They differ in where runners register and how Actions minutes are read (see [Organizations and personal accounts](#organizations-and-personal-accounts)).
 
+## Self-hosted deploys
+
+A deploy that sets no `GITHUB_APP_*` values, such as a one-click deploy from alchemy.new, creates its App from the dashboard's first-run page with GitHub's manifest flow (`apps/api/src/routes/setup.ts`). The manifest asks for the permissions and events below, except Contents, because a manifest can't name single files. The App is private, so it installs only on the account that created it. Its webhook secret is set to the deploy's `GITHUB_WEBHOOK_SECRET`, and its ID, slug, OAuth client and private key are saved in D1 (`github_app`), sealed with `PROVIDER_TOKEN_KEY`. Each Worker handler, Durable Object and Workflow fills its env from that row (`apps/api/src/github/stored-app.ts`), and the row's origin stands in for `KINHIN_RELAY_DASHBOARD_URL` when the deploy didn't set one.
+
 ## Visibility
 
 The App must be **public** (App settings → Advanced → Make public). A private GitHub App can only be installed on the account that owns it, here the `kinhin-relay` org, so every other org and personal account gets nowhere: "Add an organization" in the dashboard fails for them. Found in the personal account live test (#210), where `atticoos` couldn't install the App until it was made public. Public only means anyone can install it. Each installation is its own workspace (#315): the install makes it, the installer is its owner, and uninstalling deletes it.

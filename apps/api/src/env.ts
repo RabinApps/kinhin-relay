@@ -118,6 +118,9 @@ export interface Env extends AccessEnv {
   // sign the App JWTs that mint installation tokens.
   GITHUB_APP_ID: string;
   GITHUB_APP_PRIVATE_KEY: SecretsStoreSecret;
+  // The secret the webhooks Worker checks deliveries against. An App created on the dashboard's
+  // first-run page is set to it (src/routes/setup.ts).
+  GITHUB_WEBHOOK_SECRET?: SecretsStoreSecret;
   // The separate, opt-in Kinhin Relay Checks App (lint check runs; webhooks arrive tagged
   // app: "checks"): its ID and private key, like the main App's.
   GITHUB_CHECKS_APP_ID: string;

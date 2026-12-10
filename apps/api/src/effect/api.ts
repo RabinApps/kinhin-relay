@@ -380,6 +380,14 @@ export class GitHubGroup extends HttpApiGroup.make("github")
       .middleware(SessionMiddleware),
   ) {}
 
+// The first-run page of a deploy with no GitHub App (src/routes/setup.ts).
+export class SetupGroup extends HttpApiGroup.make("setup")
+  .add(HttpApiEndpoint.get("status", "/api/setup", { success: Json }))
+  .add(HttpApiEndpoint.post("githubApp", "/api/setup/github-app", { success: Json }))
+  .add(
+    HttpApiEndpoint.get("githubAppCallback", "/api/setup/github-app/callback", { success: Json }),
+  ) {}
+
 export class AgentsGroup extends HttpApiGroup.make("agents")
   .add(
     HttpApiEndpoint.post("postGrants", "/api/agents/grants", { success: Json })
@@ -1314,6 +1322,7 @@ export class KinhinRelayApi extends HttpApi.make("kinhin-relay")
   .add(RunsGroup)
   .add(MeGroup)
   .add(GitHubGroup)
+  .add(SetupGroup)
   .add(AgentsGroup)
   .add(AdminWebhooksGroup)
   .add(WorkspacesGroup)

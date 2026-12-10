@@ -7,6 +7,7 @@ import type { LintWork } from "../checks/lint-check.ts";
 import { DurableStorage } from "../effect/durable-storage.ts";
 import { lintAlarm, lintJob, type LintJobAnswer } from "../effect/lint-runner.ts";
 import { WorkerEnv } from "../effect/worker-env.ts";
+import { useStoredGitHubApp } from "../github/stored-app.ts";
 
 // One per commit to lint (see lintTarget for the name), or per native lint job (`job:<id>`). Reads
 // the repo's `checks.lint`, opens a check run per tool, boots the lint container without internet
@@ -14,6 +15,12 @@ import { WorkerEnv } from "../effect/worker-env.ts";
 // and stops the container. Everything happens in the alarm, so a redelivered webhook never opens
 // the runs twice. The lint itself is Effect code (src/effect/lint-runner.ts).
 export class LintRunner extends DurableObject<Env> {
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env);
+    // A one-click deploy keeps its GitHub App in D1 (src/github/stored-app.ts).
+    void ctx.blockConcurrencyWhile(() => useStoredGitHubApp(env));
+  }
+
   // Idempotent: a second start for the same commit does nothing.
   async start(work: LintWork): Promise<void> {
     if (await this.ctx.storage.get("started")) return;

@@ -20,6 +20,7 @@ import { WorkspacesLive } from "./workspaces.ts";
 import { AdminWebhooksLive } from "./admin-webhooks.ts";
 import { AgentsLive } from "./agents.ts";
 import { GitHubLive } from "./github.ts";
+import { SetupLive } from "./setup.ts";
 import { MeLive } from "./account.ts";
 import { ActivityLive, JobTimesLive, RunsLive, SignalsLive, UsageLive } from "./reports.ts";
 import { FeedbackLive } from "./feedback.ts";
@@ -47,6 +48,7 @@ const ApiLayer = Layer.mergeAll(HttpApiBuilder.layer(KinhinRelayApi), AuthRoutes
     RunsLive,
     MeLive,
     GitHubLive,
+    SetupLive,
     AgentsLive,
     AdminWebhooksLive,
     WorkspacesLive,

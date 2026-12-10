@@ -5,6 +5,10 @@ description: What the Kinhin Relay GitHub App can do, and why it asks for each p
 
 Kinhin Relay reaches GitHub through one GitHub App, [Kinhin Relay](https://github.com/apps/kinhin-relay). It signs you in, receives workflow events, and registers the one-job runners that answer relays and run jobs on your machines. Install it on each organization or personal account you want to route.
 
+## Your own relay
+
+When you deploy your own relay with [alchemy.new](https://alchemy.new/?package=rabinapps/kinhin-relay), you can leave the GitHub App fields empty. The first time you open the dashboard, it asks you to create the relay's own GitHub App. GitHub shows you the App with the permissions below already filled in, and the relay saves its keys when you create it. Create the App under the organization whose repositories will use the relay, because only the account that owns the App can install it. If you already have an App, fill in its fields on the deploy form instead.
+
 ## Repository permissions
 
 | Permission     | Access                                | Why                                                                                                                                                                |

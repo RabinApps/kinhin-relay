@@ -9,6 +9,7 @@ import { WorkerEnv } from "../effect/worker-env.ts";
 import { TAKEOVER_AFTER_MS } from "../routing/provider-takeover.ts";
 import { traced } from "../tracing.ts";
 import { log } from "../log.ts";
+import { useStoredGitHubApp } from "../github/stored-app.ts";
 
 export type { TakeoverWork } from "../effect/provider-takeover.ts";
 
@@ -25,6 +26,12 @@ const RETRY_MS = 30_000;
 // run finishes re-runs its relay so the pick goes elsewhere. The phases run through Effect
 // (src/effect/provider-takeover.ts); this class keeps the storage, the alarm and the retries.
 export class ProviderTakeover extends DurableObject<Env> {
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env);
+    // A one-click deploy keeps its GitHub App in D1 (src/github/stored-app.ts).
+    void ctx.blockConcurrencyWhile(() => useStoredGitHubApp(env));
+  }
+
   // Idempotent: a job is only watched once. True when this call started it.
   async start(work: TakeoverWork): Promise<boolean> {
     if (await this.ctx.storage.get("work")) return false;

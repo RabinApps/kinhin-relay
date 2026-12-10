@@ -63,6 +63,7 @@ import {
   shut,
   type SentRoute,
 } from "./machine-sockets.ts";
+import { useStoredGitHubApp } from "../github/stored-app.ts";
 
 // Jobs waiting for a slot here, per workspace whose Router counted them (setWaiting): a count from
 // before the Router said which jobs, else the jobs.
@@ -79,6 +80,12 @@ const QUEUE_SHOWN = 5;
 // WebSocket, so a live socket that has said hello means the machine is online. Uses the
 // hibernation API: each socket's SessionState lives in its attachment, not in memory.
 export class MachineLink extends DurableObject<Env> {
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env);
+    // A one-click deploy keeps its GitHub App in D1 (src/github/stored-app.ts).
+    void ctx.blockConcurrencyWhile(() => useStoredGitHubApp(env));
+  }
+
   // Called by GET /api/machines/connect once the machine token checks out.
   async fetch(request: Request): Promise<Response> {
     if (request.headers.get("upgrade")?.toLowerCase() !== "websocket")

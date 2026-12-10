@@ -6,12 +6,19 @@ import { endStrandedJob, type StrandedResult, type StrandedWork } from "../effec
 import { WorkerEnv } from "../effect/worker-env.ts";
 import { traced } from "../tracing.ts";
 import { log } from "../log.ts";
+import { useStoredGitHubApp } from "../github/stored-app.ts";
 
 export type { StrandedWork } from "../effect/stranded-job.ts";
 
 // One per route whose job no machine can take (src/routing/stranded-jobs.ts), addressed by route
 // id. Its alarm ends the job through Effect (src/effect/stranded-job.ts).
 export class StrandedJob extends DurableObject<Env> {
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env);
+    // A one-click deploy keeps its GitHub App in D1 (src/github/stored-app.ts).
+    void ctx.blockConcurrencyWhile(() => useStoredGitHubApp(env));
+  }
+
   // Idempotent: the job is only ended once. True when this call started it.
   async start(work: StrandedWork): Promise<boolean> {
     if (await this.ctx.storage.get("started")) return false;

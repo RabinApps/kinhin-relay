@@ -59,6 +59,7 @@ import {
   type RouteDecision,
 } from "../routing/routing.ts";
 import * as Match from "effect/Match";
+import { useStoredGitHubApp } from "../github/stored-app.ts";
 
 // The relay's inputs (RelayInputs): labels a machine must all have (`machine`), the GitHub-hosted
 // label (`github`), and each hosted provider's label. Empty: don't use that provider.
@@ -102,6 +103,12 @@ export type RunnerList = { runners: GitHubRunner[]; checkedAt: number };
 // keeps the routes it hands out (src/routing/routing.ts), so the job queued on a route's label can find
 // its machine.
 export class Router extends DurableObject<Env> {
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env);
+    // A one-click deploy keeps its GitHub App in D1 (src/github/stored-app.ts).
+    void ctx.blockConcurrencyWhile(() => useStoredGitHubApp(env));
+  }
+
   // Every line says which workspace's Router wrote it: the object is named by the workspace id.
   private get log() {
     return baseLog.with({ workspaceId: this.ctx.id?.name });

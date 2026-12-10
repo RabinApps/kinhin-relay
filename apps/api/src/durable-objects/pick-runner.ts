@@ -9,6 +9,7 @@ import { MAX_ATTEMPTS, RUN_STALE_MS } from "../routing/pick-attempts.ts";
 import type { PickWork, RescueResult } from "../routing/pick.ts";
 import { traced } from "../tracing.ts";
 import { withLogContext } from "../log.ts";
+import { useStoredGitHubApp } from "../github/stored-app.ts";
 
 export type { PickStage, PickWork, RescueResult } from "../routing/pick.ts";
 
@@ -30,6 +31,12 @@ export type { PickStage, PickWork, RescueResult } from "../routing/pick.ts";
 // The pick itself runs through Effect (src/effect/pick-runner.ts); what it does with the job it
 // claimed is src/routing/pick.ts.
 export class PickRunner extends DurableObject<Env> {
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env);
+    // A one-click deploy keeps its GitHub App in D1 (src/github/stored-app.ts).
+    void ctx.blockConcurrencyWhile(() => useStoredGitHubApp(env));
+  }
+
   // Idempotent: a redelivered or retried `queued` webhook for the same job does nothing.
   async start(work: PickWork): Promise<void> {
     if (await this.ctx.storage.get("started")) return;

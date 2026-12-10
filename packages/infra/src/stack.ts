@@ -8,7 +8,7 @@ import * as Effect from "effect/Effect";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
-import { type DeployConfig, deployConfig, missingForDeploy } from "./config.ts";
+import { type DeployConfig, deployConfig } from "./config.ts";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const app = (path: string) => resolve(REPO_ROOT, path);
@@ -88,7 +88,15 @@ const storeSecrets = (config: DeployConfig, dev: boolean) =>
     return yield* Effect.all(
       {
         GITHUB_APP_PRIVATE_KEY: secret("GITHUB_APP_PRIVATE_KEY", config.githubAppPrivateKey),
-        GITHUB_WEBHOOK_SECRET: secret("GITHUB_WEBHOOK_SECRET", config.githubWebhookSecret),
+        // An App created on the dashboard's first-run page is set to this secret
+        // (apps/api/src/routes/setup.ts), so a deploy without one generates it.
+        GITHUB_WEBHOOK_SECRET: Effect.flatMap(
+          Match.value(dev).pipe(
+            Match.when(true, () => Effect.succeed(Output.asOutput(config.githubWebhookSecret))),
+            Match.orElse(() => generated("github-webhook-secret", config.githubWebhookSecret)),
+          ),
+          (value) => secret("GITHUB_WEBHOOK_SECRET", value),
+        ),
         GITHUB_CHECKS_APP_PRIVATE_KEY: secret(
           "GITHUB_CHECKS_APP_PRIVATE_KEY",
           config.githubChecksAppPrivateKey,
@@ -250,11 +258,6 @@ export const kinhinRelay = Effect.gen(function* () {
   const stage = yield* Stage;
   const config = yield* deployConfig;
   const dev = yield* ALCHEMY_DEV.pipe(Effect.orDie);
-  const missing = missingForDeploy(config);
-
-  // `alchemy dev` runs with none of them; a deploy can't.
-  if (!dev && missing.length > 0)
-    return yield* Effect.die(new Error(`Set ${missing.join(", ")} before deploying.`));
   const prefix = `kinhin-relay-${stage}`;
   const dashboardUrl = dashboardOrigin(config, dev);
 

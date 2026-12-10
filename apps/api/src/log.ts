@@ -70,6 +70,8 @@ const API_EVENTS = [
   "evaluation.workflow_not_started",
   "evaluation.workflow_not_stopped",
   "github.enterprise_read_failed",
+  "github.stored_app_unreadable",
+  "github.app_created",
   "github.membership_sync_skipped",
   "github.rate_limit_read_failed",
   "github.repo_checks_failed",

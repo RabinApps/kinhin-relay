@@ -1,12 +1,14 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Brand } from "@/components/brand";
+import { GitHubAppSetup } from "@/components/github-app-setup";
 import { LegalNotice } from "@/components/legal-notice";
 import { LocalSignIn } from "@/components/local-sign-in";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { authDisabled, getSession, signIn } from "@/lib/auth-client";
 import { usePageTitle } from "@/lib/page-title";
+import { needsGitHubApp } from "@/lib/setup";
 import {
   AUTO_RETRY_DELAY_MS,
   canAutoRetry,
@@ -29,6 +31,8 @@ export const Route = createFileRoute("/login")({
       throw redirect({ to: search.redirect ?? "/runners" });
     }
   },
+  // A relay deployed without a GitHub App creates one before anyone can sign in.
+  loader: async () => ({ setup: authDisabled ? false : await needsGitHubApp() }),
   component: LoginPage,
 });
 
@@ -39,6 +43,30 @@ function connectingAgent() {
 }
 
 function LoginPage() {
+  const { setup } = Route.useLoaderData();
+
+  return setup ? <SetupPage /> : <SignInPage />;
+}
+
+function SetupPage() {
+  usePageTitle("Set up");
+
+  return (
+    <main className="grid min-h-screen place-items-center p-4">
+      <div className="flex w-full max-w-sm flex-col items-center gap-6">
+        <Brand />
+        <GitHubAppSetup />
+        {import.meta.env.DEV && (
+          <div className="w-full">
+            <LocalSignIn next="/runners" />
+          </div>
+        )}
+      </div>
+    </main>
+  );
+}
+
+function SignInPage() {
   usePageTitle("Sign in");
   const { redirect: next, error: errorCode } = Route.useSearch();
   const [retrying, setRetrying] = useState(() => canAutoRetry(errorCode));

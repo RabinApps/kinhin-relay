@@ -7,6 +7,7 @@ import { appInstallationToken } from "../github/github-app.ts";
 import { containerAlarm, ContainerHost, type ContainerWork } from "../effect/container-runner.ts";
 import { DurableStorage } from "../effect/durable-storage.ts";
 import { WorkerEnv } from "../effect/worker-env.ts";
+import { useStoredGitHubApp } from "../github/stored-app.ts";
 
 export type { ContainerWork } from "../effect/container-runner.ts";
 
@@ -25,6 +26,8 @@ export class ContainerRunner extends DurableObject<Env> {
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
+    // A one-click deploy keeps its GitHub App in D1 (src/github/stored-app.ts).
+    void ctx.blockConcurrencyWhile(() => useStoredGitHubApp(env));
     // The inactivity timeout doesn't survive a restart (a deploy), so set it again.
     const container = ctx.container;
 

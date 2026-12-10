@@ -5,6 +5,7 @@ import * as Effect from "effect/Effect";
 import type { Env } from "../env.ts";
 import { runEvaluation, WorkflowSteps } from "../effect/evaluation.ts";
 import { WorkerEnv } from "../effect/worker-env.ts";
+import { useStoredGitHubApp } from "../github/stored-app.ts";
 
 export interface EvaluationParams {
   evaluationId: string;
@@ -12,6 +13,8 @@ export interface EvaluationParams {
 
 export class EvaluationWorkflow extends WorkflowEntrypoint<Env, EvaluationParams> {
   async run(event: Readonly<WorkflowEvent<EvaluationParams>>, step: WorkflowStep) {
+    await useStoredGitHubApp(this.env);
+
     const run = runEvaluation(event.payload.evaluationId).pipe(
       Effect.provideService(WorkerEnv, this.env),
       Effect.provideService(WorkflowSteps, step),
