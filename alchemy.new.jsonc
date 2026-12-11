@@ -5,7 +5,7 @@
   "name": "Kinhin Relay",
   "description": "Route GitHub Actions jobs to the runners you already have: your own machines, self-hosted runners, other providers, then GitHub-hosted. Deploys to your own Cloudflare account.",
   "publisher": {
-    "name": "SolZero",
+    "name": "RabinApps",
     "github": "RabinApps",
   },
   "source": {
