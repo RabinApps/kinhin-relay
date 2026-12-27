@@ -17,6 +17,7 @@ import { ProviderAccountLive, ProvidersLive } from "./providers.ts";
 import { EnrollLive, MachineTokenLive, MachinesLive } from "./machines.ts";
 import { EvaluationsLive, MachineEvaluationsLive } from "./evaluations.ts";
 import { WorkspacesLive } from "./workspaces.ts";
+import { TeamLive } from "./team.ts";
 import { AdminWebhooksLive } from "./admin-webhooks.ts";
 import { AgentsLive } from "./agents.ts";
 import { GitHubLive } from "./github.ts";
@@ -52,6 +53,7 @@ const ApiLayer = Layer.mergeAll(HttpApiBuilder.layer(KinhinRelayApi), AuthRoutes
     AgentsLive,
     AdminWebhooksLive,
     WorkspacesLive,
+    TeamLive,
     EvaluationsLive,
     MachineEvaluationsLive,
     EnrollLive,

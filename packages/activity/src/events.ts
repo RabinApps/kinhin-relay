@@ -481,13 +481,13 @@ export const ActivityEvent = z.discriminatedUnion("type", [
     }),
   }),
   // Someone left the workspace (`left`): their GitHub sign-in can no longer see its installation
-  // (#317). Actor: them. Older rows may also be an owner or admin removing them (`left: false`).
+  // (#317), or they chose to. Actor: them. Or an owner or admin removed them (`left: false`).
   z.object({
     type: z.literal("member.removed"),
     data: z.object({ memberName: z.string(), left: z.boolean() }),
   }),
-  // Someone joined: their GitHub sign-in can now see the workspace's installation (#317). Actor:
-  // the new member.
+  // Someone joined: their GitHub sign-in can now see the workspace's installation (#317), they made
+  // the workspace, or they accepted an invite. Actor: the new member.
   z.object({
     type: z.literal("member.joined"),
     data: z.object({ name: z.string(), email: z.string(), role: z.string() }),

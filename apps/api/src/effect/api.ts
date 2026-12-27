@@ -1308,6 +1308,66 @@ export class AdminProvidersGroup extends HttpApiGroup.make("adminProviders")
       .middleware(AccessMiddleware),
   ) {}
 
+/** Making a workspace by name, and inviting and removing its people (src/routes/team.ts). */
+export class TeamGroup extends HttpApiGroup.make("team")
+  .add(
+    HttpApiEndpoint.get("options", "/api/workspaces/options", { success: Json })
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.post("create", "/api/workspaces", { success: Json })
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.get("team", "/api/workspaces/current/team", { success: Json })
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.post("invite", "/api/workspaces/current/invites", { success: Json })
+      .middleware(ManagerMiddleware)
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.delete("cancelInvite", "/api/workspaces/current/invites/:inviteId", {
+      success: Json,
+    })
+      .middleware(ManagerMiddleware)
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.delete("removeMember", "/api/workspaces/current/members/:userId", {
+      success: Json,
+    })
+      .middleware(ManagerMiddleware)
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.post("leave", "/api/workspaces/current/leave", { success: Json })
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.post("viewInvite", "/api/invites/view", { success: Json })
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.post("acceptInvite", "/api/invites/accept", { success: Json })
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  ) {}
+
 export class KinhinRelayApi extends HttpApi.make("kinhin-relay")
   .add(HealthGroup)
   .add(StatusGroup)
@@ -1326,6 +1386,7 @@ export class KinhinRelayApi extends HttpApi.make("kinhin-relay")
   .add(AgentsGroup)
   .add(AdminWebhooksGroup)
   .add(WorkspacesGroup)
+  .add(TeamGroup)
   .add(EvaluationsGroup)
   .add(MachineEvaluationsGroup)
   .add(EnrollGroup)
