@@ -61,8 +61,9 @@ export interface ForgeJob {
 export type ForgeEvent =
   | { kind: "job"; job: ForgeJob }
   // Something that starts jobs happened (a push, a pull request), on a forge that doesn't send job
-  // webhooks: look for waiting relay jobs.
-  | { kind: "scan" };
+  // webhooks: look for waiting relay jobs. With a `job`, the webhook was about that one job but left
+  // out what it asks for (`labels` is empty): pass it to `completeJob` instead of scanning.
+  | { kind: "scan"; job?: ForgeJob };
 
 /** What the relay job was asked, read from the job itself once Relay's runner claimed it. */
 export interface RelayRequest {
@@ -107,6 +108,11 @@ export interface ForgeClient {
    * every job on a forge that sends none.
    */
   waitingJobs(label: string): Promise<ForgeJob[]>;
+  /**
+   * The job of a `scan` event as it is now, labels included. Null when it's gone or isn't queued
+   * yet. Only on a forge whose webhooks leave labels out (GitLab).
+   */
+  completeJob?(job: ForgeJob): Promise<ForgeJob | null>;
   /**
    * Claims a queued relay job as a one-job runner, asks `decide` for the answer, and ends the job
    * with it: passed with the runner's label, or failed with the reason in its log. `decide` gets
