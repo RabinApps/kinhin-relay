@@ -10,9 +10,11 @@ import { authDisabled, getSession, signIn } from "@/lib/auth-client";
 import { usePageTitle } from "@/lib/page-title";
 import { needsGitHubApp } from "@/lib/setup";
 import {
+  afterSignIn,
   AUTO_RETRY_DELAY_MS,
   canAutoRetry,
   describeSignInError,
+  isApiPath,
   markAutoRetry,
   signInErrorURL,
 } from "@/lib/sign-in";
@@ -28,7 +30,11 @@ export const Route = createFileRoute("/login")({
   }),
   beforeLoad: async ({ search }) => {
     if (authDisabled || (await getSession())) {
-      throw redirect({ to: search.redirect ?? "/runners" });
+      const next = afterSignIn(search.redirect);
+
+      throw isApiPath(next)
+        ? redirect({ href: next, reloadDocument: true })
+        : redirect({ to: next });
     }
   },
   // A relay deployed without a GitHub App creates one before anyone can sign in.
@@ -68,7 +74,8 @@ function SetupPage() {
 
 function SignInPage() {
   usePageTitle("Sign in");
-  const { redirect: next, error: errorCode } = Route.useSearch();
+  const { redirect: requested, error: errorCode } = Route.useSearch();
+  const next = afterSignIn(requested);
   const [retrying, setRetrying] = useState(() => canAutoRetry(errorCode));
 
   const [error, setError] = useState<string | null>(() =>
@@ -80,7 +87,7 @@ function SignInPage() {
 
     const { error } = await signIn.social({
       provider: "github",
-      callbackURL: next ?? "/runners",
+      callbackURL: next,
       errorCallbackURL: signInErrorURL(),
     });
 
@@ -131,7 +138,7 @@ function SignInPage() {
               </p>
             )}
             {error && <p className="text-sm text-destructive">{error}</p>}
-            {import.meta.env.DEV && <LocalSignIn next={next ?? "/runners"} />}
+            {import.meta.env.DEV && <LocalSignIn next={next} />}
             <LegalNotice action="signing in" />
           </CardContent>
         </Card>
