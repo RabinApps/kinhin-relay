@@ -47,4 +47,4 @@ export const skillText = (text: string, site: URL) => onSite(text, site);
 
 /** The one-line prompt users paste into their agent. */
 export const setupPrompt = (site: URL) =>
-  `Set up Kinhin Relay in this checkout using ${new URL(SETUP_PATH, site).href}`;
+  `Set up Kinhin Pro in this checkout using ${new URL(SETUP_PATH, site).href}`;

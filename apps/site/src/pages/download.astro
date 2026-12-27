@@ -15,7 +15,7 @@ const NPX = "npx kinhin-relay connect";
 
 <LandingPage
   title="Download"
-  description="Download Kinhin Relay for Mac, or run the CLI on Linux, to turn your computer into a GitHub Actions runner."
+  description="Download Kinhin Pro for Mac, or run the CLI on Linux, to turn your computer into a GitHub Actions runner."
   path="/download"
 >
   <section class="wrap hero dl-hero">
@@ -28,7 +28,7 @@ const NPX = "npx kinhin-relay connect";
 
   <section class="wrap dl" data-dl data-platform="mac" aria-label="Downloads">
     <p class="dl-note" data-note="windows">
-      Kinhin Relay doesn't run on Windows yet. Use it on a Mac or Linux computer.
+      Kinhin Pro doesn't run on Windows yet. Use it on a Mac or Linux computer.
     </p>
     <p class="dl-note" data-note="mobile">
       Open this page on the Mac or Linux computer you want to run jobs on.
@@ -36,9 +36,9 @@ const NPX = "npx kinhin-relay connect";
 
     <article class="dl-card dl-mac">
       <p class="dl-for">For this computer</p>
-      <h2>Kinhin Relay for Mac</h2>
+      <h2>Kinhin Pro for Mac</h2>
       <p>Turn it on and your Mac takes jobs. For Apple silicon, macOS 14 or newer.</p>
-      <a class="btn-go btn-lg" href="/mac/download">
+      <a class="btn-primary btn-lg" href="/mac/download">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14" /></svg>
         Download for Mac
       </a>
@@ -63,7 +63,7 @@ const NPX = "npx kinhin-relay connect";
   </section>
 
   <section class="wrap dl-preview" aria-labelledby="dl-preview-title">
-    <h2 id="dl-preview-title">Kinhin Relay for Mac</h2>
+    <h2 id="dl-preview-title">Kinhin Pro for Mac</h2>
     <p>See what's running, how long it has left and what ran this week.</p>
     <MacAppPreview />
   </section>
@@ -131,11 +131,11 @@ const NPX = "npx kinhin-relay connect";
   .dl-card > p {
     color: var(--ink-2);
   }
-  .dl-card .btn-go {
+  .dl-card .btn-primary {
     gap: 10px;
     margin-top: 6px;
   }
-  .dl-card .btn-go svg {
+  .dl-card .btn-primary svg {
     width: 20px;
     height: 20px;
     fill: none;
@@ -160,7 +160,7 @@ const NPX = "npx kinhin-relay connect";
   .dl-docs {
     margin-top: auto;
     padding-top: 6px;
-    color: var(--go-text);
+    color: var(--accent-text);
     font-weight: 600;
     text-decoration: none;
   }
@@ -169,7 +169,7 @@ const NPX = "npx kinhin-relay connect";
   }
   p.dl-for {
     display: none;
-    color: var(--go-text);
+    color: var(--accent-text);
     font-size: 14px;
     font-weight: 600;
   }
@@ -184,7 +184,7 @@ const NPX = "npx kinhin-relay connect";
   [data-platform="mac"] .dl-mac,
   :is([data-platform="linux"], [data-platform="intel-mac"]) .dl-cli {
     order: -1;
-    border-color: var(--go-edge);
+    border-color: var(--accent-edge);
   }
   [data-platform="mac"] .dl-mac .dl-for,
   :is([data-platform="linux"], [data-platform="intel-mac"]) .dl-cli .dl-for {

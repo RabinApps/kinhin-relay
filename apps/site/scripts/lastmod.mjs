@@ -9,14 +9,7 @@ const SITE_DIR = new URL("..", import.meta.url);
 
 /** Source files per page path. Docs and other pages fall back to their own file (below). */
 const SOURCES = {
-  "/": [
-    "src/pages/index.astro",
-    "src/components/LandingRelay.astro",
-    "src/components/SiteHeader.astro",
-    "src/style.css",
-    "src/main.ts",
-    "src/landing-relay.js",
-  ],
+  "/": ["src/pages/index.astro", "src/components/SiteHeader.astro", "src/style.css", "src/main.ts"],
 };
 
 const git = (...args) =>

@@ -13,15 +13,16 @@
  * - PostHog (Analytics.astro).
  */
 import Default from "@astrojs/starlight/components/Head.astro";
-import sans from "@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2?url";
-import mono from "@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2?url";
+// The files packages/brand/src/fonts.css loads. The fonts are the brand package's dependency.
+import sans from "../../../../packages/brand/node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url";
+import mono from "../../../../packages/brand/node_modules/@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2?url";
 import { markdownPath } from "../lib/agent-docs";
 import Analytics from "./Analytics.astro";
 
 const { entry } = Astro.locals.starlightRoute;
 const isDoc = entry.id.startsWith("docs/");
 const image = new URL(isDoc ? `/og/${entry.id}.png` : "/og-image.png", Astro.site).href;
-const imageAlt = isDoc ? entry.data.title : "Kinhin Relay: one router for every CI runner";
+const imageAlt = isDoc ? entry.data.title : "Kinhin Pro: one router for every CI runner";
 const markdown = isDoc ? markdownPath(entry) : undefined;
 ---
 

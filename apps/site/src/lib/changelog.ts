@@ -72,7 +72,7 @@ const PAGES: { id: string; kind?: Kind; label: string; title: string; descriptio
     id: CHANGELOG_ID,
     label: "All",
     title: "Changelog",
-    description: "What's new in Kinhin Relay, the CLI and the Mac app.",
+    description: "What's new in Kinhin Pro, the CLI and the Mac app.",
   },
   {
     id: `${CHANGELOG_ID}/platform`,
@@ -86,14 +86,14 @@ const PAGES: { id: string; kind?: Kind; label: string; title: string; descriptio
     kind: "CLI",
     label: "CLI",
     title: "CLI changelog",
-    description: "What's new in each release of the Kinhin Relay CLI.",
+    description: "What's new in each release of the Kinhin Pro CLI.",
   },
   {
     id: `${CHANGELOG_ID}/mac`,
     kind: "Mac",
     label: "Mac app",
     title: "Mac app changelog",
-    description: "What's new in each release of Kinhin Relay for Mac.",
+    description: "What's new in each release of Kinhin Pro for Mac.",
   },
 ];
 
@@ -285,7 +285,7 @@ async function addPage(
           attrs: {
             rel: "alternate",
             type: "application/rss+xml",
-            title: "Kinhin Relay changelog",
+            title: "Kinhin Pro changelog",
             href: FEED_PATH,
           },
         },

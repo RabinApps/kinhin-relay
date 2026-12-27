@@ -17,11 +17,11 @@ export const GET: APIRoute = async ({ site }) => {
 
   const providers = KNOWN_PROVIDERS.map((id) => PROVIDERS[id].name).join(", ");
 
-  const body = `# Kinhin Relay: one router for every CI runner
+  const body = `# Kinhin Pro: one router for every CI runner
 
 > Send each GitHub Actions job to the first free runner in your order: your own machines, self-hosted runners, a hosted provider, or GitHub-hosted. You change the order in the dashboard, not in your workflows.
 
-Kinhin Relay is open source. Turn any Mac or Linux computer into a runner with one command:
+Kinhin Pro is open source. Turn any Mac or Linux computer into a runner with one command:
 
 \`\`\`sh
 npx kinhin-relay connect
@@ -43,7 +43,7 @@ ${setupPrompt(site!)}
 
 Connect a laptop, Mac mini or home server and it starts taking jobs. Close the lid and jobs go to the next runner in your order. It's your personal runner, taking only your jobs, until you share it with your team.
 
-On a Mac, [Kinhin Relay for Mac](${abs("/docs/get-started/mac-app")}) does the same with one switch. [Download it](${abs("/download")}) or run \`brew install --cask rabinapps/tap/kinhin-relay\`.
+On a Mac, [Kinhin Pro for Mac](${abs("/docs/get-started/mac-app")}) does the same with one switch. [Download it](${abs("/download")}) or run \`brew install --cask rabinapps/tap/kinhin-relay\`.
 
 ## Providers
 
