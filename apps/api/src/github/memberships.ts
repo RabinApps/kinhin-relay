@@ -70,7 +70,8 @@ export async function syncMembershipsFromGitHub(
  * GitHub first. "unverified" when GitHub can't vouch for the user any more (no token, or GitHub
  * refused it): the caller refuses the request until they sign in again, which syncs. A GitHub
  * outage ("unavailable") keeps the memberships as they are, and is retried after a few minutes.
- * Someone who signs in by email and has no GitHub account has nothing to confirm: "fresh".
+ * Someone who signs in by email and has no GitHub account has nothing to confirm: "fresh", unless a
+ * membership came from GitHub, which nobody can confirm without the account.
  */
 export async function recheckMemberships(
   auth: Auth,
@@ -82,7 +83,8 @@ export async function recheckMemberships(
 
   if (syncedAt && now - syncedAt.getTime() < RECHECK_AFTER_MS) return "fresh";
 
-  if (!(await hasGitHubAccount(db, userId))) return "fresh";
+  if (!(await hasGitHubAccount(db, userId)))
+    return (await hasGitHubMembership(db, userId)) ? "unverified" : "fresh";
 
   if ((unavailableUntil.get(userId) ?? 0) > now) return "unavailable";
   const installations = await readInstallations(auth, db, userId);
@@ -111,6 +113,18 @@ async function hasGitHubAccount(db: Db, userId: string) {
     .select({ id: schema.account.id })
     .from(schema.account)
     .where(and(eq(schema.account.userId, userId), eq(schema.account.providerId, "github")))
+    .limit(1);
+
+  return row !== undefined;
+}
+
+async function hasGitHubMembership(db: Db, userId: string) {
+  const [row] = await db
+    .select({ id: schema.workspaceMember.id })
+    .from(schema.workspaceMember)
+    .where(
+      and(eq(schema.workspaceMember.userId, userId), eq(schema.workspaceMember.source, "github")),
+    )
     .limit(1);
 
   return row !== undefined;
