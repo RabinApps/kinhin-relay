@@ -4,13 +4,25 @@ import { eq } from "drizzle-orm";
 import type { RequestContext } from "../request-context.ts";
 import { createDb, schema } from "../db/index.ts";
 import { AppError, type ErrorCode } from "@kinhin-relay/errors";
+import { SITE_CLIENT_ID } from "./site-token.ts";
 
 // Better Auth's device flow error body.
 const DeviceErrorBody = z.object({ error: z.string() });
 
-// Device codes have two kinds of client (auth.ts): `kinhin-relay connect` enrolling a machine
-// (routes/machines/enroll.ts), and an agent signing in with the OAuth device grant
-// (routes/agents.ts), whose code names its OAuth client.
+// Device codes have three kinds of client (auth.ts): `kinhin-relay connect` enrolling a machine
+// (routes/machines/enroll.ts), an agent signing in with the OAuth device grant (routes/agents.ts),
+// whose code names its OAuth client, and the Kinhin app or CLI signing a person in to the companion
+// site (routes/access.ts). Each is approved for what the page said it was, and nothing else.
+type DeviceCodeKind = "machine" | "agent" | "site";
+
+export function deviceCodeKind(code: {
+  oauthClientId: string | null;
+  clientId: string | null;
+}): DeviceCodeKind {
+  if (code.oauthClientId) return "agent";
+
+  return code.clientId === SITE_CLIENT_ID ? "site" : "machine";
+}
 
 /**
  * Ties a pending code to the signed-in user (Better Auth only lets that user approve or deny it)
@@ -21,7 +33,7 @@ export async function claimDeviceCode(
   c: RequestContext,
   headers: Headers,
   userCode: string,
-  kind: "machine" | "agent",
+  kind: DeviceCodeKind,
 ) {
   try {
     await c.var.auth.api.deviceVerify({
@@ -40,8 +52,7 @@ export async function claimDeviceCode(
 
   if (!code || code.expiresAt < new Date()) throw new AppError("DEVICE_CODE_EXPIRED");
 
-  if ((code.oauthClientId ? "agent" : "machine") !== kind)
-    throw new AppError("DEVICE_CODE_INVALID");
+  if (deviceCodeKind(code) !== kind) throw new AppError("DEVICE_CODE_INVALID");
 
   if (code.status !== "pending") throw new AppError("DEVICE_CODE_USED");
 

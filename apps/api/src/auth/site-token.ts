@@ -11,7 +11,17 @@ import { agentIssuer } from "./agent-auth.ts";
 const TOKEN_TYPE = "kinhin-site+jwt";
 const KEY_PURPOSE = "kinhin-relay site token v1";
 
-const Claims = z.object({ sub: z.string().min(1), sid: z.string().min(1) });
+/**
+ * The client_id the Kinhin app and CLI send to sign a person in to the companion site with a device
+ * code. Its poll answers a site token, never a Relay session (site-sign-in.ts).
+ */
+export const SITE_CLIENT_ID = "kinhin-pro";
+
+const Claims = z.object({
+  sub: z.string().min(1),
+  sid: z.string().min(1),
+  device: z.literal(true).optional(),
+});
 
 /** The companion site's origin (KINHIN_PRO_URL), or null when this Relay has none. */
 export function siteOrigin(env: Pick<Env, "KINHIN_PRO_URL">) {
@@ -43,13 +53,17 @@ async function signingKey(env: Pick<Env, "BETTER_AUTH_SECRET">) {
   return new Uint8Array(bits);
 }
 
-/** A token for `site`, good until the Relay session it names would end. */
+/**
+ * A token for `site`, good until the Relay session it names would end. `device` marks one from a
+ * device code: its session was made for it alone, so signing out may end that session.
+ */
 export async function issueSiteToken(
   env: Env,
   site: string,
   session: { id: string; userId: string; expiresAt: Date },
+  { device = false } = {},
 ) {
-  return new SignJWT({ sid: session.id })
+  return new SignJWT({ sid: session.id, ...(device && { device }) })
     .setProtectedHeader({ alg: "HS256", typ: TOKEN_TYPE })
     .setIssuer(agentIssuer(env))
     .setAudience(site)
@@ -70,9 +84,9 @@ export async function verifySiteToken(env: Env, site: string, token: string) {
       requiredClaims: ["exp"],
     });
 
-    const { sub, sid } = Claims.parse(payload);
+    const { sub, sid, device = false } = Claims.parse(payload);
 
-    return { userId: sub, sessionId: sid };
+    return { userId: sub, sessionId: sid, device };
   } catch {
     return null;
   }

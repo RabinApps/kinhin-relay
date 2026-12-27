@@ -3,15 +3,24 @@
 // someone signed in goes back with a single-use code, anyone else signs in first. The site's server
 // trades the code, with the PKCE verifier only it knows, for a token (site-token.ts).
 //
+// The Kinhin app and CLI have no browser session to redirect, so they sign in to the same site with
+// a device code the person approves at /device, and get the same kind of token.
+//
 // Only the site KINHIN_PRO_URL names can use this. Without that setting the endpoints don't exist.
 
 import type { BetterAuthPlugin } from "better-auth";
-import { APIError, createAuthEndpoint, getSessionFromCtx } from "better-auth/api";
+import {
+  APIError,
+  createAuthEndpoint,
+  createAuthMiddleware,
+  getSessionFromCtx,
+} from "better-auth/api";
 import { and, eq, gt } from "drizzle-orm";
 import { z } from "zod";
 import { createDb, schema } from "../db/index.ts";
 import type { Env } from "../env.ts";
-import { issueSiteToken, siteOrigin } from "./site-token.ts";
+import { bearerToken } from "./bearer.ts";
+import { issueSiteToken, SITE_CLIENT_ID, siteOrigin, verifySiteToken } from "./site-token.ts";
 
 const AUTHORIZE_PATH = "/api/auth/site/authorize";
 const CALLBACK_PATH = "/auth/callback";
@@ -31,6 +40,8 @@ const TokenBody = z.object({
   code_verifier: z.string().regex(/^[\w.~-]{43,128}$/),
   redirect_uri: z.string(),
 });
+
+const DeviceTokenBody = z.object({ client_id: z.literal(SITE_CLIENT_ID) });
 
 /** What a code stands for, kept in the verification table under the code's hash. */
 const Grant = z.object({
@@ -142,6 +153,48 @@ export function siteSignIn(env: Env): BetterAuthPlugin[] {
             });
           },
         ),
+        // Ends a device sign-in, and only that: a token the site got by redirect shares the
+        // person's dashboard session, which the site has no say over.
+        siteSignOut: createAuthEndpoint("/site/sign-out", { method: "POST" }, async (ctx) => {
+          ctx.setHeader("cache-control", "no-store");
+          const token = ctx.headers && bearerToken(ctx.headers);
+          const claims = token ? await verifySiteToken(env, site, token) : null;
+
+          if (!claims?.device) throw new APIError("UNAUTHORIZED", { error: "invalid_token" });
+
+          await createDb(env.DB)
+            .delete(schema.session)
+            .where(
+              and(
+                eq(schema.session.id, claims.sessionId),
+                eq(schema.session.userId, claims.userId),
+              ),
+            );
+
+          return ctx.json({ success: true });
+        }),
+      },
+      hooks: {
+        after: [
+          {
+            // Better Auth answers an approved device code with the person's Relay session. This
+            // client only signs in to the site, so it gets a site token in the same place.
+            matcher: (ctx) =>
+              ctx.path === "/device/token" && DeviceTokenBody.safeParse(ctx.body).success,
+            handler: createAuthMiddleware(async (ctx) => {
+              const signedIn = ctx.context.newSession;
+
+              if (!signedIn) return;
+
+              return ctx.json({
+                access_token: await issueSiteToken(env, site, signedIn.session, { device: true }),
+                token_type: "Bearer",
+                expires_in: Math.floor((signedIn.session.expiresAt.getTime() - Date.now()) / 1000),
+                scope: "",
+              });
+            }),
+          },
+        ],
       },
     },
   ];

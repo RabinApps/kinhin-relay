@@ -3,7 +3,12 @@ import type { RequestInput } from "../../effect/request.ts";
 import { and, eq, isNull } from "drizzle-orm";
 import { HelloMessage } from "@kinhin-relay/machine-protocol";
 import { z } from "zod";
-import { approveDeviceCode, claimDeviceCode, deviceError } from "../../auth/device-codes.ts";
+import {
+  approveDeviceCode,
+  claimDeviceCode,
+  deviceCodeKind,
+  deviceError,
+} from "../../auth/device-codes.ts";
 import { agentClientName } from "../../auth/agent-auth.ts";
 import { createDb, schema } from "../../db/index.ts";
 import { presentOrigin, requestOrigin } from "../../machines/device-origin.ts";
@@ -72,6 +77,7 @@ export const enrollRoutes = {
         status: schema.deviceCode.status,
         expiresAt: schema.deviceCode.expiresAt,
         oauthClientId: schema.deviceCode.oauthClientId,
+        clientId: schema.deviceCode.clientId,
         createdAt: schema.deviceCode.createdAt,
         requestCountry: schema.deviceCode.requestCountry,
         requestCity: schema.deviceCode.requestCity,
@@ -95,6 +101,8 @@ export const enrollRoutes = {
       // An agent's sign-in (routes/agents.ts POST /device/approve) rather than a machine's, with
       // the name its app registered under.
       agent: code.oauthClientId ? { name: agentName ?? "An agent" } : null,
+      // A person's sign-in to the companion site (routes/access.ts postDeviceApprove).
+      site: deviceCodeKind(code) === "site",
       // Where the machine could take jobs (#364). `joined`: a workspace the user only joined
       // through GitHub, which /device starts unticked.
       workspaces,

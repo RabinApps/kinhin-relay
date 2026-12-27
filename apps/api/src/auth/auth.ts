@@ -7,6 +7,7 @@ import { oauthDeviceAuthorization } from "@better-auth/oauth-provider";
 import { agentGrantClaim, agentOAuth } from "./agent-auth.ts";
 import { localSignIn } from "./local-sign-in.ts";
 import { siteSignIn } from "./site-sign-in.ts";
+import { SITE_CLIENT_ID, siteOrigin } from "./site-token.ts";
 import { eq } from "drizzle-orm";
 import { createDb, schema } from "../db/index.ts";
 import { isOverloaded } from "../db/retry.ts";
@@ -222,7 +223,10 @@ export function createAuth(
       // for its code at /api/auth/oauth2/token instead (src/auth/agent-auth.ts).
       oauthDeviceAuthorization({
         verificationUri: new URL("/device", env.BETTER_AUTH_URL).toString(),
-        validateClient: (clientId) => MACHINE_CLIENT_IDS.includes(clientId),
+        // Signing in to the companion site (src/auth/site-sign-in.ts) only when there is one.
+        validateClient: (clientId) =>
+          MACHINE_CLIENT_IDS.includes(clientId) ||
+          (clientId === SITE_CLIENT_ID && siteOrigin(env) !== null),
         // Short: an approval link someone else started is only good for a few minutes.
         expiresIn: "15m",
         interval: "5s",

@@ -5,18 +5,40 @@
 
 import { and, eq, gt } from "drizzle-orm";
 import { AppError } from "@kinhin-relay/errors";
+import { z } from "zod";
 import { createAuth } from "../auth/auth.ts";
 import { bearerToken } from "../auth/bearer.ts";
+import { approveDeviceCode, claimDeviceCode } from "../auth/device-codes.ts";
 import { siteOrigin, verifySiteToken } from "../auth/site-token.ts";
 import { createDb, type Db, schema } from "../db/index.ts";
 import type { RequestInput } from "../effect/request.ts";
 import type { Env } from "../env.ts";
 import { recheckMemberships } from "../github/memberships.ts";
-import { machineWorkspaceIds, verifyMachineToken } from "../machines/machines.ts";
+import {
+  machineWorkspaceIds,
+  normalizeUserCode,
+  verifyMachineToken,
+} from "../machines/machines.ts";
 import { waitUntil } from "../middleware/session.ts";
 import type { RequestContext } from "../request-context.ts";
 
+const DeviceApproveBody = z.object({ userCode: z.string().min(1).max(64) });
+
 export const accessRoutes = {
+  // Someone signing in to the companion site from the Kinhin app or CLI: /device shows the code, and
+  // approving it here lets that client's next poll get a site token (auth/site-sign-in.ts). Deny is
+  // POST /api/machines/deny.
+  postDeviceApprove: async (c: RequestContext, input: RequestInput) => {
+    if (!siteOrigin(c.env)) throw new AppError("NOT_FOUND");
+    const parsed = DeviceApproveBody.safeParse(input.body);
+
+    if (!parsed.success) throw new AppError("INVALID_REQUEST");
+    const userCode = normalizeUserCode(parsed.data.userCode);
+    await claimDeviceCode(c, input.headers, userCode, "site");
+    await approveDeviceCode(c, input.headers, userCode);
+
+    return { ok: true };
+  },
   get: async (c: RequestContext, input: RequestInput) => {
     const site = siteOrigin(c.env);
 
