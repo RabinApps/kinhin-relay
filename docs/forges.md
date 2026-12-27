@@ -154,6 +154,9 @@ everyone who can connect a server, because it lets them point Relay at the netwo
 only lifts the check on the address: the Worker still has to be able to reach the server, as it can
 under `nub run dev`, and the server has to be able to reach the dashboard's address for its webhooks.
 
+The check reads the address and doesn't look its name up, so a public name that points at a private
+address passes it.
+
 ## For contributors
 
 The connections live in `forge_connection` (`apps/api/src/db/schema.ts`), and

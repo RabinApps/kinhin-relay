@@ -172,7 +172,7 @@ describe("connecting a server", () => {
     expect(await rows()).toHaveLength(1);
   });
 
-  test("every route is missing while the flag is off", async () => {
+  test("every route but disconnecting is missing while the flag is off", async () => {
     const { cookie } = await owner();
     const { id } = await connected(cookie);
     env.FLAGS = flags(false);
@@ -182,11 +182,13 @@ describe("connecting a server", () => {
       await connect(cookie),
       await testing.call(env, `${PATH}/${id}/check`, cookie, {}),
       await testing.call(env, `${PATH}/${id}/token`, cookie, { token: TOKEN }, "PUT"),
-      await testing.call(env, `${PATH}/${id}`, cookie, undefined, "DELETE"),
     ])
       expect(await errorOf(res)).toMatchObject({ code: "NOT_FOUND" });
 
-    expect(await rows()).toHaveLength(1);
+    // Disconnecting still works, so nobody is left with a server they can't take off.
+    const gone = await testing.call(env, `${PATH}/${id}`, cookie, undefined, "DELETE");
+    expect(gone.status).toBe(200);
+    expect(await rows()).toEqual([]);
   });
 
   test("refuses private addresses unless the deploy allows them", async () => {

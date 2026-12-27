@@ -3,6 +3,7 @@ import { createDb, schema } from "../db/index.ts";
 import type { Env } from "../env.ts";
 import { app } from "../app.ts";
 import { Router } from "../durable-objects/router.ts";
+import { findForgeRepo, findRepo } from "../github/repositories.ts";
 import type { Route } from "../routing/routing.ts";
 import * as testing from "../testing.ts";
 import { memoryState } from "../testing-durable-object.ts";
@@ -115,11 +116,13 @@ async function addMachine(workspaceId: string, role: string, forges: string[] | 
 }
 
 let workspaceId: string;
+let flagOn: boolean;
 
 beforeEach(async () => {
   for (const level of ["info", "warn", "error"] as const)
     vi.spyOn(console, level).mockImplementation(() => {});
   repo = { externalId: "9", fullName: "acme/web", private: true, url: `${SERVER}/acme/web` };
+  flagOn = true;
   queue = [];
   sent = [];
   waiting = [];
@@ -139,7 +142,7 @@ beforeEach(async () => {
   const testEnv = await testing.createTestEnv({
     env: {
       PROVIDER_TOKEN_KEY: { get: async () => KEY },
-      FLAGS: testing.stub<NonNullable<Env["FLAGS"]>>({ getBooleanValue: async () => true }),
+      FLAGS: testing.stub<NonNullable<Env["FLAGS"]>>({ getBooleanValue: async () => flagOn }),
     },
   });
 
@@ -309,6 +312,39 @@ describe("routing a relay job", () => {
     await handle(queue.at(-1)!.message);
 
     expect(answers).toEqual([{ runner: "ubuntu-latest" }]);
+  });
+
+  test("a scan finds a routed job whose webhook was lost, until it starts", async () => {
+    await addMachine(workspaceId, "owner");
+    await job(relayJob());
+    const db = createDb(env.DB);
+    const label = answers[0] && "runner" in answers[0] ? answers[0].runner : "";
+    const later = Date.now() + 10 * 60_000;
+    const looked = () => queue.map(({ message }) => message.kind === "scan" && message.label);
+
+    queue = [];
+    await scanForges(env, db, later);
+    expect(looked()).toEqual(["kinhin-relay", label]);
+
+    await job(realJob(label, { status: "in_progress", startedAt: new Date().toISOString() }));
+    queue = [];
+    await scanForges(env, db, later);
+    expect(looked()).toEqual(["kinhin-relay"]);
+  });
+
+  test("nothing is answered or routed once the flag is off", async () => {
+    flagOn = false;
+    await job(relayJob());
+
+    expect(answers).toEqual([]);
+    expect(await jobRows()).toEqual([]);
+  });
+
+  test("a GitHub repo of the same name is never mistaken for the server's", async () => {
+    await job(relayJob());
+    const db = createDb(env.DB);
+    expect(await findRepo(db, { workspaceId }, "acme/web")).toBeUndefined();
+    expect((await findForgeRepo(db, workspaceId, "ACME/web"))?.id).toBeLessThan(0);
   });
 
   test("a job on a label Relay didn't make goes nowhere", async () => {

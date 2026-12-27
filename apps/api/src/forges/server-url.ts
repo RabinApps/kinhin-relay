@@ -32,7 +32,7 @@ export function serverAddress(input: string, { allowPrivate = false } = {}): str
 
 /** Whether a URL host (as `URL` normalizes it) names this machine or a private network. */
 export function isPrivateHost(hostname: string): boolean {
-  const host = hostname.toLowerCase().replace(/\.$/, "");
+  const host = hostname.toLowerCase().replace(/\.+$/, "");
 
   if (host.startsWith("[")) return isPrivateV6(host.slice(1, -1));
 
@@ -56,9 +56,10 @@ function isPrivateV4([a = 0, b = 0]: number[]) {
 }
 
 // Only global unicast (2000::/3) is public. That leaves out loopback, link-local, unique local and
-// IPv4-mapped addresses. 2002::/16 and 64:ff9b::/96 wrap an IPv4 address, so they're out too.
+// IPv4-mapped addresses. 2001::/32, 2002::/16 and 64:ff9b::/96 wrap an IPv4 address, so they're out
+// too.
 function isPrivateV6(host: string) {
-  const first = Number.parseInt(host.split(":")[0] || "0", 16);
+  const [first = 0, second = 0] = host.split(":").map((part) => Number.parseInt(part || "0", 16));
 
-  return first < 0x2000 || first > 0x3fff || first === 0x2002;
+  return first < 0x2000 || first > 0x3fff || first === 0x2002 || (first === 0x2001 && second === 0);
 }

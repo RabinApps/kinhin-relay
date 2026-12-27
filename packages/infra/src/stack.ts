@@ -27,7 +27,8 @@ const QUEUES = {
   INSTALLATION_TASKS: { name: "installation-tasks", batchSize: 10, maxRetries: 5, dlq: false },
   TELEMETRY_QUEUE: { name: "telemetry", batchSize: 100, maxRetries: 8, dlq: false },
   JOB_LOG_QUEUE: { name: "job-logs", batchSize: 4, maxRetries: 2, dlq: false },
-  FORGE_EVENTS: { name: "forge-events", batchSize: 10, maxRetries: 5, dlq: false },
+  // One at a time, so a server that answers slowly holds up nobody else's jobs.
+  FORGE_EVENTS: { name: "forge-events", batchSize: 1, maxRetries: 5, dlq: false },
   OPERATOR_PINGS: { name: "operator-pings", batchSize: 10, maxRetries: 6, dlq: false },
 } as const;
 

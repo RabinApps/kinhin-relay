@@ -466,4 +466,18 @@ describe("MachineLink: a connected server's jobs that never reach their runner",
     expect(gitea.removeRunner).not.toHaveBeenCalled();
     expect(requeueSent).not.toHaveBeenCalled();
   });
+
+  test("a runner that's done is removed from the server", async () => {
+    gitea.isQueued.mockReset().mockResolvedValue(false);
+    const { state, link } = await linkWithSent();
+    state.data.set("sent:r1", {
+      ...sent({ runner: undefined, jobId: -42, forgeRunner }),
+      runnerGone: true,
+    });
+    await link.alarm();
+
+    expect(gitea.removeRunner).toHaveBeenCalledWith("acme/web", forgeRunner);
+    expect(requeueSent).not.toHaveBeenCalled();
+    expect(state.data.has("sent:r1")).toBe(false);
+  });
 });

@@ -49,7 +49,7 @@ export async function moveToPlaceholder(
   workspace: { id: string; name: string },
   installationId: number,
 ) {
-  const owner = await ownerWhenEmpty(db, workspace.id, installationId);
+  const owner = await ownerWhenNone(db, workspace.id, installationId);
 
   if (owner === null) return false;
 
@@ -132,7 +132,10 @@ export async function moveToPlaceholder(
               role: "owner",
               source: "creator",
             })
-            .onConflictDoNothing(),
+            .onConflictDoUpdate({
+              target: [schema.workspaceMember.workspaceId, schema.workspaceMember.userId],
+              set: { role: "owner", source: "creator" },
+            }),
         ]
       : []),
     ensureOwner(db, workspace.id),
@@ -143,20 +146,25 @@ export async function moveToPlaceholder(
 }
 
 /**
- * Who has to be put back as the owner: undefined while the workspace has members. The person who
+ * Who has to be put back as the owner: undefined while the workspace has one. The person who
  * uninstalls the App can lose their GitHub membership to a sync that runs before this does, which
- * would leave a workspace nobody can open. So an empty one goes back to whoever installed the App,
- * or whose personal account it was on. Null when they have no account here either.
+ * would leave a workspace nobody can open, or hand it to a member they invited. So one without an
+ * owner goes back to whoever installed the App, or whose personal account it was on. Null when nobody
+ * is left and they have no account here either.
  */
-async function ownerWhenEmpty(db: Db, workspaceId: string, installationId: number) {
-  const [member] = await db
-    .select({ id: schema.workspaceMember.id })
+async function ownerWhenNone(db: Db, workspaceId: string, installationId: number) {
+  const members = await db
+    .select({ role: schema.workspaceMember.role })
     .from(schema.workspaceMember)
-    .where(eq(schema.workspaceMember.workspaceId, workspaceId))
-    .limit(1);
+    .where(eq(schema.workspaceMember.workspaceId, workspaceId));
 
-  if (member) return undefined;
+  if (members.some(({ role }) => role === "owner")) return undefined;
 
+  // With no installer to put back, ensureOwner picks one of the members who are left.
+  return (await installerOf(db, installationId)) ?? (members.length > 0 ? undefined : null);
+}
+
+async function installerOf(db: Db, installationId: number) {
   const [installation] = await db
     .select()
     .from(schema.githubInstallation)

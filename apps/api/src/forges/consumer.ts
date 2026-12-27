@@ -7,7 +7,7 @@
 import type { WebhookMessage } from "@kinhin-relay/github-webhooks";
 import { parseLabels, routeIdFromLabels } from "../routing/routing.ts";
 import { relayInputs } from "@kinhin-relay/runner-order";
-import { eq } from "drizzle-orm";
+import { and, eq, gt, lt, ne, notExists, sql } from "drizzle-orm";
 import { createDb, type Db, schema } from "../db/index.ts";
 import type { Env } from "../env.ts";
 import { errorMessage } from "../errors.ts";
@@ -16,12 +16,14 @@ import { findInstallation } from "../github/installations.ts";
 import { recordJobTiming } from "../ingest/job-timings.ts";
 import { recordWorkflowJob } from "../ingest/jobs.ts";
 import { dispatchRoute } from "../ingest/webhook-queue.ts";
+import { evaluateFlag, flagTargeting } from "../flags.ts";
 import { log } from "../log.ts";
 import { MAX_ATTEMPTS, retryDelaySeconds } from "../queue-retry.ts";
 import { recordPick } from "../routing/route-decisions.ts";
 import { type JobContext, NO_RUNNER, relayTarget } from "../routing/routing.ts";
 import { noteConnection, openConnection } from "./connections.ts";
 import { enqueueForgeEvent, type ForgeMessage, RELAY_LABEL } from "./events.ts";
+import { eachOf } from "./gitlab-api.ts";
 import { localId } from "./refs.ts";
 import {
   type ForgeClient,
@@ -48,6 +50,14 @@ interface Work {
 // comes. A Forgejo server sends none, so there the look is what finds it.
 const LOOK_SECONDS = { forgejo: 2, gitea: 30, gitlab: 30 } as const;
 const LOOKS = 5;
+
+// Which routes the 15-minute scan looks for: old enough that their job should have started.
+const ROUTE_SETTLES_MS = 5 * 60_000;
+const ROUTE_LOOKED_FOR_MS = 24 * 60 * 60_000;
+const MAX_ROUTES = 200;
+
+// Jobs one scan takes on.
+const MAX_JOBS = 50;
 
 /** Handles one batch. Each message is acked or retried on its own. Never throws. */
 export async function handleForgeEventBatch(batch: MessageBatch<ForgeMessage>, env: Env) {
@@ -88,11 +98,7 @@ export async function processForgeEvent(env: Env, message: ForgeMessage) {
 
   const { connection, forge } = open;
 
-  const [workspace] = await db
-    .select({ installationId: schema.workspace.installationId })
-    .from(schema.workspace)
-    .where(eq(schema.workspace.id, connection.workspaceId))
-    .limit(1);
+  const workspace = await flaggedWorkspace(env, db, connection.id);
 
   if (!workspace) return;
 
@@ -113,6 +119,29 @@ export async function processForgeEvent(env: Env, message: ForgeMessage) {
   }
 }
 
+/**
+ * The connection's workspace, or null while the `forges` flag is off for it: turning the flag off
+ * stops its jobs too. A rule for people counts the person who connected the server.
+ */
+async function flaggedWorkspace(env: Env, db: Db, connectionId: string) {
+  const [row] = await db
+    .select({ workspace: schema.workspace, user: schema.user })
+    .from(schema.forgeConnection)
+    .innerJoin(schema.workspace, eq(schema.workspace.id, schema.forgeConnection.workspaceId))
+    .leftJoin(schema.user, eq(schema.user.id, schema.forgeConnection.createdBy))
+    .where(eq(schema.forgeConnection.id, connectionId))
+    .limit(1);
+
+  if (!row) return null;
+
+  const targeting = flagTargeting({
+    workspace: row.workspace,
+    ...(row.user && { user: row.user }),
+  });
+
+  return (await evaluateFlag(env.FLAGS, "forges", targeting)) ? row.workspace : null;
+}
+
 async function scan(work: Work, message: Extract<ForgeMessage, { kind: "scan" }>) {
   const { env, db, client, connection } = work;
   const { label, looks = 0 } = message;
@@ -124,8 +153,12 @@ async function scan(work: Work, message: Extract<ForgeMessage, { kind: "scan" }>
   if (jobs.length === 0 && looks > 1)
     await enqueueForgeEvent(env, { ...message, looks: looks - 1 }, 5 * (LOOKS - looks + 1));
 
-  const results = await Promise.allSettled(jobs.map((job) => processJob(work, job)));
-  const failed = results.find((result) => result.status === "rejected");
+  // The rest are found by the next scan.
+  const results = await eachOf(jobs.slice(0, MAX_JOBS), (job) =>
+    Promise.allSettled([processJob(work, job)]),
+  );
+
+  const failed = results.flat().find((result) => result.status === "rejected");
 
   if (failed) throw failed.reason;
 }
@@ -348,13 +381,55 @@ async function decide(work: Work, request: RelayRequest): Promise<RelayAnswer> {
   return decision.runner === null ? { error: reason ?? NO_RUNNER } : { runner: decision.runner };
 }
 
-/** Every 15 minutes: a look at every connected server for relay jobs whose webhook was lost. */
-export async function scanForges(env: Env, db: Db) {
-  const rows = await db.select({ id: schema.forgeConnection.id }).from(schema.forgeConnection);
+/**
+ * Every 15 minutes: a look at every connected server for relay jobs whose webhook was lost, and for
+ * the jobs of runs routed to a machine that haven't started.
+ */
+export async function scanForges(env: Env, db: Db, now = Date.now()) {
+  const [connections, unstarted] = await Promise.all([
+    db.select({ id: schema.forgeConnection.id }).from(schema.forgeConnection),
+    unstartedRoutes(db, now),
+  ]);
 
   await Promise.all(
-    rows.map(({ id }) =>
-      enqueueForgeEvent(env, { connectionId: id, kind: "scan", label: RELAY_LABEL }),
+    [...connections.map(({ id }) => ({ connectionId: id, label: RELAY_LABEL })), ...unstarted].map(
+      (look) => enqueueForgeEvent(env, { ...look, kind: "scan" }),
     ),
+  );
+}
+
+// The labels of the last day's routes on connected servers that no job is known to have started
+// on. Looking a job up again is safe: the Router and MachineLink know one they already have.
+async function unstartedRoutes(db: Db, now: number) {
+  const { routeDecision, githubRepository, workflowJob } = schema;
+
+  const rows = await db
+    .selectDistinct({ connectionId: githubRepository.connectionId, label: routeDecision.runner })
+    .from(routeDecision)
+    .innerJoin(githubRepository, eq(githubRepository.id, routeDecision.repositoryId))
+    .where(
+      and(
+        lt(routeDecision.repositoryId, 0),
+        eq(routeDecision.step, "machine"),
+        gt(routeDecision.createdAt, new Date(now - ROUTE_LOOKED_FOR_MS)),
+        lt(routeDecision.createdAt, new Date(now - ROUTE_SETTLES_MS)),
+        notExists(
+          db
+            .select({ id: workflowJob.id })
+            .from(workflowJob)
+            .where(
+              and(
+                eq(workflowJob.runId, routeDecision.runId),
+                ne(workflowJob.status, "queued"),
+                sql`instr(${workflowJob.labels}, '"' || ${routeDecision.runner} || '"') > 0`,
+              ),
+            ),
+        ),
+      ),
+    )
+    .limit(MAX_ROUTES);
+
+  return rows.flatMap(({ connectionId, label }) =>
+    connectionId && label ? [{ connectionId, label }] : [],
   );
 }

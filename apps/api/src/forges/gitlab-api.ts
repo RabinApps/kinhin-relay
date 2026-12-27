@@ -1,6 +1,7 @@
 // Calls to a GitLab server's REST and GraphQL APIs. Every request goes to the connection's own
 // server: a redirect to anywhere else is an error, so a token never leaves it.
 import { z } from "zod";
+import { readText } from "./read-text.ts";
 import { ForgeProblem } from "./types.ts";
 
 const TIMEOUT_MS = 15_000;
@@ -97,7 +98,7 @@ export function gitlabApi({ serverUrl, token }: { serverUrl: string; token: stri
   ): Promise<T> {
     const response = await send(request?.method ?? "GET", path, request);
 
-    return schema.parse(await response.json());
+    return schema.parse(JSON.parse(await readText(response)));
   }
 
   /** Every row of a list, up to `maxPages` pages of 100. */
@@ -110,7 +111,8 @@ export function gitlabApi({ serverUrl, token }: { serverUrl: string; token: stri
         `${path}${path.includes("?") ? "&" : "?"}per_page=${PAGE_SIZE}&page=${page}`,
       );
 
-      rows.push(...found);
+      // A server may send more than it was asked for.
+      rows.push(...found.slice(0, PAGE_SIZE));
 
       if (found.length < PAGE_SIZE) break;
     }
@@ -122,7 +124,7 @@ export function gitlabApi({ serverUrl, token }: { serverUrl: string; token: stri
 }
 
 async function reason(response: Response) {
-  const text = await response.text().catch(() => "");
+  const text = await readText(response).catch(() => "");
 
   try {
     const { message, error } = ErrorBody.parse(JSON.parse(text));

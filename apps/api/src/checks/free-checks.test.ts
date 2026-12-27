@@ -181,3 +181,25 @@ describe("free check savings", () => {
     });
   });
 });
+
+test("a connected server's repo of the same name never gets a GitHub repo's checks", async () => {
+  const { installationId } = await connectedWorkspace();
+  const other = await connectedWorkspace();
+  const db = createDb(env.DB);
+  const fullName = `acme/only-${installationId}`;
+
+  const repo = (id: number, installation: number) => ({
+    id,
+    installationId: installation,
+    fullName,
+    private: true,
+    githubStateAt: new Date(),
+  });
+
+  await db.insert(schema.githubRepository).values(repo(-900, other.installationId));
+  const { repository: _, repositoryId: __, ...data } = check(installationId, "private");
+  expect(await recordRepoCheck(db, fullName, data)).toBe(false);
+
+  await db.insert(schema.githubRepository).values(repo(900_001, installationId));
+  expect(await recordRepoCheck(db, fullName, data)).toBe(true);
+});

@@ -4,7 +4,7 @@
  *
  * The code is 6 digits, works once for CODE_MINUTES and three tries, and is stored as a hash keyed
  * with the deploy's secret (a plain hash of 6 digits is undone by trying all of them). An address
- * gets MAX_CODES_PER_HOUR codes, which also caps the guesses at it.
+ * gets MAX_CODES_PER_HOUR codes, which also caps the guesses at it, and fewer for any one IP address.
  *
  * Whose account it opens:
  *
@@ -38,7 +38,10 @@ import { log } from "../log.ts";
 
 const CODE_MINUTES = 10;
 
-const MAX_CODES_PER_HOUR = 5;
+const MAX_CODES_PER_HOUR = 10;
+
+// From one IP address, so a stranger who keeps asking for codes doesn't use up the address's share.
+const MAX_CODES_PER_HOUR_FROM_IP = 4;
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -113,7 +116,16 @@ export function emailSignIn(
 
                 if (!body.success) return refuse("INVALID_REQUEST");
 
-                if (!(await countCode(env, body.data.email))) refuse("RATE_LIMITED");
+                const ip = ctx.headers?.get("cf-connecting-ip") ?? "";
+                // Hashed, since an address and an IP together say who was where.
+                const from = await keyedHash(env.BETTER_AUTH_SECRET, `${ip} ${body.data.email}`);
+
+                // The IP's own share first: what it's refused doesn't count against the address.
+                if (!(await countCode(env, `ip:${from}`, MAX_CODES_PER_HOUR_FROM_IP)))
+                  refuse("RATE_LIMITED");
+
+                if (!(await countCode(env, body.data.email, MAX_CODES_PER_HOUR)))
+                  refuse("RATE_LIMITED");
 
                 return;
               }
@@ -141,14 +153,14 @@ function refuse(code: ErrorCode): never {
 }
 
 /**
- * Counts one more code for an address, unless it has had its share this hour. The count is in D1, so
+ * Counts one more code for `who`, unless they've had their share this hour. The count is in D1, so
  * it holds across Workers and IP addresses. Counted before it's checked, so requests at once can't
  * all slip under the cap.
  */
-async function countCode(env: Env, email: string) {
+async function countCode(env: Env, who: string, share: number) {
   const db = createDb(env.DB);
   const table = schema.verification;
-  const identifier = `email-code-sent:${email}`;
+  const identifier = `email-code-sent:${who}`;
   const id = crypto.randomUUID();
   const now = new Date();
   await db
@@ -160,7 +172,7 @@ async function countCode(env: Env, email: string) {
     .from(table)
     .where(and(eq(table.identifier, identifier), gt(table.expiresAt, now)));
 
-  if ((sent?.codes ?? 0) <= MAX_CODES_PER_HOUR) return true;
+  if ((sent?.codes ?? 0) <= share) return true;
   // A refused request doesn't push back when the next one is allowed.
   await db.delete(table).where(eq(table.id, id));
 

@@ -1,12 +1,10 @@
 // Calls to a Gitea or Forgejo server. Everything goes to the connection's own address: a redirect
 // is only followed inside it, so the access token never reaches another host.
 import { z } from "zod";
+import { readText } from "./read-text.ts";
 import { ForgeProblem } from "./types.ts";
 
 const TIMEOUT_MS = 15_000;
-
-// The largest answer Relay reads is a claimed job, which carries its workflow and event.
-const MAX_BYTES = 8 * 1024 * 1024;
 
 export interface Reply<T> {
   status: number;
@@ -86,29 +84,6 @@ async function send(url: string, init: RequestInit) {
 }
 
 const isRedirect = (response: Response) => response.status >= 300 && response.status < 400;
-
-async function readText(response: Response) {
-  if (!response.body) return "";
-  const reader = response.body.getReader();
-  const decoder = new TextDecoder();
-  let text = "";
-  let size = 0;
-
-  for (;;) {
-    const { done, value } = await reader.read();
-
-    if (done) return text + decoder.decode();
-    size += value.byteLength;
-
-    if (size > MAX_BYTES) {
-      // Not awaited: it only frees the connection, and can wait on the server.
-      reader.cancel().catch(() => {});
-      throw new Error("The server's answer is too large");
-    }
-
-    text += decoder.decode(value, { stream: true });
-  }
-}
 
 /** The JSON text as `schema` describes it, or null. No text, or other text, reads as null. */
 export function parseWith<T>(schema: z.ZodType<T>, text: string) {

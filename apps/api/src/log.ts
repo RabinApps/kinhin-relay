@@ -81,6 +81,7 @@ const API_EVENTS = [
   "forge.event_failed",
   "forge.job",
   "forge.relay_answered",
+  "forge.runner_not_removed",
   "installation_task.dropped",
   "installation_task.job_types_failed",
   "installation_task.pr_files_failed",

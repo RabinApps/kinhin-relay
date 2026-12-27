@@ -3,6 +3,8 @@
 import { machineRunnerName } from "@kinhin-relay/machine-protocol";
 import { createDb } from "../db/index.ts";
 import type { Env } from "../env.ts";
+import { errorMessage } from "../errors.ts";
+import { log } from "../log.ts";
 import { startedJobStatus } from "../ingest/jobs.ts";
 import { type JobForge, type Route, routeLabel } from "../routing/routing.ts";
 import { clientOf } from "./connections.ts";
@@ -70,4 +72,19 @@ export async function removeForgeRunner(env: Env, runner: SentForgeRunner) {
   const client = await clientFor(env, runner.forge);
 
   await client.removeRunner(runner.repo, runner);
+}
+
+/**
+ * Removes a runner nothing will use any more. One that can't be removed is only logged: it takes
+ * jobs of a single label, which no job will ask for again.
+ */
+export async function dropDoneRunner(env: Env, runner: SentForgeRunner) {
+  try {
+    await removeForgeRunner(env, runner);
+  } catch (error) {
+    log.warn("forge.runner_not_removed", "forge runner not removed", {
+      connectionId: runner.forge.connectionId,
+      error: errorMessage(error),
+    });
+  }
 }

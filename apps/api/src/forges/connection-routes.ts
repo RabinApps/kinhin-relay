@@ -111,9 +111,8 @@ export const forgeConnectionRoutes = {
 
     return connection;
   },
+  // Not behind the flag, so a server can still be disconnected once it's off.
   disconnect: async (c: RequestContext, input: RequestInput): Promise<ForgeDisconnected> => {
-    await guard(c);
-
     const { connection, webhookRemoved } = await disconnectForge(
       c.env,
       c.var.db,

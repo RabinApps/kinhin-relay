@@ -25,7 +25,7 @@ import { earlierPick, jobKey } from "../routing/route-decisions.ts";
 import { resolveRunnerOrder } from "../routing/runner-orders.ts";
 import { runStartersForJobs } from "../ingest/job-starters.ts";
 import { forgeOfRepo } from "../forges/refs.ts";
-import { findRepo } from "../github/repositories.ts";
+import { repoById } from "../github/repositories.ts";
 import { log as baseLog } from "../log.ts";
 import {
   decideRoute,
@@ -175,12 +175,12 @@ export async function rerunJob(
   routeId: string,
   queued: RerunQueued,
 ): Promise<{ job: PickedJob; rerun: Rerun } | null> {
-  const { runAttempt, installationId, repo: fullName } = queued;
+  const { runAttempt, installationId } = queued;
   const key = { repositoryId: queued.repositoryId, runId: queued.runId, runAttempt };
 
   const [pick, repo, { order }, forge] = await Promise.all([
     earlierPick(db, { ...key, label: routeLabel(routeId) }),
-    findRepo(db, installationId, fullName),
+    repoById(db, queued.repositoryId),
     resolveRunnerOrder(db, queued.workspaceId, queued.repositoryId),
     forgeOfRepo(db, queued.repositoryId),
   ]);
@@ -198,7 +198,7 @@ export async function rerunJob(
     workspaceId: queued.workspaceId,
     installationId,
     repositoryId: repo.id,
-    repo: fullName,
+    repo: repo.fullName,
     runId: queued.runId,
     private: repo.private,
     ...pick.inputs,

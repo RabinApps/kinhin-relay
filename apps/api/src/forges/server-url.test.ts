@@ -23,6 +23,9 @@ describe("serverAddress", () => {
     "https://[::1]",
     "https://[::ffff:10.0.0.1]",
     "https://[fd00::1]",
+    "https://a.localhost..",
+    // Teredo, which wraps an IPv4 address.
+    "https://[2001:0:7f00:1::]",
   ])("refuses %s", (address) => {
     expect(() => serverAddress(address)).toThrow();
   });

@@ -198,13 +198,34 @@ describe("asking for a code", () => {
     expect(new Set(answers.map((answer) => JSON.stringify(answer))).size).toBe(1);
   });
 
+  const askFrom = (ip: string, email = "ada@example.com") =>
+    app.request(
+      `/api/auth/email-otp/send-verification-otp`,
+      {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          origin: env.BETTER_AUTH_URL,
+          "cf-connecting-ip": ip,
+        },
+        body: JSON.stringify({ email, type: "sign-in" }),
+      },
+      env,
+    );
+
   test("is limited for each address, however many places ask", async () => {
-    for (let i = 0; i < 5; i += 1) expect((await askForCode("ada@example.com")).status).toBe(200);
-    const refused = await askForCode("ADA@example.com");
+    for (let i = 0; i < 10; i += 1) expect((await askFrom(`192.0.2.${i}`)).status).toBe(200);
+    const refused = await askFrom("192.0.2.99", "ADA@example.com");
     expect(refused.status).toBe(429);
     expect(await errorCode(refused)).toBe("RATE_LIMITED");
-    expect(codes()).toHaveLength(5);
+    expect(codes()).toHaveLength(10);
     expect((await askForCode("bob@example.com")).status).toBe(200);
+  });
+
+  test("one place asking over and over doesn't use up the address's share", async () => {
+    for (let i = 0; i < 20; i += 1) await askFrom("192.0.2.1");
+    expect(codes()).toHaveLength(4);
+    expect((await askFrom("192.0.2.2")).status).toBe(200);
   });
 
   test("is only for signing in", async () => {

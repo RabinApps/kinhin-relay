@@ -6,6 +6,7 @@ import { z } from "zod";
 import { KINHIN_RELAY_LABEL } from "../routing/labels.ts";
 import { answered, type GitLabApi } from "./gitlab-api.ts";
 import type { ForgeJob, RelayAnswer, RelayRequest } from "./types.ts";
+import { readText } from "./read-text.ts";
 
 const CLAIM_WAIT_MS = 10_000;
 const CLAIM_RETRY_MS = 1_000;
@@ -133,7 +134,7 @@ async function claimJob(
         timeoutMs: CLAIM_TIMEOUT_MS,
       });
 
-      if (response.status === 201) return ClaimedJob.parse(await response.json());
+      if (response.status === 201) return ClaimedJob.parse(JSON.parse(await readText(response)));
       await response.body?.cancel();
     } catch (error) {
       // 409: another runner was taking a job at the same moment, so ask again.

@@ -26,7 +26,7 @@ export const requireWorkspace = async (c: RequestContext, input: RequestInput) =
   annotate({ "kinhin-relay.workspace_id": workspaceId });
 
   const userId = c.var.user!.id;
-  await requireCurrentMemberships(c, input, userId);
+  await requireCurrentMemberships(c, input, userId, workspaceId);
 
   // A workspace an install made a moment ago may not be on a replica yet, so a miss asks the primary.
   const row =
@@ -42,7 +42,11 @@ export const requireWorkspace = async (c: RequestContext, input: RequestInput) =
 /** The workspace and the user's role in it, or null when they aren't a member (or it's gone). */
 export async function membership(db: Db, workspaceId: string, userId: string) {
   const [row] = await db
-    .select({ workspace: schema.workspace, role: schema.workspaceMember.role })
+    .select({
+      workspace: schema.workspace,
+      role: schema.workspaceMember.role,
+      source: schema.workspaceMember.source,
+    })
     .from(schema.workspaceMember)
     .innerJoin(schema.workspace, eq(schema.workspace.id, schema.workspaceMember.workspaceId))
     .where(
@@ -59,16 +63,24 @@ export async function membership(db: Db, workspaceId: string, userId: string) {
 /**
  * Has GitHub confirm the user's memberships first once they're over an hour old, so access lost
  * on GitHub ends here too (src/github/memberships.ts). When GitHub can't vouch for them any more
- * (its token was revoked or lapsed), the session ends and they sign in again, which syncs.
+ * (its token was revoked or lapsed), the session ends and they sign in again, which syncs. That
+ * isn't asked for `workspaceId` when they're in it by making it or by an invite: GitHub has no say.
  */
 export async function requireCurrentMemberships(
   c: RequestContext,
   input: RequestInput,
   userId: string,
+  workspaceId?: string,
 ) {
   const recheck = await recheckMemberships(c.var.auth, c.var.db, userId);
 
   if (recheck !== "unverified") return;
+
+  if (workspaceId) {
+    const own = await membership(c.var.db, workspaceId, userId);
+
+    if (own && own.source !== "github") return;
+  }
 
   if (c.var.session) {
     // Sign out, clearing the cookies too, so the dashboard goes straight to its sign-in page.

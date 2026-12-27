@@ -246,6 +246,18 @@ describe("uninstalling the GitHub App", () => {
     });
   });
 
+  test("goes back to whoever installed the App, not to a member they invited", async () => {
+    const workspace = await githubWorkspace();
+    const member = await addMember(workspace.id, "member", "invite");
+    await recordInstaller(db, workspace.installationId, workspace.owner.githubId);
+    await syncMemberships(db, workspace.owner.user.id, []);
+    await forgetInstallation(env, db, workspace.installationId);
+    expect(await membersOf(workspace.id)).toEqual({
+      [member.user.id]: "member invite",
+      [workspace.owner.user.id]: "owner creator",
+    });
+  });
+
   test("gives a connected workspace nobody is left in back to whoever installed the App", async () => {
     const workspace = await githubWorkspace();
     await connectForge(workspace.id);

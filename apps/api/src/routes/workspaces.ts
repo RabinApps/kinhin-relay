@@ -18,7 +18,7 @@ import { inWorkspace } from "../machines/machines.ts";
 import { requireCurrentMemberships } from "../middleware/workspace.ts";
 import { canManage } from "../auth/roles.ts";
 import { assertCanEditRepo, canEditRepo, editableRepos } from "../github/repo-access.ts";
-import { findRepo, publicRepos } from "../github/repositories.ts";
+import { findForgeRepo, findRepo, publicRepos } from "../github/repositories.ts";
 import {
   listRepoRunnerOrders,
   presentRunnerOrder,
@@ -71,7 +71,7 @@ export const requireMember = async (c: RequestContext, input: RequestInput) => {
   }
 
   const userId = c.var.user!.id;
-  await requireCurrentMemberships(c, input, userId);
+  await requireCurrentMemberships(c, input, userId, workspaceId);
 
   // A miss asks the primary, in case the replica hasn't caught up with a new workspace.
   const membership =
@@ -608,7 +608,9 @@ function setWorkspace(
 // or undefined when it names none.
 async function orderRepo(db: Db, workspaceId: string, name: string | undefined) {
   if (!name) return undefined;
-  const found = await findRepo(db, { workspaceId }, name);
+
+  const found =
+    (await findRepo(db, { workspaceId }, name)) ?? (await findForgeRepo(db, workspaceId, name));
 
   if (!found) throw new AppError("NOT_FOUND", { message: `No repo ${name} in this workspace.` });
 

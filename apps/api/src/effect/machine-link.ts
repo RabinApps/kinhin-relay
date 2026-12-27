@@ -5,7 +5,12 @@ import * as Option from "effect/Option";
 import { type ForgeRunner, PROTOCOL_VERSION } from "@kinhin-relay/machine-protocol";
 import { createDb } from "../db/index.ts";
 import type { Env } from "../env.ts";
-import { forgeJobStays, mintForgeRunner, removeForgeRunner } from "../forges/machine-runner.ts";
+import {
+  dropDoneRunner,
+  forgeJobStays,
+  mintForgeRunner,
+  removeForgeRunner,
+} from "../forges/machine-runner.ts";
 import { installationRunnerScope } from "../github/installations.ts";
 import { deleteRunner, runnerOnline } from "../github/runners-api.ts";
 import { workspaceInstallationToken } from "../github/workspace-token.ts";
@@ -83,6 +88,13 @@ function mintOnGitHub(env: Env, work: RouteWork) {
   );
 }
 
+// Removes a connected server's runner nothing will use any more.
+const dropForgeRunner = (env: Env, { forgeRunner }: Pick<SentRoute, "forgeRunner">) =>
+  Option.match(Option.fromNullishOr(forgeRunner), {
+    onNone: () => Effect.void,
+    onSome: (runner) => call(() => dropDoneRunner(env, runner)),
+  });
+
 // Sends the runner in a `run` message and keeps what was sent, so a job that never reaches the
 // runner can go elsewhere.
 const sendOn = Effect.fnUntraced(function* (
@@ -143,7 +155,13 @@ const deliver = Effect.fnUntraced(function* (socket: WebSocket, work: RouteWork)
   const minted = yield* mint(env, work).pipe(Effect.tapError(() => forget(key)));
   const details = yield* Effect.promise(() => job);
   const live = sockets.online() ?? socket;
-  const wrongPlace = forget(key).pipe(Effect.map((): RunResult => "wrong_place"));
+
+  // GitHub's runner expires unused. A connected server's stays until it's removed.
+  const wrongPlace = forget(key).pipe(
+    Effect.andThen(dropForgeRunner(env, minted.sent)),
+    Effect.map((): RunResult => "wrong_place"),
+  );
+
   const sendTo = (place: "host" | "vm") => sendOn(live, place, work, minted, details);
 
   return yield* Option.match(Option.fromNullishOr(placeOn(live, route)), {
@@ -230,7 +248,9 @@ const recover = Effect.fnUntraced(function* (routeId: string, sent: SentRoute) {
 
   // Kept for a redelivered webhook until the machine says the runner is over.
   const over = Effect.succeed(sent.runnerGone === true);
-  const forgetIfOver = forget(key).pipe(Effect.when(over));
+  // Its job ran, and a connected server may keep a runner that's done (GitLab does).
+  const done = dropForgeRunner(env, sent).pipe(Effect.andThen(forget(key)));
+  const forgetIfOver = done.pipe(Effect.when(over));
 
   const removeGitHubRunner = (runner: NonNullable<SentRoute["runner"]>) =>
     call(async () => {
