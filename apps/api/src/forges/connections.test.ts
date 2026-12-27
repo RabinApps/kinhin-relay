@@ -2,6 +2,7 @@ import type { ForgeConnection, NewForgeConnection } from "@kinhin-relay/api-type
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { createDb, schema } from "../db/index.ts";
 import type { Env } from "../env.ts";
+import { publicDns } from "../testing-forges.ts";
 import * as testing from "../testing.ts";
 import { clientOf, noteConnection, openConnection } from "./connections.ts";
 import { registerForge } from "./index.ts";
@@ -49,6 +50,7 @@ const fake = testing.stub<Forge>({
 });
 
 beforeEach(async () => {
+  publicDns();
   env = await testing.createTestEnv({
     env: { PROVIDER_TOKEN_KEY: { get: async () => KEY }, FLAGS: flags(true) },
   });
@@ -65,6 +67,7 @@ beforeEach(async () => {
 });
 
 afterEach(() => {
+  vi.unstubAllGlobals();
   undo();
   vi.restoreAllMocks();
 });
@@ -105,6 +108,20 @@ const errorOf = async (res: Response) =>
 const rows = () => createDb(env.DB).select().from(schema.forgeConnection);
 
 describe("connecting a server", () => {
+  test("refuses a name that leads to a private address, before the token goes anywhere", async () => {
+    vi.stubGlobal("fetch", async () =>
+      Response.json({ Status: 0, Answer: [{ type: 1, data: "10.0.0.5" }] }),
+    );
+
+    const res = await connect((await owner()).cookie);
+    expect(await errorOf(res)).toMatchObject({
+      code: "FORGE_REFUSED",
+      message: expect.stringContaining("private address"),
+    });
+    expect(opened).toEqual([]);
+    expect(await rows()).toEqual([]);
+  });
+
   test("checks it, adds the webhook and lists it without its secrets", async () => {
     const { cookie, workspace } = await owner();
     const connection = await connected(cookie);

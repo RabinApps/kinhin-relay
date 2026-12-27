@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, like } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { app } from "../app.ts";
 import { createDb, schema } from "../db/index.ts";
@@ -11,6 +11,7 @@ let env: Env;
 let sent: SentEmail[];
 
 beforeEach(async () => {
+  jar = "a=b";
   // The host requests arrive on, so GitHub's callback finishes here rather than on a preview.
   ({ env, sent } = await forgesEnv({ BETTER_AUTH_URL: "http://localhost" }));
   vi.spyOn(console, "log").mockImplementation(() => {});
@@ -21,15 +22,28 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const askForCode = (email: string, on = env, body: Record<string, string> = {}) =>
-  testing.call(on, "/auth/email-otp/send-verification-otp", "", {
+// The browser's cookies. A code only works in the browser that asked for it.
+let jar = "a=b";
+
+const askForCode = async (email: string, on = env, body: Record<string, string> = {}) => {
+  const response = await testing.call(on, "/auth/email-otp/send-verification-otp", jar, {
     email,
     type: "sign-in",
     ...body,
   });
 
-const useCode = (email: string, otp: string, on = env, body: Record<string, string> = {}) =>
-  testing.call(on, "/auth/sign-in/email-otp", "", { email, otp, ...body });
+  jar = testing.withSetCookies(jar, response);
+
+  return response;
+};
+
+const useCode = (
+  email: string,
+  otp: string,
+  on = env,
+  body: Record<string, string> = {},
+  cookie = jar,
+) => testing.call(on, "/auth/sign-in/email-otp", cookie, { email, otp, ...body });
 
 const codes = () => sent.flatMap(({ subject }) => /^(\d{6}) is your/.exec(subject)?.[1] ?? []);
 
@@ -138,6 +152,44 @@ describe("a code", () => {
     expect(await userWith("ada@example.com")).toBeUndefined();
   });
 
+  test("guesses sent at once get no extra tries", async () => {
+    const code = await codeFor("ada@example.com");
+    await Promise.all(Array.from({ length: 12 }, () => useCode("ada@example.com", wrong(code))));
+
+    const [row] = await createDb(env.DB)
+      .select()
+      .from(schema.verification)
+      .where(like(schema.verification.identifier, "email-code:%"));
+
+    expect(Number(row?.value.split(":")[0])).toBeLessThanOrEqual(3);
+  });
+
+  test("a stranger's guesses don't count, and theirs doesn't replace it", async () => {
+    const code = await codeFor("ada@example.com");
+    const mine = jar;
+
+    for (let i = 0; i < 5; i += 1)
+      expect((await useCode("ada@example.com", wrong(code), env, {}, "a=b")).status).toBe(400);
+    // Nor does the right code work for them.
+    expect((await useCode("ada@example.com", code, env, {}, "a=b")).status).toBe(400);
+
+    // They ask for one of their own, and use that one up.
+    jar = "a=b";
+    const theirs = await codeFor("ada@example.com");
+
+    for (let i = 0; i < 4; i += 1) await useCode("ada@example.com", wrong(theirs));
+
+    expect((await useCode("ada@example.com", code, env, {}, mine)).status).toBe(200);
+  });
+
+  test("asking again in the same browser replaces it", async () => {
+    const first = await codeFor("ada@example.com");
+    const second = await codeFor("ada@example.com");
+
+    if (first !== second) expect((await useCode("ada@example.com", first)).status).toBe(400);
+    expect((await useCode("ada@example.com", second)).status).toBe(200);
+  });
+
   test("expires", async () => {
     const code = await codeFor("ada@example.com");
     vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 11 * 60_000 });
@@ -198,13 +250,14 @@ describe("asking for a code", () => {
     expect(new Set(answers.map((answer) => JSON.stringify(answer))).size).toBe(1);
   });
 
-  const askFrom = (ip: string, email = "ada@example.com") =>
+  const askFrom = (ip: string, email = "ada@example.com", cookie = "a=b") =>
     app.request(
       `/api/auth/email-otp/send-verification-otp`,
       {
         method: "POST",
         headers: {
           "content-type": "application/json",
+          cookie,
           origin: env.BETTER_AUTH_URL,
           "cf-connecting-ip": ip,
         },
@@ -226,6 +279,22 @@ describe("asking for a code", () => {
     for (let i = 0; i < 20; i += 1) await askFrom("192.0.2.1");
     expect(codes()).toHaveLength(4);
     expect((await askFrom("192.0.2.2")).status).toBe(200);
+  });
+
+  test("a browser that signed in before still gets one when strangers used up the share", async () => {
+    const signedIn = await useCode("ada@example.com", await codeFor("ada@example.com"));
+    const known = testing.withSetCookies("a=b", signedIn);
+
+    for (let i = 0; i < 12; i += 1) await askFrom(`192.0.2.${i}`);
+    expect((await askFrom("192.0.2.50")).status).toBe(429);
+    expect((await askFrom("192.0.2.50", "ada@example.com", known)).status).toBe(200);
+
+    // It has a share too, and only for the address it signed in to.
+    for (let i = 0; i < 3; i += 1) await askFrom("192.0.2.50", "ada@example.com", known);
+    expect((await askFrom("192.0.2.50", "ada@example.com", known)).status).toBe(429);
+
+    for (let i = 0; i < 10; i += 1) await askFrom(`192.0.2.${i}`, "bob@example.com");
+    expect((await askFrom("192.0.2.51", "bob@example.com", known)).status).toBe(429);
   });
 
   test("is only for signing in", async () => {
@@ -289,15 +358,9 @@ describe("an address that's on a GitHub account", () => {
   });
 
   test("not verified: no code is sent, and none can open or change the account", async () => {
+    // A code from before the address was on the account.
+    const code = await codeFor("octo@example.com");
     const user = await githubUser("octo@example.com", false, 42);
-    expect((await askForCode("octo@example.com")).status).toBe(200);
-    expect(codes()).toEqual([]);
-    expect(sent.at(-1)?.text).toContain("Sign in with GitHub instead");
-
-    // Even the right code. Better Auth would strip the GitHub account and hand the user over.
-    const code = await createAuth(env).api.createVerificationOTP({
-      body: { email: "octo@example.com", type: "sign-in" },
-    });
 
     const response = await useCode("octo@example.com", code);
     expect(response.status).toBe(400);
@@ -306,6 +369,10 @@ describe("an address that's on a GitHub account", () => {
     expect(await userWith("octo@example.com")).toMatchObject({ id: user.id, emailVerified: false });
     const accounts = await createDb(env.DB).select().from(schema.account);
     expect(accounts).toMatchObject([{ userId: user.id, accountId: "42" }]);
+
+    expect((await askForCode("octo@example.com")).status).toBe(200);
+    expect(codes()).toEqual([code]);
+    expect(sent.at(-1)?.text).toContain("Sign in with GitHub instead");
   });
 });
 

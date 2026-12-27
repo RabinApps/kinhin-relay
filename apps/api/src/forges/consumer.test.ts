@@ -5,6 +5,7 @@ import { app } from "../app.ts";
 import { Router } from "../durable-objects/router.ts";
 import { findForgeRepo, findRepo } from "../github/repositories.ts";
 import type { Route } from "../routing/routing.ts";
+import { publicDns } from "../testing-forges.ts";
 import * as testing from "../testing.ts";
 import { memoryState } from "../testing-durable-object.ts";
 import { handleForgeEventBatch, processForgeEvent, scanForges } from "./consumer.ts";
@@ -119,6 +120,8 @@ let workspaceId: string;
 let flagOn: boolean;
 
 beforeEach(async () => {
+  publicDns();
+
   for (const level of ["info", "warn", "error"] as const)
     vi.spyOn(console, level).mockImplementation(() => {});
   repo = { externalId: "9", fullName: "acme/web", private: true, url: `${SERVER}/acme/web` };
@@ -203,6 +206,7 @@ beforeEach(async () => {
 });
 
 afterEach(() => {
+  vi.unstubAllGlobals();
   undo();
   vi.restoreAllMocks();
 });

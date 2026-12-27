@@ -21,7 +21,7 @@ import { log } from "../log.ts";
 import { MAX_ATTEMPTS, retryDelaySeconds } from "../queue-retry.ts";
 import { recordPick } from "../routing/route-decisions.ts";
 import { type JobContext, NO_RUNNER, relayTarget } from "../routing/routing.ts";
-import { noteConnection, openConnection } from "./connections.ts";
+import { noteConnection, openClient, openConnection } from "./connections.ts";
 import { enqueueForgeEvent, type ForgeMessage, RELAY_LABEL } from "./events.ts";
 import { eachOf } from "./gitlab-api.ts";
 import { localId } from "./refs.ts";
@@ -96,13 +96,13 @@ export async function processForgeEvent(env: Env, message: ForgeMessage) {
   // Disconnected since.
   if (!open) return;
 
-  const { connection, forge } = open;
+  const { connection } = open;
 
   const workspace = await flaggedWorkspace(env, db, connection.id);
 
   if (!workspace) return;
 
-  const client = forge.client(connection);
+  const client = await openClient(env, connection);
   const work: Work = { env, db, connection, client, installationId: workspace.installationId };
 
   switch (message.kind) {

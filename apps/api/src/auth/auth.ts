@@ -21,12 +21,7 @@ import type { Env } from "../env.ts";
 import { log } from "../log.ts";
 import { addLoopsContact } from "../loops.ts";
 import { enqueueOperatorPing } from "../operator/ping-queue.ts";
-import {
-  DISABLED_EMAIL_PATHS,
-  EMAIL_SIGN_IN_PATH,
-  emailSignIn,
-  nameFromEmail,
-} from "./email-sign-in.ts";
+import { EMAIL_SIGN_IN_PATH, emailSignIn, nameFromEmail } from "./email-sign-in.ts";
 
 // The device code Better Auth just issued.
 const DeviceCodeAnswer = z.object({ device_code: z.string() });
@@ -94,7 +89,7 @@ export function createAuth(
     baseURL: env.BETTER_AUTH_URL,
     basePath: "/api/auth",
     // The jwt plugin's /token turns a session into a JWT; agents get theirs through OAuth instead.
-    disabledPaths: ["/token", ...DISABLED_WORKSPACE_PATHS, ...DISABLED_EMAIL_PATHS],
+    disabledPaths: ["/token", ...DISABLED_WORKSPACE_PATHS],
     secret: env.BETTER_AUTH_SECRET,
     // Lets preview origins call /api/auth/* (origin check) and be redirect targets.
     trustedOrigins: previewOrigins(env),
@@ -261,7 +256,7 @@ export function createAuth(
       // Signing in with the code GitHub sends after an install (routes/github.ts /setup).
       installSignIn({ setupURL: new URL("/api/github/setup", env.BETTER_AUTH_URL).toString() }),
       // Sign-in with an emailed code (src/auth/email-sign-in.ts).
-      ...emailSignIn(env, async (sending) => void (await background(sending))),
+      emailSignIn(env, async (sending) => void (await background(sending))),
       // One-click sign-in as a local developer, only under `alchemy dev` (src/auth/local-sign-in.ts).
       ...localSignIn(env),
       // Sign-in for the companion site KINHIN_PRO_URL names (src/auth/site-sign-in.ts).

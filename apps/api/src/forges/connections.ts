@@ -15,6 +15,7 @@ import { errorMessage } from "../errors.ts";
 import { log } from "../log.ts";
 import { openToken, sealToken, tokenHint } from "../providers/connections/provider-tokens.ts";
 import { forgeOf } from "./index.ts";
+import { refusePrivateName } from "./resolve.ts";
 import { serverAddress } from "./server-url.ts";
 import { type Forge, type ForgeClient, ForgeProblem, type OpenConnection } from "./types.ts";
 
@@ -101,11 +102,18 @@ export async function openConnection(
   return row && openRow(env, row);
 }
 
+/** The client for an opened connection, once its server's name is known not to lead somewhere private. */
+export async function openClient(env: Env, connection: OpenConnection): Promise<ForgeClient> {
+  await refusePrivateName(env, connection.serverUrl);
+
+  return forgeOf(connection.forge).client(connection);
+}
+
 /** The client for a connection's server, or null when the connection is gone. */
 export async function clientOf(env: Env, db: Db, id: string): Promise<ForgeClient | null> {
   const open = await openConnection(env, db, id);
 
-  return open && open.forge.client(open.connection);
+  return open && openClient(env, open.connection);
 }
 
 /**
@@ -221,7 +229,7 @@ export async function connectForge(
       allowPrivate: env.KINHIN_RELAY_PRIVATE_FORGES === "true",
     });
 
-    const client = forgeOf(forge).client({
+    const client = await openClient(env, {
       id,
       workspaceId,
       forge,
@@ -273,16 +281,15 @@ export async function connectForge(
  * Throws an AppError with the reason when the server refuses it.
  */
 async function recheck(env: Env, db: Db, row: Row, newToken?: string) {
-  const { connection, webhookSecret, forge } = newToken
+  const { connection, webhookSecret } = newToken
     ? {
         connection: opened(row, newToken),
         webhookSecret: await openToken(env, row.id, SEALED.webhookSecret, row.webhookSecret),
-        forge: forgeOf(row.forge),
       }
     : await openRow(env, row);
 
   try {
-    const client = forge.client(connection);
+    const client = await openClient(env, connection);
     const { version } = await client.check();
 
     if (row.webhookId === null) await addWebhook(env, db, client, row.id, webhookSecret);
@@ -341,12 +348,12 @@ export async function replaceForgeToken(
 
 /** Removes the webhook from the server, giving up after REMOVE_WEBHOOK_MS. */
 async function removeWebhook(env: Env, row: Row, webhookId: string) {
-  const { connection, forge } = await openRow(env, row);
+  const { connection } = await openRow(env, row);
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   try {
     await Promise.race([
-      forge.client(connection).removeWebhook(webhookId),
+      openClient(env, connection).then((client) => client.removeWebhook(webhookId)),
       new Promise((_, reject) => {
         timer = setTimeout(() => reject(new Error("timed out")), REMOVE_WEBHOOK_MS);
       }),
