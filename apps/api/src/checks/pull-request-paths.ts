@@ -9,13 +9,14 @@
  * limit at once. Only names are kept, folded into areas: never a file's contents.
  */
 import { DAY_MS, LIVE_DAYS } from "../time.ts";
-import { and, desc, eq, gte, isNotNull, sql } from "drizzle-orm";
+import { and, desc, eq, gt, gte, isNotNull, sql } from "drizzle-orm";
 import { type Db, schema } from "../db/index.ts";
 import type { Env } from "../env.ts";
 import { GitHubAccessError, GitHubRateLimitError } from "../github/github-api.ts";
 import { appInstallationToken } from "../github/github-app.ts";
 import { pullRequestFiles } from "../github/repos-api.ts";
 import { log } from "../log.ts";
+import { isPlaceholderInstallation } from "../workspaces/placeholder.ts";
 
 const run = schema.workflowRun;
 const paths = schema.pullRequestPaths;
@@ -88,6 +89,8 @@ export async function syncPullRequestPaths(
   installationId: number,
   now = Date.now(),
 ) {
+  if (isPlaceholderInstallation(installationId)) return 0;
+
   // The days the rollup counts single jobs over.
   const since = new Date(now - LIVE_DAYS * DAY_MS);
 
@@ -104,6 +107,8 @@ export async function syncPullRequestPaths(
     .where(
       and(
         eq(run.installationId, installationId),
+        // GitHub's repos: a workspace can have another forge's too, with negative ids.
+        gt(run.repositoryId, 0),
         gte(run.githubUpdatedAt, since),
         isNotNull(run.pullRequestNumber),
       ),

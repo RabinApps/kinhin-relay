@@ -11,6 +11,7 @@ import { userCanWriteRepo } from "./repos-api.ts";
 import { userGitHubId } from "./memberships.ts";
 import { Recent } from "../recent.ts";
 import { canManage } from "../auth/roles.ts";
+import { isForgeId } from "../forges/refs.ts";
 
 // Long enough that the Router page and a run of agent changes ask GitHub once, short enough that
 // losing access on GitHub soon stops working here.
@@ -23,6 +24,9 @@ const writers = new Recent<string, boolean>(500);
  * can't be asked; nothing is cached then.
  */
 export function userCanEditRepo(env: Env, db: Db, userId: string, repositoryId: number) {
+  // Another forge's repo (src/forges/refs.ts): GitHub can't say who may push to it.
+  if (isForgeId(repositoryId)) return Promise.resolve(false);
+
   return writers.get(`${repositoryId}:${userId}`, WRITE_ACCESS_MS, async () => {
     const [githubId, [repo]] = await Promise.all([
       userGitHubId(db, userId),

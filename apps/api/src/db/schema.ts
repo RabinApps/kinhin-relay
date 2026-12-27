@@ -118,7 +118,8 @@ export const verification = sqliteTable(
 // mirrored from GitHub: it connects many GitHub App installations and owns the machine fleet.
 // A workspace is one GitHub App installation (#315): installing the App on an account or org makes
 // its workspace, and uninstalling deletes it with everything under it. Name, slug and logo follow
-// the account's login and avatar (src/github/installations.ts ensureWorkspace). Users can't create one.
+// the account's login and avatar (src/github/installations.ts ensureWorkspace). Someone can also make
+// one by name (src/workspaces/create.ts): its installation is a placeholder with a negative id.
 export const workspace = sqliteTable(
   "workspace",
   {
@@ -158,7 +159,8 @@ export const workspace = sqliteTable(
   (table) => [index("workspace_ai_off_idx").on(table.aiOffAt)],
 );
 
-// Who can see a workspace, synced from the installations their GitHub sign-in can see (#317).
+// Who can see a workspace: synced from the installations their GitHub sign-in can see (#317), or
+// made or accepted here (`source`).
 export const workspaceMember = sqliteTable(
   "workspace_member",
   {
@@ -186,8 +188,9 @@ export const workspaceMember = sqliteTable(
   ],
 );
 
-// Better Auth's organization plugin insists on an invitation table, so it stays, but nothing
-// writes it: membership comes from GitHub (#317) and the invite endpoints are off (auth.ts).
+// Invites to a workspace by email (src/workspaces/invites.ts). It's Better Auth's organization
+// plugin's table, but its invite endpoints are off (auth.ts). The id is the SHA-256 of the link's
+// token, in hex, so the table alone can't open an invite.
 export const workspaceInvitation = sqliteTable(
   "workspace_invitation",
   {

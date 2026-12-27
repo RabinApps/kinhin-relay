@@ -7,7 +7,9 @@
  * the person is the last member of is theirs to decide, as GitHub does for an org's last owner:
  * an owner or admin deletes it (uninstalling the App from the org, which stops its routing) or
  * keeps it for the org, and anyone else can't delete their account until someone else signs in
- * to it or an org owner uninstalls the App.
+ * to it or an org owner uninstalls the App. A workspace someone made here
+ * (src/workspaces/create.ts) goes with its last member, and passes to the next in line when its
+ * last owner leaves others in it.
  *
  * Everything else that is the person's goes through D1's foreign keys when the user row goes:
  * sessions, the GitHub sign-in and its tokens, memberships, connected machines and their tokens,
@@ -15,7 +17,7 @@
  * in their workspaces with no actor (removeUser in src/operator/admin-delete.ts).
  */
 import type { AccountDeletionPlan } from "@kinhin-relay/api-types";
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, lt, sql } from "drizzle-orm";
 import { canManage } from "./auth/roles.ts";
 import { type Db, schema } from "./db/index.ts";
 import type { Env } from "./env.ts";
@@ -23,6 +25,8 @@ import { githubFetch } from "./github/github-api.ts";
 import { userGitHubId } from "./github/memberships.ts";
 import { log } from "./log.ts";
 import { deleteWorkspaces, removeUser } from "./operator/admin-delete.ts";
+import { ensureOwner } from "./workspaces/owners.ts";
+import { isPlaceholderInstallation } from "./workspaces/placeholder.ts";
 
 export async function accountDeletionPlan(db: Db, userId: string): Promise<AccountDeletionPlan> {
   const [workspaces, githubId, machines] = await Promise.all([
@@ -31,6 +35,7 @@ export async function accountDeletionPlan(db: Db, userId: string): Promise<Accou
         id: schema.workspace.id,
         name: schema.workspace.name,
         role: schema.workspaceMember.role,
+        installationId: schema.workspace.installationId,
         accountId: schema.githubInstallation.accountId,
         accountType: schema.githubInstallation.accountType,
         members: sql<number>`(select count(*) from workspace_member m where m.workspace_id = ${schema.workspace.id})`,
@@ -57,8 +62,13 @@ export async function accountDeletionPlan(db: Db, userId: string): Promise<Accou
     machines: machines[0]?.count ?? 0,
   };
 
-  for (const { id, name, role, accountId, accountType, members } of workspaces) {
-    if (accountType === "User" && accountId === githubId) plan.deleted.push({ id, name });
+  for (const { id, name, role, installationId, accountId, accountType, members } of workspaces) {
+    // A workspace someone made here has no GitHub account to stay with, so it goes with its last
+    // member.
+    const ownPlaceholder = isPlaceholderInstallation(installationId) && members <= 1;
+
+    if (ownPlaceholder || (accountType === "User" && accountId === githubId))
+      plan.deleted.push({ id, name });
     else if (members > 1) plan.kept.push({ id, name });
     // An owner or admin got that role from managing the org on GitHub
     // (src/github/memberships.ts), so uninstalling the App there is theirs to do.
@@ -91,8 +101,24 @@ export async function deleteAccount(
   await deleteWorkspaces(env, db, [...plan.deleted.map((workspace) => workspace.id), ...ids], {
     uninstallGitHubApp: true,
   });
+  await handOverWorkspaces(db, userId, plan);
   await revokeGitHubGrant(env, db, userId);
   await removeUser(env, db, userId);
+}
+
+// A workspace someone made here gets its owners from the people in it, never from GitHub, so the last
+// owner leaving picks the next one.
+async function handOverWorkspaces(db: Db, userId: string, plan: AccountDeletionPlan) {
+  const kept = plan.kept.map((workspace) => workspace.id);
+
+  if (!kept.length) return;
+
+  const made = await db
+    .select({ id: schema.workspace.id })
+    .from(schema.workspace)
+    .where(and(inArray(schema.workspace.id, kept), lt(schema.workspace.installationId, 0)));
+
+  for (const { id } of made) await ensureOwner(db, id, userId);
 }
 
 // Takes Kinhin Relay off the person's "Authorized GitHub Apps", so its sign-in tokens stop working

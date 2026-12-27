@@ -18,6 +18,7 @@ import { DAY_MS, HOUR_MS } from "../time.ts";
 import { machineMilestones } from "./admin-adoption.ts";
 import { internalWorkspaceIds } from "./internal-workspaces.ts";
 import { esc, parseGithubIds, postToWebhook, testAccounts } from "./operator-pings.ts";
+import { onGitHub } from "../workspaces/placeholder.ts";
 
 export const DIGEST_ZONE = "America/New_York";
 
@@ -157,7 +158,7 @@ export async function collectDigest(
         schema.githubInstallation,
         eq(schema.githubInstallation.id, schema.workspace.installationId),
       )
-      .where(between(schema.workspace.createdAt, period))
+      .where(and(between(schema.workspace.createdAt, period), onGitHub()))
       .orderBy(schema.workspace.createdAt),
     db
       .select({ id: schema.macAppFirstUse.userId, role: schema.user.role })

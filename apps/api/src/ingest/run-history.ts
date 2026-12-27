@@ -18,7 +18,7 @@
 // GitHub cost: one runs page per 100 runs (at most MAX_PAGES a repo, MAX_REPOS repos), one call for
 // each repo's default branch, and one jobs call per baseline run, at most MAX_JOB_READS in all.
 import { toWebhookMessage, type WebhookMessage } from "@kinhin-relay/github-webhooks";
-import { and, desc, eq, isNull } from "drizzle-orm";
+import { and, desc, eq, gt, isNull } from "drizzle-orm";
 import { createDb, type Db, schema } from "../db/index.ts";
 import type { Env } from "../env.ts";
 import { errorMessage } from "../errors.ts";
@@ -118,6 +118,7 @@ export async function withGitHubWorkflows(
     .where(
       and(
         eq(schema.githubRepository.installationId, installationId),
+        gt(schema.githubRepository.id, 0),
         isNull(schema.githubRepository.removedAt),
       ),
     )
@@ -167,6 +168,7 @@ async function importRuns(env: Env, db: Db, installationId: number, now: number)
     .where(
       and(
         eq(schema.githubRepository.installationId, installationId),
+        gt(schema.githubRepository.id, 0),
         isNull(schema.githubRepository.removedAt),
       ),
     )

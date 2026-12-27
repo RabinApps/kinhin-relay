@@ -1,5 +1,5 @@
 import type { InstallationRepo } from "@kinhin-relay/github-webhooks";
-import { and, asc, eq, isNull, lte, sql } from "drizzle-orm";
+import { and, asc, eq, gt, isNull, lte, sql } from "drizzle-orm";
 import { type Db, schema } from "../db/index.ts";
 import { findInstallation } from "./installations.ts";
 
@@ -121,6 +121,8 @@ export function privateRepos(
       and(
         eq(schema.githubRepository.installationId, installationId),
         eq(schema.githubRepository.private, true),
+        // Another forge's repos (src/forges/refs.ts) aren't on GitHub.
+        gt(schema.githubRepository.id, 0),
         isNull(schema.githubRepository.removedAt),
         id === undefined ? undefined : eq(schema.githubRepository.id, id),
         fullName === undefined

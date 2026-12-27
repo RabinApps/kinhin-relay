@@ -5,7 +5,7 @@
 //
 // Cost: one or two GitHub calls (the group, and its repo list when it's "selected") and one
 // github_repository read by installation.
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, gt, isNull } from "drizzle-orm";
 import { type Db, schema } from "../db/index.ts";
 import { appInstallationToken } from "./github-app.ts";
 import { DEFAULT_RUNNER_GROUP_ID } from "./runners-api.ts";
@@ -37,7 +37,7 @@ export async function runnerGroupCheck(
     db
       .select({ id: repo.id, private: repo.private })
       .from(repo)
-      .where(and(eq(repo.installationId, installation.id), isNull(repo.removedAt))),
+      .where(and(eq(repo.installationId, installation.id), gt(repo.id, 0), isNull(repo.removedAt))),
   ]);
 
   return {

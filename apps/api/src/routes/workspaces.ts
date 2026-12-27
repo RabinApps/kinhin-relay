@@ -54,6 +54,7 @@ import {
 import { log } from "../log.ts";
 import { workspaceEnterprises } from "../github/enterprise.ts";
 import { linkedProvider } from "../providers/catalog/provider-listing.ts";
+import { onGitHub } from "../workspaces/placeholder.ts";
 
 // Any member of the workspace in the path. Someone outside it gets a 404, so ids don't leak.
 // An agent token (agent-auth.ts) only reaches the workspaces it was granted, and changes one only
@@ -92,7 +93,7 @@ export const workspaceRoutes = {
       db
         .select()
         .from(schema.githubInstallation)
-        .where(eq(schema.githubInstallation.id, workspace.installationId))
+        .where(and(eq(schema.githubInstallation.id, workspace.installationId), onGitHub()))
         .orderBy(asc(schema.githubInstallation.accountLogin)),
       // The runner provider this workspace speaks for, which gives it a Provider page.
       linkedProvider(db, workspace.id),

@@ -34,6 +34,10 @@ export const ERRORS = {
       "This agent can't make changes in this workspace. Its person can turn on Allow changes for it in Settings → Agents.",
   },
   NOT_A_MEMBER: { status: 403, message: "You aren't a member of that workspace." },
+  EMAIL_SIGN_IN_UNAVAILABLE: {
+    status: 404,
+    message: "You can't sign in with an emailed code here. Sign in with GitHub instead.",
+  },
   LEGAL_TERMS_OUTDATED: {
     status: 409,
     message: "The terms changed since you opened this page. Reload it to read the new version.",
@@ -45,6 +49,37 @@ export const ERRORS = {
     status: 409,
     message:
       "This token reads more than one workspace. Name one with the x-kinhin-relay-workspace header.",
+  },
+  TOO_MANY_WORKSPACES: {
+    status: 409,
+    message: "You've made as many workspaces as one person can.",
+  },
+  INVITES_UNAVAILABLE: {
+    status: 409,
+    message: "This deploy can't send email, so it can't send invites.",
+  },
+  TOO_MANY_INVITES: {
+    status: 409,
+    message: "This workspace has too many pending invites. Cancel some to send more.",
+  },
+  ALREADY_A_MEMBER: { status: 409, message: "They're already a member of this workspace." },
+  INVITE_INVALID: {
+    status: 404,
+    message:
+      "This invite was already used or cancelled, or it expired. Ask an owner or admin of the workspace for a new one.",
+  },
+  INVITE_FOR_ANOTHER_EMAIL: {
+    status: 403,
+    message: "This invite is for another email address. Sign in with that address to accept it.",
+  },
+  MEMBER_FROM_GITHUB: {
+    status: 409,
+    message:
+      "GitHub decides who is in this workspace through its App installation. Change their access to it on GitHub.",
+  },
+  LAST_OWNER: {
+    status: 409,
+    message: "A workspace needs an owner, and this is its last one.",
   },
   CANNOT_DEMOTE_SELF: { status: 400, message: "You can't remove your own operator role." },
   CANNOT_DELETE_SELF: { status: 400, message: "You can't delete your own account here." },

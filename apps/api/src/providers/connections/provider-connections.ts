@@ -19,6 +19,7 @@ import { sealToken, tokenHint } from "./provider-tokens.ts";
 import { connectionBearer } from "./boat-oauth.ts";
 import { errorMessage } from "../../errors.ts";
 import { log } from "../../log.ts";
+import { onGitHub } from "../../workspaces/placeholder.ts";
 
 const DAY_MS = 86_400_000;
 
@@ -148,7 +149,7 @@ export function parseOptions(
   return options;
 }
 
-/** The GitHub account a workspace is installed on. */
+/** The GitHub account a workspace is installed on, or null without one. */
 export async function workspaceLogin(db: Db, workspaceId: string): Promise<string | null> {
   const [row] = await db
     .select({ login: schema.githubInstallation.accountLogin })
@@ -157,7 +158,7 @@ export async function workspaceLogin(db: Db, workspaceId: string): Promise<strin
       schema.githubInstallation,
       eq(schema.githubInstallation.id, schema.workspace.installationId),
     )
-    .where(eq(schema.workspace.id, workspaceId))
+    .where(and(eq(schema.workspace.id, workspaceId), onGitHub()))
     .limit(1);
 
   return row?.login ?? null;
@@ -342,7 +343,7 @@ export async function managedWorkspaces(db: Db, userId: string): Promise<Managed
     .innerJoin(schema.workspace, eq(schema.workspace.id, schema.workspaceMember.workspaceId))
     .leftJoin(
       schema.githubInstallation,
-      eq(schema.githubInstallation.id, schema.workspace.installationId),
+      and(eq(schema.githubInstallation.id, schema.workspace.installationId), onGitHub()),
     )
     .where(eq(schema.workspaceMember.userId, userId))
     .orderBy(schema.workspaceMember.createdAt, schema.workspace.id);

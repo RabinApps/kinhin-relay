@@ -10,6 +10,7 @@ import { type Db, schema } from "../db/index.ts";
 import { appInstallationToken } from "../github/github-app.ts";
 import { userAgent } from "../routing/runner-protocol.ts";
 import { DAY_MS } from "../time.ts";
+import { onGitHub } from "../workspaces/placeholder.ts";
 
 export type RunnerRelease = { version: string; publishedAt: Date };
 
@@ -43,6 +44,7 @@ export async function releasesToken(
       and(
         isNull(schema.githubInstallation.suspendedAt),
         ne(schema.githubInstallation.accountType, "Enterprise"),
+        onGitHub(),
       ),
     )
     .orderBy(schema.githubInstallation.id)

@@ -4,6 +4,7 @@ import { type Db, schema } from "../../db/index.ts";
 import type { Env } from "../../env.ts";
 import { appInstallationToken, orgAppSlugs } from "../../github/github-app.ts";
 import { log } from "../../log.ts";
+import { isPlaceholderInstallation } from "../../workspaces/placeholder.ts";
 
 export interface ProviderApps {
   /** The hosted providers whose GitHub App is installed, or null when that can't be told. */
@@ -35,7 +36,8 @@ export async function workspaceProviderApps(
     .where(eq(schema.workspace.id, workspaceId))
     .limit(1);
 
-  if (!row) return { installed: null, account: null };
+  if (!row || isPlaceholderInstallation(row.installationId))
+    return { installed: null, account: null };
   const account = { login: row.login, type: row.type };
 
   if (row.type !== "Organization") return { installed: null, account };

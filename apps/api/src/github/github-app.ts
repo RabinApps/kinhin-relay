@@ -8,10 +8,12 @@ import {
   deleteIfPresent,
   getJson,
   getJsonOrNull,
+  GitHubAccessError,
   GitHubRateLimitError,
   listAll,
   sendJson,
 } from "./github-api.ts";
+import { isPlaceholderInstallation } from "../workspaces/placeholder.ts";
 
 /**
  * Import the App's private key for RS256. Accepts PKCS#8 (`BEGIN PRIVATE KEY`) or GitHub's own
@@ -127,6 +129,9 @@ export async function installationTokenWithExpiry(
   installationId: number,
   now = Date.now(),
 ): Promise<InstallationToken> {
+  // Answered as GitHub would, without asking: it never made this installation.
+  if (isPlaceholderInstallation(installationId))
+    throw new GitHubAccessError("This workspace has no GitHub App installation.", 404);
   const cached = cachedInstallationToken(installationId, now);
 
   if (cached) return cached;
