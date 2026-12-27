@@ -62,7 +62,7 @@ describe("templates", () => {
 
   it("welcome links the dashboard in both bodies", () => {
     const email = renderWelcomeEmail({ name: "Ada", dashboardUrl: "https://app.example/" });
-    expect(email.subject).toBe("Welcome to Kinhin Relay");
+    expect(email.subject).toBe("Welcome to Kinhin Pro");
     expect(email.text).toContain("Hi Ada,");
     expect(email.text).toContain("Dashboard: https://app.example");
     expect(email.html).toContain('href="https://app.example"');
@@ -116,8 +116,8 @@ describe("templates", () => {
       settingsUrl: "https://app.example/settings/notifications",
     });
 
-    expect(email.subject).toBe("New machine connected to Kinhin Relay");
-    expect(email.text).toContain("once you install Kinhin Relay on a GitHub account");
+    expect(email.subject).toBe("New machine connected to Kinhin Pro");
+    expect(email.text).toContain("once you install Kinhin Pro on a GitHub account");
   });
 
   it("dead-letter alert counts deliveries", () => {
@@ -189,9 +189,7 @@ describe("templates", () => {
     });
 
     expect(email.subject).toBe("Your GitHub minutes limit isn't being applied (Acme)");
-    expect(email.text).toContain(
-      "Install the Kinhin Relay Spend App on acme to share its billing.",
-    );
+    expect(email.text).toContain("Install the Kinhin Pro Spend App on acme to share its billing.");
     expect(email.text).toContain("https://app.example/settings/github");
   });
 
@@ -410,7 +408,7 @@ describe("templates", () => {
 
       expect(email.html).toContain("Included minutes this month");
       expect(email.text).toContain(
-        "octo's GitHub minutes couldn't be read, so the GitHub step's minutes limit wasn't applied. GitHub only shows a personal account's minutes to its owner, so octo needs to sign in to Kinhin Relay again.",
+        "octo's GitHub minutes couldn't be read, so the GitHub step's minutes limit wasn't applied. GitHub only shows a personal account's minutes to its owner, so octo needs to sign in to Kinhin Pro again.",
       );
     });
 

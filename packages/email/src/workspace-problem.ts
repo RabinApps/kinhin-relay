@@ -60,13 +60,13 @@ export const isUnreadReason = (reason: string | null | undefined): reason is Unr
 export function githubMinutesFix({ account, accountType, reason }: UnreadGitHubMinutes) {
   switch (reason) {
     case "sign_in_needed":
-      return `GitHub only shows a personal account's minutes to its owner, so ${account} needs to sign in to Kinhin Relay again.`;
+      return `GitHub only shows a personal account's minutes to its owner, so ${account} needs to sign in to Kinhin Pro again.`;
     case "missing_permission":
       return accountType === "Organization"
-        ? `Install the Kinhin Relay Spend App on ${account} to share its billing.`
-        : `${account} needs to sign out of Kinhin Relay and sign in again to approve the App's Plan permission.`;
+        ? `Install the Kinhin Pro Spend App on ${account} to share its billing.`
+        : `${account} needs to sign out of Kinhin Pro and sign in again to approve the App's Plan permission.`;
     case "enterprise_permission":
-      return "An enterprise owner needs to accept Kinhin Relay's enterprise billing permission.";
+      return "An enterprise owner needs to accept Kinhin Pro's enterprise billing permission.";
   }
 }
 
@@ -99,7 +99,7 @@ export function renderWorkspaceProblemEmail(input: WorkspaceProblemEmailInput): 
           preheader: first.body,
           bodyHtml: escapeHtml(first.body),
           text: [first.body, "", `${first.label}: ${first.url}`],
-          cta: { url: first.url, label: `${first.label} →` },
+          cta: { url: first.url, label: first.label },
         }
       : {
           title: `${items.length} things need a look`,
@@ -111,7 +111,7 @@ export function renderWorkspaceProblemEmail(input: WorkspaceProblemEmailInput): 
             )
             .join(""),
           text: items.flatMap((item) => [item.title, item.body, `${item.label}: ${item.url}`, ""]),
-          cta: { url: page(input, "/runners"), label: "Open Kinhin Relay →" },
+          cta: { url: page(input, "/runners"), label: "Open Kinhin Pro" },
         };
 
   const settings = input.settingsUrl ?? `${input.dashboardUrl}/settings/notifications`;
@@ -125,7 +125,7 @@ export function renderWorkspaceProblemEmail(input: WorkspaceProblemEmailInput): 
       ...listed.text,
       ...(unsubscribe ? ["", `Unsubscribe from these for this workspace: ${unsubscribe}`] : []),
     ].join("\n"),
-    footNoteHtml: `You're an owner or admin of ${escapeHtml(input.workspace)} on Kinhin Relay. While a problem lasts we remind you at most twice. ${
+    footNoteHtml: `You're an owner or admin of ${escapeHtml(input.workspace)} on Kinhin Pro. While a problem lasts we remind you at most twice. ${
       unsubscribe
         ? `<a href="${escapeHtml(unsubscribe)}" ${linkStyle}>Unsubscribe from these for this workspace</a> · `
         : ""
@@ -175,8 +175,8 @@ function copy(
   switch (ctx.kind) {
     case "app-suspended":
       return {
-        title: "Kinhin Relay is paused on GitHub",
-        body: `Someone with access to ${ctx.account} paused the Kinhin Relay app in its GitHub settings (GitHub calls this "suspend"). Until it's turned back on, jobs aren't routed and CI history stops updating.`,
+        title: "Kinhin Pro is paused on GitHub",
+        body: `Someone with access to ${ctx.account} paused the Kinhin Pro app in its GitHub settings (GitHub calls this "suspend"). Until it's turned back on, jobs aren't routed and CI history stops updating.`,
         url: ctx.settingsUrl,
         label: "Turn it back on in GitHub",
       };
@@ -197,7 +197,7 @@ function copy(
     case "telemetry-paused":
       return {
         title: "Your telemetry export paused",
-        body: "Your OpenTelemetry endpoint refused every send for days, so Kinhin Relay paused the export. Fix the endpoint or its headers, then turn the export back on.",
+        body: "Your OpenTelemetry endpoint refused every send for days, so Kinhin Pro paused the export. Fix the endpoint or its headers, then turn the export back on.",
         url: page(ctx, "/settings/telemetry"),
         label: "Open Telemetry settings",
       };
@@ -223,7 +223,7 @@ function copy(
             };
 
       const next = ctx.skipping
-        ? "Kinhin Relay is sending its jobs to the next runner in your order until one gets past setup there."
+        ? "Kinhin Pro is sending its jobs to the next runner in your order until one gets past setup there."
         : "Skipping runners that aren't working is turned off, so jobs keep going to it.";
 
       return {
@@ -236,7 +236,7 @@ function copy(
     case "runner-offline":
       return {
         title: `${ctx.machine} is offline`,
-        body: `${ctx.machine} has been offline for ${sinceText(ctx.since)}, so Kinhin Relay isn't sending it jobs. Start it again, or remove it if it's gone for good.`,
+        body: `${ctx.machine} has been offline for ${sinceText(ctx.since)}, so Kinhin Pro isn't sending it jobs. Start it again, or remove it if it's gone for good.`,
         ...runnerLink(ctx),
       };
     case "runner-low-disk":
@@ -248,7 +248,7 @@ function copy(
     case "runner-removed":
       return {
         title: `${ctx.machine} was removed on GitHub`,
-        body: `GitHub no longer lists ${ctx.machine}, so Kinhin Relay can't send it jobs. Add it again, or remove it from Kinhin Relay.`,
+        body: `GitHub no longer lists ${ctx.machine}, so Kinhin Pro can't send it jobs. Add it again, or remove it from Kinhin Pro.`,
         ...runnerLink(ctx),
       };
     case "jobs-unroutable":
@@ -261,7 +261,7 @@ function copy(
     case "log-bucket-paused":
       return {
         title: "Your log archive paused",
-        body: "Your log bucket refused every upload for days, so Kinhin Relay paused the archive. Check the bucket and its keys, then turn it back on.",
+        body: "Your log bucket refused every upload for days, so Kinhin Pro paused the archive. Check the bucket and its keys, then turn it back on.",
         url: page(ctx, "/settings/telemetry"),
         label: "Open Telemetry settings",
       };

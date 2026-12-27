@@ -45,7 +45,7 @@ export function renderMachineTakenOverEmail(ctx: {
       "",
       `Not you? Revoke it, then sign in again on the machine: ${ctx.machinesUrl}`,
     ].join("\n"),
-    cta: { url: ctx.machinesUrl, label: "Review machines →" },
+    cta: { url: ctx.machinesUrl, label: "Review machines" },
     footNoteHtml: `Not you? Revoke the machine, then run ${code("kinhin-relay connect")} on it to sign in again.`,
   });
 }

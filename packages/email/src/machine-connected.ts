@@ -23,13 +23,13 @@ export function renderMachineConnectedEmail(ctx: {
 
   const reach = names
     ? `It can now run CI jobs in ${names} whenever they are routed to it, and in any workspace you join later.`
-    : "It will run CI jobs in your workspaces once you install Kinhin Relay on a GitHub account.";
+    : "It will run CI jobs in your workspaces once you install Kinhin Pro on a GitHub account.";
 
   return renderEmailCard({
-    subject: names ? `New machine connected to ${names}` : "New machine connected to Kinhin Relay",
+    subject: names ? `New machine connected to ${names}` : "New machine connected to Kinhin Pro",
     preheader: names
       ? `${machine} can now run CI jobs in ${names}.`
-      : `${machine} was connected to your Kinhin Relay account.`,
+      : `${machine} was connected to your Kinhin Pro account.`,
     eyebrow: "Security",
     title: "A machine was connected",
     bodyHtml: [
@@ -49,7 +49,7 @@ export function renderMachineConnectedEmail(ctx: {
       "",
       `Turn off these emails: ${ctx.settingsUrl}`,
     ].join("\n"),
-    cta: { url: ctx.machinesUrl, label: "Review machines →" },
+    cta: { url: ctx.machinesUrl, label: "Review machines" },
     footNoteHtml: `If you didn't run <code>kinhin-relay connect</code>, revoke this machine now.<br><a href="${escapeHtml(ctx.settingsUrl)}" style="color:inherit;">Turn off these emails</a>`,
   });
 }

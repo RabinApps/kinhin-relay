@@ -1,6 +1,6 @@
 # @kinhin-relay/email
 
-Templates for Kinhin Relay's transactional emails. Each one renders to a `{ subject, text, html }` object; sending lives in the API (`apps/api/src/email.ts`), which delivers them with Cloudflare Email Sending.
+Templates for Kinhin Pro's transactional emails. Each one renders to a `{ subject, text, html }` object; sending lives in the API (`apps/api/src/email.ts`), which delivers them with Cloudflare Email Sending.
 
 | Template                      | Sent when                                         |
 | ----------------------------- | ------------------------------------------------- |
@@ -13,6 +13,6 @@ Templates for Kinhin Relay's transactional emails. Each one renders to a `{ subj
 
 Every template wraps its content in `renderEmailCard` from `src/card.ts`, the shared shell with the wordmark, an eyebrow label, a title, body paragraphs and an optional button. `escapeHtml`, `strong`, `code` and `link` build inline HTML safely.
 
-The card's colors follow the dashboard's tokens in `apps/web/src/styles.css`, so move them together. Web fonts don't load in most mail clients, so the fallback font stacks are the design.
+The card's colors come from `COLORS.dark` in [`@kinhin-relay/brand`](../brand). Take a template's own colors from `EMAIL_STYLE`: `ACCENT` for links and progress, `PASS`, `WARN` and `FAIL` for a job's or runner's state. Web fonts don't load in most mail clients, so the fallback font stacks are the design.
 
 `src/templates.test.ts` renders each template; add a case for a new one.

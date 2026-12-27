@@ -20,7 +20,7 @@ export function renderDeadLetterAlertEmail(ctx: {
       "",
       `Inspect and replay them (behind Cloudflare Access): ${ctx.inspectorUrl}`,
     ].join("\n"),
-    cta: { url: ctx.inspectorUrl, label: "Open the inspector →" },
-    footNoteHtml: "Internal alert for Kinhin Relay operators.",
+    cta: { url: ctx.inspectorUrl, label: "Open the inspector" },
+    footNoteHtml: "Internal alert for Kinhin Pro operators.",
   });
 }
