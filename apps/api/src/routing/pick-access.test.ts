@@ -7,10 +7,10 @@ const access = stub<GroupAccess>({ groupName: "Default" });
 
 test("blockedReason names the cause and the fix", () => {
   expect(blockedReason("not_selected", access, "acme/app")).toBe(
-    "acme/app isn't in the org's Default runner group, so GitHub never offers acme/app's relay job to Kinhin Relay. An org owner can add acme/app to Repository access under Settings → Actions → Runner groups → Default.",
+    "acme/app isn't in the org's Default runner group, so GitHub never offers acme/app's relay job to Kinhin Pro. An org owner can add acme/app to Repository access under Settings → Actions → Runner groups → Default.",
   );
   expect(blockedReason("public", access, "acme/site")).toContain(
-    "doesn't allow public repositories, so GitHub never offers acme/site's relay job to Kinhin Relay. An org owner can turn on \"Allow public repositories\"",
+    "doesn't allow public repositories, so GitHub never offers acme/site's relay job to Kinhin Pro. An org owner can turn on \"Allow public repositories\"",
   );
 });
 

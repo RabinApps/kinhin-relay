@@ -145,6 +145,9 @@ importers:
       '@kinhin-relay/api-types':
         specifier: workspace:*
         version: link:../../packages/api-types
+      '@kinhin-relay/brand':
+        specifier: workspace:*
+        version: link:../../packages/brand
       '@kinhin-relay/email':
         specifier: workspace:*
         version: link:../../packages/email

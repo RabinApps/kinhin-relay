@@ -190,7 +190,7 @@ export async function sendEmail(env: Env, args: EmailArgs): Promise<void> {
     const { subject, text, html, headers } = rendered;
     await env.EMAIL.send({
       to: args.to,
-      from: { name: "Kinhin Relay", email: env.EMAIL_FROM || DEFAULT_FROM },
+      from: { name: "Kinhin Pro", email: env.EMAIL_FROM || DEFAULT_FROM },
       ...(args.replyTo && { replyTo: args.replyTo }),
       ...(headers && { headers }),
       subject,

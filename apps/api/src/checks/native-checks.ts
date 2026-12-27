@@ -106,7 +106,7 @@ export function nativeJob(message: ContextValue[] | undefined): NativeJob | null
     if (check === null)
       return {
         kind: "unsupported",
-        reason: `Kinhin Relay runs a job natively only when every step is a Kinhin Relay check. Step ${index + 1} (${stepLabel(step)}) isn't, so move it to another job or route this job with the relay.`,
+        reason: `Kinhin Pro runs a job natively only when every step is a Kinhin Pro check. Step ${index + 1} (${stepLabel(step)}) isn't, so move it to another job or route this job with the relay.`,
       };
 
     const name = CheckName.safeParse(check);
@@ -114,14 +114,14 @@ export function nativeJob(message: ContextValue[] | undefined): NativeJob | null
     if (!name.success)
       return {
         kind: "unsupported",
-        reason: `Kinhin Relay doesn't run the \`${check}\` check natively yet.`,
+        reason: `Kinhin Pro doesn't run the \`${check}\` check natively yet.`,
       };
     const inputs = literalInputs(step.inputs);
 
     if (!inputs)
       return {
         kind: "unsupported",
-        reason: `The \`${check}\` check takes only literal inputs when Kinhin Relay runs it natively.`,
+        reason: `The \`${check}\` check takes only literal inputs when Kinhin Pro runs it natively.`,
       };
     checks.push({ check: name.data, inputs });
   }
@@ -162,7 +162,7 @@ async function runCheck(
       if (!target)
         return {
           ok: false,
-          reason: "Kinhin Relay couldn't read this job's repository and commit.",
+          reason: "Kinhin Pro couldn't read this job's repository and commit.",
         };
       const tools = parseList(step.inputs.tools);
       const unknown = tools.filter((tool) => !LintTool.safeParse(tool).success);

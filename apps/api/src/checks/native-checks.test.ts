@@ -62,7 +62,7 @@ const prContext = (title: string) => ({
 });
 
 describe("nativeJob", () => {
-  test("a job with no Kinhin Relay check step is routed as a pick", () => {
+  test("a job with no Kinhin Pro check step is routed as a pick", () => {
     expect(nativeJob([runStep])).toBeNull();
     expect(nativeJob(undefined)).toBeNull();
     expect(
@@ -94,7 +94,7 @@ describe("nativeJob", () => {
   test("refuses a check it doesn't know", () => {
     expect(nativeJob([checkStep("checks/typecheck")])).toEqual({
       kind: "unsupported",
-      reason: "Kinhin Relay doesn't run the `typecheck` check natively yet.",
+      reason: "Kinhin Pro doesn't run the `typecheck` check natively yet.",
     });
   });
 
@@ -200,7 +200,7 @@ describe("nativeVerdict", () => {
       await nativeVerdict([checkStep("checks/typecheck")], prContext("feat: x"), deps),
     ).toEqual({
       checks: [],
-      result: { ok: false, reason: "Kinhin Relay doesn't run the `typecheck` check natively yet." },
+      result: { ok: false, reason: "Kinhin Pro doesn't run the `typecheck` check natively yet." },
     });
   });
 });

@@ -57,9 +57,9 @@ export function takeoverMessage(key: HostedProviderId, slow = false): string {
   const name = RUNNER_LABELS[key];
 
   if (slow)
-    return `${name} didn't start this job within ${SLOW_START_MS / 60_000} minutes, so Kinhin Relay ended it and is re-running the relay to pick another runner.`;
+    return `${name} didn't start this job within ${SLOW_START_MS / 60_000} minutes, so Kinhin Pro ended it and is re-running the relay to pick another runner.`;
 
-  return `${name} didn't pick up this job within a minute, so Kinhin Relay ended it and is re-running the relay to pick another runner. ${name}'s GitHub App may not have access to this repository: check the repositories it can access in your GitHub settings.`;
+  return `${name} didn't pick up this job within a minute, so Kinhin Pro ended it and is re-running the relay to pick another runner. ${name}'s GitHub App may not have access to this repository: check the repositories it can access in your GitHub settings.`;
 }
 
 /**
@@ -67,7 +67,7 @@ export function takeoverMessage(key: HostedProviderId, slow = false): string {
  * own takeover re-runs its relay once the run finishes.
  */
 export function takenByMistakeMessage(key: HostedProviderId): string {
-  return `Kinhin Relay took this job by mistake while moving a stuck job off ${RUNNER_LABELS[key]}, and re-runs it once the run finishes.`;
+  return `Kinhin Pro took this job by mistake while moving a stuck job off ${RUNNER_LABELS[key]}, and re-runs it once the run finishes.`;
 }
 
 /** The ProviderTakeover for a job. One per job, so a redelivered webhook can't take it twice. */

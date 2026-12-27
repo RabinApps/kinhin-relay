@@ -218,7 +218,7 @@ export async function startEvaluation(env: Env, db: Db, request: StartRequest) {
     )
     .get();
 
-  if (!repo) throw new AppError("NOT_FOUND", { message: "Kinhin Relay can't see that repo." });
+  if (!repo) throw new AppError("NOT_FOUND", { message: "Kinhin Pro can't see that repo." });
   await expirePushWaits(db, request.repositoryId, request.workflowPath);
 
   const active = await db

@@ -276,7 +276,7 @@ export async function testSpans(now = Date.now()): Promise<Span[]> {
     {
       traceId,
       spanId,
-      name: "RUN Kinhin Relay test",
+      name: "RUN Kinhin Pro test",
       kind: "server",
       start: now - 3_000,
       end: now,

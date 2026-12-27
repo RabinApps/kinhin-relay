@@ -264,7 +264,7 @@ async function pickRunner(
   if (!parsed)
     return {
       runner: null,
-      reason: `${NO_RUNNER}: Kinhin Relay couldn't read this job's repository and run.`,
+      reason: `${NO_RUNNER}: Kinhin Pro couldn't read this job's repository and run.`,
     };
   const db = createDb(env.DB);
 
@@ -277,7 +277,7 @@ async function pickRunner(
   if (!installation || !workspaceId)
     return {
       runner: null,
-      reason: `${NO_RUNNER}: Kinhin Relay hasn't set up a workspace for this GitHub App installation yet.`,
+      reason: `${NO_RUNNER}: Kinhin Pro hasn't set up a workspace for this GitHub App installation yet.`,
       repo: context.repo,
     };
 
@@ -291,7 +291,7 @@ async function pickRunner(
   const repo = await findRepo(db, installationId, context.repo);
 
   if (!repo) {
-    const reason = `${NO_RUNNER}: Kinhin Relay doesn't have access to ${context.repo}.`;
+    const reason = `${NO_RUNNER}: Kinhin Pro doesn't have access to ${context.repo}.`;
 
     return {
       runner: null,

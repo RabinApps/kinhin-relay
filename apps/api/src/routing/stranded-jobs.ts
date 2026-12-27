@@ -39,8 +39,8 @@ const RECOVER =
 export const STRANDED_MESSAGES: Record<StrandedReason, string> = {
   no_machine: `No machine could take this job. The machine it was sent to went offline before the job started. ${RECOVER}`,
   runner_failed: `This job's runner failed to start on the machines it was sent to. ${RECOVER}`,
-  not_routable: `Kinhin Relay couldn't route this job again. ${RECOVER}`,
-  orphaned: `Kinhin Relay lost track of this job before a runner took it. ${RECOVER}`,
+  not_routable: `Kinhin Pro couldn't route this job again. ${RECOVER}`,
+  orphaned: `Kinhin Pro lost track of this job before a runner took it. ${RECOVER}`,
 };
 
 // Messages earlier versions wrote, so retries still recognize jobs ended before the wording changed.
@@ -49,6 +49,8 @@ const EARLIER_MESSAGES = [
   "This job's runner failed to start on the machines it was sent to.",
   "Kinhin Relay couldn't route this job again. Re-run all jobs so the relay picks a runner.",
   "Kinhin Relay lost track of this job before a runner took it. Re-run all jobs so the relay picks a runner.",
+  `Kinhin Relay couldn't route this job again. ${RECOVER}`,
+  `Kinhin Relay lost track of this job before a runner took it. ${RECOVER}`,
 ];
 
 /** Whether GitHub's annotations on a job say it ended here because no runner could take it. */

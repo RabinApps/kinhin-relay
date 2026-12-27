@@ -90,7 +90,7 @@ export function endpointProblem(endpoint: string, credentials = "in a header"): 
     return "The endpoint must be reachable on the internet";
 
   if (host === "relay.kinhin.dev" || host.endsWith(".relay.kinhin.dev"))
-    return "The endpoint can't be Kinhin Relay itself";
+    return "The endpoint can't be Kinhin Pro itself";
 
   if (url.search || url.hash) return "Leave the query string out of the endpoint";
 

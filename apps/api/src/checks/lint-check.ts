@@ -396,7 +396,7 @@ export function lintUnavailableOutput(reason: string): CheckRunOutput {
   return {
     conclusion: "neutral",
     title: "Lint didn't run",
-    summary: `Kinhin Relay couldn't run lint for this commit: ${reason}`,
+    summary: `Kinhin Pro couldn't run lint for this commit: ${reason}`,
   };
 }
 

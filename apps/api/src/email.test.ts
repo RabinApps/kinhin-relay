@@ -10,14 +10,14 @@ function envWith<T>(send?: (message: EmailMessageBuilder) => Promise<T>, extra: 
 }
 
 describe("sendEmail", () => {
-  it("sends from the Kinhin Relay sender with text and HTML", async () => {
+  it("sends from the Kinhin Pro sender with text and HTML", async () => {
     const send = vi.fn(async () => ({ messageId: "m" }));
     await sendEmail(envWith(send), { to: "a@example.com", template: "welcome", context: {} });
     expect(send).toHaveBeenCalledWith(
       expect.objectContaining({
         to: "a@example.com",
-        from: { name: "Kinhin Relay", email: DEFAULT_FROM },
-        subject: "Welcome to Kinhin Relay",
+        from: { name: "Kinhin Pro", email: DEFAULT_FROM },
+        subject: "Welcome to Kinhin Pro",
         text: expect.stringContaining("kinhin-relay connect"),
         html: expect.stringContaining("<!doctype html>"),
       }),
