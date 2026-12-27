@@ -61,9 +61,48 @@ export async function refsOf(db: Db, ids: number[]): Promise<Map<number, ForgeRe
   return found;
 }
 
-/** Forgets runs and jobs first seen before `cutoff`, once their own rows are purged. */
-export async function purgeRefs(db: Db, kind: "run" | "job", cutoff: Date) {
+/** Longer than any table keeps a run or job, so an id is never forgotten while a row uses it. */
+export const REF_RETENTION_MS = 400 * 24 * 60 * 60 * 1000;
+
+/** Forgets runs and jobs first seen before `cutoff`. Repositories stay with their connection. */
+export async function purgeRefs(db: Db, cutoff: Date) {
   await db
     .delete(schema.forgeRef)
-    .where(and(eq(schema.forgeRef.kind, kind), lt(schema.forgeRef.createdAt, cutoff)));
+    .where(
+      and(inArray(schema.forgeRef.kind, ["run", "job"]), lt(schema.forgeRef.createdAt, cutoff)),
+    );
+}
+
+/** The connected server a repository is on, or null for one on GitHub. */
+export async function forgeOfRepo(db: Db, repositoryId: number) {
+  if (!isForgeId(repositoryId)) return null;
+
+  const [row] = await db
+    .select({ id: schema.forgeConnection.forge, connectionId: schema.forgeConnection.id })
+    .from(schema.githubRepository)
+    .innerJoin(
+      schema.forgeConnection,
+      eq(schema.forgeConnection.id, schema.githubRepository.connectionId),
+    )
+    .where(eq(schema.githubRepository.id, repositoryId))
+    .limit(1);
+
+  return row ?? null;
+}
+
+/** A job's and its run's ids on their forge, or null when the job isn't stored. */
+export async function forgeJobRefs(db: Db, jobId: number) {
+  const [job] = await db
+    .select({ runId: schema.workflowJob.runId })
+    .from(schema.workflowJob)
+    .where(eq(schema.workflowJob.id, jobId))
+    .limit(1);
+
+  if (!job) return null;
+
+  const refs = await refsOf(db, [jobId, job.runId]);
+  const externalId = refs.get(jobId)?.externalId;
+  const runExternalId = refs.get(job.runId)?.externalId;
+
+  return externalId && runExternalId ? { externalId, runExternalId } : null;
 }

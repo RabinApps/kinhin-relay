@@ -169,7 +169,7 @@ const end = Effect.fnUntraced(function* (entry: WaitingJob, reason: StrandedReas
   const env: Env = yield* WorkerEnv;
   const jobId = entry.jobId ?? 0;
 
-  yield* call(async () =>
+  const start = call(async () =>
     env.STRANDED_JOB.getByName(strandedJobName(entry.id, jobId)).start({
       routeId: entry.id,
       jobId,
@@ -178,6 +178,11 @@ const end = Effect.fnUntraced(function* (entry: WaitingJob, reason: StrandedReas
       reason,
     }),
   );
+
+  // StrandedJob ends jobs on GitHub only. Another forge's own timeout ends this one.
+  const onGitHub = Effect.succeed(entry.job.forge === undefined);
+
+  yield* start.pipe(Effect.when(onGitHub));
 });
 
 /**
@@ -231,7 +236,8 @@ const noMachine = Effect.fnUntraced(function* (entry: WaitingJob, none: boolean,
 
   const state = Match.value({
     queued: entry.jobId !== undefined,
-    none,
+    // Another forge's job keeps waiting for a machine to come back: nothing here can end it.
+    none: none && !entry.job.forge,
     noted: Option.isSome(since),
   }).pipe(
     Match.when({ queued: false }, () => "unqueued" as const),

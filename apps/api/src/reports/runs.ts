@@ -21,6 +21,7 @@ import {
   type RunAgent,
   type RunFilters,
   runAgent,
+  runUrl,
 } from "@kinhin-relay/api-types";
 import type { WebhookMessage } from "@kinhin-relay/github-webhooks";
 import { and, eq, isNotNull, isNull, sql } from "drizzle-orm";
@@ -369,9 +370,7 @@ function runFields(
     branch: row?.headBranch ?? null,
     defaultBranch: row?.defaultBranch ?? null,
     pullRequest: row?.pullRequestNumber ?? null,
-    url:
-      row?.htmlUrl ??
-      `https://github.com/${run.repository}/actions/runs/${run.runId}/attempts/${run.runAttempt}`,
+    url: row?.htmlUrl ?? runUrl(run.repository, run.runId, run.runAttempt),
   };
 }
 

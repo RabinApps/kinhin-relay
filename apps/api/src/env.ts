@@ -10,6 +10,7 @@ import type { PickRunner } from "./durable-objects/pick-runner.ts";
 import type { Router } from "./durable-objects/router.ts";
 import type { StrandedJob } from "./durable-objects/stranded-job.ts";
 import type { ProviderTakeover } from "./durable-objects/provider-takeover.ts";
+import type { ForgeMessage } from "./forges/events.ts";
 import type { InstallationTask } from "./github/installation-queue.ts";
 import type { TelemetryMessage } from "./telemetry/export.ts";
 import type { JobLogMessage } from "./telemetry/logs.ts";
@@ -30,6 +31,8 @@ export interface Env extends AccessEnv {
   JOB_LOG_QUEUE: Queue<JobLogMessage>;
   // Operator pings to post to Slack as they happen (src/operator/ping-queue.ts).
   OPERATOR_PINGS: Queue<OperatorPingMessage>;
+  // What connected Gitea, Forgejo and GitLab servers sent (src/forges/consumer.ts).
+  FORGE_EVENTS: Queue<ForgeMessage>;
   // Alert when more than this many messages are dead-lettered in an hour (src/ingest/dead-letter-alert.ts).
   DEAD_LETTER_ALERT_THRESHOLD?: string;
   // Optional: also POST the alert here (a Slack or Discord incoming webhook), a Worker secret.

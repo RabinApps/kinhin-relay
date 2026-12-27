@@ -7,6 +7,7 @@
 // To an OTLP endpoint, each line is a log record in gzipped requests of a few hundred KB of log
 // each, carrying the trace and span ids of its step's span (src/telemetry/spans.ts), so a tool that
 // also gets the traces shows a step's lines with it.
+import { jobUrl } from "@kinhin-relay/api-types";
 import { retryDelaySeconds } from "../queue-retry.ts";
 import type { WebhookMessage, WorkflowJob } from "@kinhin-relay/github-webhooks";
 import { createDb, type Db, schema } from "../db/index.ts";
@@ -15,7 +16,6 @@ import { jobLog } from "../github/actions-api.ts";
 import { appInstallationToken, type RateLimitBucket, rateLimits } from "../github/github-app.ts";
 import { FAILED_CONCLUSIONS } from "../ingest/job-counts.ts";
 import { Recent } from "../recent.ts";
-import { jobUrl } from "../reports/run-job.ts";
 import { errorMessage } from "../errors.ts";
 import { ndjson, objectKey, openCredentials, putObject } from "./bucket.ts";
 import { chunks, type Job, lines, type LogRecord, logRecords, SEVERITIES } from "./log-lines.ts";

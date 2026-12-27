@@ -7,12 +7,16 @@ Kinhin Pro can route jobs from a Gitea, Forgejo or GitLab server to your own mac
 GitHub organization a workspace may already have. An owner or admin connects the server in
 **Settings › Git servers** with an access token. Members can see the connections but not change them.
 
-You need Gitea 28, Forgejo 15 or GitLab 17, or a newer version. The server must be reachable from the
+You need Gitea 28, Forgejo 15 or GitLab 17.6, or a newer version. The server must be reachable from the
 internet over https.
 
 ## Which machines take the jobs
 
-Only machines that belong to the workspace's owners and admins take these jobs. Jobs of public
+Only machines that belong to the workspace's owners and admins take these jobs, and only once their
+sharing is set to **Any job**: the server's logins aren't linked to people here, so a machine that
+only takes its owner's jobs can't tell whose job it is. The machine must run Linux and a version of
+the CLI that knows these servers. Forgejo jobs don't run on machines yet; they go to the `fallback`
+label. Jobs of public
 repositories never run on machines, because anyone could run code on one through a pull request.
 
 ## Connect a server
@@ -20,7 +24,8 @@ repositories never run on machines, because anyone could run code on one through
 1. Open **Settings › Git servers** and choose **Connect a server**.
 2. Choose Gitea, Forgejo or GitLab, and enter the server's address. GitLab starts with
    `https://gitlab.com`.
-3. Choose what to connect: one repository, an organization (a group on GitLab), or the whole server.
+3. Choose what to connect: one repository, an organization (a group on GitLab), or the whole
+   server (Gitea and Forgejo only).
 4. Paste an access token with the permissions below.
 
 The token is checked before anything is saved. Then a webhook is added to the server, so it can say
@@ -43,11 +48,10 @@ ones.
 Go to **Edit profile › Access › Personal access tokens** and generate a legacy token with the `api`
 scope. By default it expires after at most a year, so replace it before then.
 
-| What you connect | Whose token                         | Scopes                                                           |
-| ---------------- | ----------------------------------- | ---------------------------------------------------------------- |
-| One project      | An owner of the project             | `api`                                                            |
-| A group          | An owner of the group               | `api`                                                            |
-| The whole server | An administrator of your own server | `api`, and `admin_mode` when the server has Admin Mode turned on |
+| What you connect | Whose token             | Scopes |
+| ---------------- | ----------------------- | ------ |
+| One project      | An owner of the project | `api`  |
+| A group          | An owner of the group   | `api`  |
 
 Group webhooks need GitLab Premium or Ultimate. On the Free plan, connect each project.
 
@@ -76,7 +80,50 @@ jobs:
 
 `fallback` is the label the job runs on when no machine is free.
 
-The GitLab CI file isn't settled yet.
+On GitLab, a job's runner is picked before an earlier job can answer, so your own jobs move to a file
+of their own that starts once the relay job has. In `.gitlab-ci.yml`:
+
+```yaml
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_TAG
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS == null
+
+relay:
+  tags: [kinhin-relay]
+  variables:
+    KINHIN_MACHINE: self-hosted
+    KINHIN_FALLBACK: docker # a tag of your own GitLab runners
+  script: exit 1 # Relay answers this job, so the script never runs
+  artifacts:
+    reports:
+      dotenv: kinhin-relay.env
+
+test:
+  needs: [relay]
+  variables:
+    RUNNER: $KINHIN_RUNNER
+  trigger:
+    include: .gitlab/relay/test.yml
+    strategy: depend
+```
+
+In `.gitlab/relay/test.yml`:
+
+```yaml
+workflow:
+  rules:
+    - when: always
+
+# Your own jobs go here, each with this tag.
+unit:
+  tags: [$RUNNER]
+  script: echo "Your job's own script"
+```
+
+`KINHIN_FALLBACK` is the tag your jobs use when no machine is free. The `workflow` rules in the
+second file are needed for merge requests.
 
 ## Look after a connection
 

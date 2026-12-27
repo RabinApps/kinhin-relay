@@ -48,7 +48,10 @@ import type { MachineEnv } from "../../middleware/machine.ts";
 
 const decodeSettings = Schema.decodeUnknownOption(MachineSettingsUpdate);
 
-const JobId = z.coerce.number().int().positive();
+const JobId = z.coerce
+  .number()
+  .int()
+  .refine((id) => id !== 0);
 
 const JobsQuery = z.object({
   limit: z.coerce.number().int().min(1).max(MAX_MACHINE_JOBS).optional(),

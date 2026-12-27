@@ -1,18 +1,19 @@
 // One row per kind of Activity event: jobs, checks, retries, routing failures and settings changes.
 import { Link } from "@tanstack/react-router";
-import { isOneOf } from "@kinhin-relay/api-types";
+import { isOneOf, repositoryUrl } from "@kinhin-relay/api-types";
 import { FORGE_IDS, FORGES } from "@/lib/forges";
 import { RUNNER_LABELS, stepText } from "@kinhin-relay/runner-order";
 import {
   Archive,
-  Bot,
   Ban,
+  Bot,
   ChevronRight,
-  Cpu,
-  ListOrdered,
   CircleCheck,
   CircleMinus,
+  Cpu,
+  GitBranchIcon,
   Laptop,
+  ListOrdered,
   Lock,
   Pause,
   Play,
@@ -20,16 +21,16 @@ import {
   Plus,
   RotateCw,
   ScrollText,
+  Server,
   SkipForward,
   Sparkles,
+  Store,
   Trash2,
+  TriangleAlert,
   Unplug,
   UserCheck,
   UserMinus,
   Zap,
-  TriangleAlert,
-  Server,
-  Store,
 } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { GithubUser, shortSha } from "@/components/commit";
@@ -364,18 +365,28 @@ function Row({
 const QUIET = "text-muted-foreground hover:text-foreground";
 
 // A repo with GitHub's mark, by its name without the owner (the filter and hover show it all), and
-// the branch after it: "kinhin-relay · main". The name opens the repo on GitHub.
-function RepoCell({ repository, branch }: { repository: string; branch?: string | null }) {
+// the branch after it: "kinhin-relay · main". The name opens the repo on GitHub. A repo on another
+// server (its id is negative) opens there, with a plain Git mark.
+function RepoCell({
+  repository,
+  repositoryId = 0,
+  branch,
+}: {
+  repository: string;
+  repositoryId?: number | null;
+  branch?: string | null;
+}) {
   const name = repository.slice(repository.indexOf("/") + 1);
+  const RepoIcon = (repositoryId ?? 0) < 0 ? GitBranchIcon : GithubIcon;
 
   return (
     <span
       className="flex min-w-0 items-center gap-1.5"
       title={branch ? `${repository} · ${branch}` : repository}
     >
-      <GithubIcon className="size-3.5 text-muted-foreground" />
+      <RepoIcon className="size-3.5 text-muted-foreground" />
       <a
-        href={`https://github.com/${repository}`}
+        href={repositoryUrl(repository, repositoryId ?? 0)}
         target="_blank"
         rel="noreferrer"
         className="shrink-0 text-foreground/75 hover:text-foreground hover:underline"
@@ -601,7 +612,13 @@ export function JobRow({ job, now }: { job: ActivityJob; now: number }) {
             />
           </span>
         ),
-        repo: <RepoCell repository={job.repository} branch={job.branch} />,
+        repo: (
+          <RepoCell
+            repository={job.repository}
+            repositoryId={job.repositoryId}
+            branch={job.branch}
+          />
+        ),
         who: <StarterCell starters={job.starters} />,
       }}
     >

@@ -569,7 +569,11 @@ function JobView({
         ) : steps === undefined ? (
           <StepsPlaceholder />
         ) : steps === null || steps.length === 0 ? (
-          <p className="text-sm text-muted-foreground">GitHub has no steps for this job.</p>
+          <p className="text-sm text-muted-foreground">
+            {job.id < 0
+              ? "Steps aren't shown for jobs on this server. Open the log to see them."
+              : "GitHub has no steps for this job."}
+          </p>
         ) : (
           <Steps steps={steps} job={job} now={now} />
         )}

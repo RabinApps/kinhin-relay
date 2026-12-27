@@ -11,7 +11,7 @@ import { answerAppErrors } from "./request.ts";
 import { KinhinRelayApi } from "./api.ts";
 import { AdminProvidersLive } from "./admin-providers.ts";
 import { AdminAiLive, AdminLive, AdminPricesLive, AdminStripeLive } from "./admin.ts";
-import { StripeLive, UnsubscribeLive } from "./public.ts";
+import { ForgeHooksLive, StripeLive, UnsubscribeLive } from "./public.ts";
 import { ProviderAccountLive, ProvidersLive } from "./providers.ts";
 import { ForgesLive } from "./forges.ts";
 
@@ -63,6 +63,7 @@ const ApiLayer = Layer.mergeAll(HttpApiBuilder.layer(KinhinRelayApi), AuthRoutes
     ProvidersLive,
     ProviderAccountLive,
     ForgesLive,
+    ForgeHooksLive,
     StripeLive,
     UnsubscribeLive,
     AdminAiLive,

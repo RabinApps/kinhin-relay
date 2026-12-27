@@ -23,7 +23,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { errorText } from "@/lib/api";
-import { ciFile } from "@/lib/forge-ci";
+import { type CiFile, ciSetup } from "@/lib/forge-ci";
 import { connectForge, disconnectForge, replaceForgeToken } from "@/lib/forge-connections";
 import {
   FORGE_IDS,
@@ -31,6 +31,8 @@ import {
   FORGES,
   MIN_VERSIONS,
   SCOPE_KINDS,
+  scopeKindsOf,
+  scopeOf,
   scopeText,
   serverName,
   tokenPage,
@@ -116,12 +118,14 @@ function ConnectForm({
   const [scopeKind, setScopeKind] = useState<ForgeScopeKind>("repository");
   const [name, setName] = useState("");
   const [token, setToken] = useState("");
-  const scope = FORGES[forge].scopes[scopeKind];
+  const scope = scopeOf(forge, scopeKind);
   const ready = address.trim() && token.trim() && (!scope.field || name.trim());
 
   function chooseForge(next: ForgeId) {
     // Keep an address someone typed; swap one the form filled in.
     if (address === FORGES[forge].address) setAddress(FORGES[next].address);
+
+    if (!FORGES[next].scopes[scopeKind]) setScopeKind("repository");
     setForge(next);
   }
 
@@ -178,9 +182,9 @@ function ConnectForm({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {SCOPE_KINDS.map((kind) => (
+                {scopeKindsOf(forge).map((kind) => (
                   <SelectItem key={kind} value={kind}>
-                    {FORGES[forge].scopes[kind].label}
+                    {scopeOf(forge, kind).label}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -232,8 +236,8 @@ function TokenField({
   token: string;
   onChange: (token: string) => void;
 }) {
-  const { name, tokenSteps, scopes } = FORGES[forge];
-  const { as, permissions } = scopes[scopeKind];
+  const { name, tokenSteps } = FORGES[forge];
+  const { as, permissions } = scopeOf(forge, scopeKind);
   const page = tokenPage(forge, address);
 
   return (
@@ -308,36 +312,45 @@ function CiFileStep({
   title: string;
   onClose: () => void;
 }) {
-  const file = ciFile(connection.forge);
-  const { copied, copy } = useCopy(file?.code ?? "");
+  const { files, how } = ciSetup(connection.forge);
 
   return (
     <>
       <DialogHeader>
         <DialogTitle>{title}</DialogTitle>
-        <DialogDescription>
-          {file ? (
-            <>
-              Add a <code>relay</code> job to a repository's workflow, such as{" "}
-              <code>{file.path}</code>, and point your own job's <code>runs-on</code> at it. The
-              relay job picks a machine, or the <code>fallback</code> label when none is free.
-            </>
-          ) : (
-            `The CI file for ${FORGES[connection.forge].name} isn't ready yet, so its jobs keep running where they run today.`
-          )}
-        </DialogDescription>
+        <DialogDescription>{how}</DialogDescription>
       </DialogHeader>
-      {file && <CodeBlock code={file.code} lang="yaml" fontSize={12} className="min-w-0" />}
+      <div className="grid max-h-[60vh] min-w-0 gap-4 overflow-y-auto">
+        {files.map((file) => (
+          <CiFileBlock key={file.path} file={file} />
+        ))}
+      </div>
       <DialogFooter>
-        {file && (
-          <Button variant="outline" onClick={() => void copy()}>
-            {copied ? <CheckIcon aria-hidden /> : <CopyIcon aria-hidden />}
-            {copied ? "Copied" : "Copy"}
-          </Button>
-        )}
         <Button onClick={onClose}>Done</Button>
       </DialogFooter>
     </>
+  );
+}
+
+function CiFileBlock({ file }: { file: CiFile }) {
+  const { copied, copy } = useCopy(file.code);
+
+  return (
+    <div className="grid min-w-0 gap-1.5">
+      <div className="flex items-center justify-between gap-2">
+        <code className="truncate text-xs text-muted-foreground">{file.path}</code>
+        <Button
+          variant="outline"
+          size="sm"
+          aria-label={`Copy ${file.path}`}
+          onClick={() => void copy()}
+        >
+          {copied ? <CheckIcon aria-hidden /> : <CopyIcon aria-hidden />}
+          {copied ? "Copied" : "Copy"}
+        </Button>
+      </div>
+      <CodeBlock code={file.code} lang="yaml" fontSize={12} className="min-w-0" />
+    </div>
   );
 }
 

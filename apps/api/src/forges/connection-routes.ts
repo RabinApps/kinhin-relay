@@ -2,6 +2,8 @@ import type { ForgeConnection, ForgeDisconnected } from "@kinhin-relay/api-types
 import { AppError } from "@kinhin-relay/errors";
 import { ForgeId } from "@kinhin-relay/machine-protocol";
 import { z } from "zod";
+import { and, eq } from "drizzle-orm";
+import { schema } from "../db/index.ts";
 import { recordChange } from "../auth/changes.ts";
 import type { RequestInput } from "../effect/request.ts";
 import { requireFlag } from "../flags.ts";
@@ -51,6 +53,24 @@ const recorded = (
     type: "settings.forge_connection",
     data: { change, forge, server: new URL(serverUrl).host, scope: scope.name },
   });
+
+/**
+ * The page of something on a server this user's workspaces are connected to, or null. A server
+ * names its own pages, so only a web address is ever opened.
+ */
+async function openableUrl(c: RequestContext, refId: number) {
+  const { forgeConnection, forgeRef, workspaceMember } = schema;
+
+  const [row] = await c.var.db
+    .select({ url: forgeRef.url })
+    .from(forgeRef)
+    .innerJoin(forgeConnection, eq(forgeConnection.id, forgeRef.connectionId))
+    .innerJoin(workspaceMember, eq(workspaceMember.workspaceId, forgeConnection.workspaceId))
+    .where(and(eq(forgeRef.id, refId), eq(workspaceMember.userId, c.var.user!.id)))
+    .limit(1);
+
+  return row?.url && /^https?:\/\//i.test(row.url) ? row.url : null;
+}
 
 // Settings → Git servers. Any member can look; owners and admins change them (ManagerMiddleware).
 // Agent tokens reach none of these: they aren't in agent-auth.ts's AGENT_ROUTES.
@@ -104,5 +124,18 @@ export const forgeConnectionRoutes = {
     await recorded(c, "disconnected", connection);
 
     return { webhookRemoved };
+  },
+
+  // Dashboard links to a repository, run or job on a connected server (api-types' links.ts).
+  open: async (c: RequestContext, input: RequestInput) => {
+    const id = Number(input.params.id);
+    const url = Number.isSafeInteger(id) ? await openableUrl(c, id) : null;
+
+    if (!url) throw new AppError("NOT_FOUND");
+
+    return new Response(null, {
+      status: 302,
+      headers: { location: url, "cache-control": "no-store" },
+    });
   },
 };

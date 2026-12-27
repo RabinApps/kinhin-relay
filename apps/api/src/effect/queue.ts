@@ -2,10 +2,11 @@ import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import * as Record from "effect/Record";
 import type { Env } from "../env.ts";
 import { createDb } from "../db/index.ts";
 import { handleInstallationTaskBatch } from "../github/installation-tasks.ts";
+import { handleForgeEventBatch } from "../forges/consumer.ts";
+import { FORGE_EVENTS_QUEUE } from "../forges/events.ts";
 import { INSTALLATION_TASK_QUEUE } from "../github/installation-queue.ts";
 import { handleWebhookBatch } from "../ingest/webhook-queue.ts";
 import { handleOperatorPingBatch } from "../operator/operator-pings.ts";
@@ -13,18 +14,20 @@ import { OPERATOR_PINGS_QUEUE } from "../operator/ping-queue.ts";
 import { loadCatalog } from "../providers/catalog/provider-catalog.ts";
 import { handleTelemetryBatch, TELEMETRY_QUEUE } from "../telemetry/export.ts";
 import { handleJobLogBatch, JOB_LOG_QUEUE } from "../telemetry/logs.ts";
+import { isQueue } from "../queue-name.ts";
 import { WorkerEnv } from "./worker-env.ts";
 
 export type Consumer = (batch: MessageBatch, env: Env) => Promise<void>;
 
 // SAFETY: each queue only ever carries the messages its consumer reads; the producers that send to
 // it are typed with that message (installation-queue.ts, ping-queue.ts, export.ts, logs.ts).
-const consumers: Record<string, Consumer> = {
+const consumers = {
   [INSTALLATION_TASK_QUEUE]: handleInstallationTaskBatch as Consumer,
   [TELEMETRY_QUEUE]: handleTelemetryBatch as Consumer,
   [JOB_LOG_QUEUE]: handleJobLogBatch as Consumer,
   [OPERATOR_PINGS_QUEUE]: handleOperatorPingBatch as Consumer,
-};
+  [FORGE_EVENTS_QUEUE]: handleForgeEventBatch as Consumer,
+} satisfies Record<string, Consumer>;
 
 // GitHub webhooks (and their dead letters) arrive on the queues no other consumer claims.
 // SAFETY: only the ingress Worker (apps/webhooks) sends to those, with WebhookMessage bodies.
@@ -45,7 +48,10 @@ export const QueueConsumersLive = Layer.succeed(QueueConsumers, {
   prepare: async (env) => {
     await loadCatalog(createDb(env.DB));
   },
-  consumerFor: (queue) => Record.get(consumers, queue).pipe(Option.getOrElse(() => webhooks)),
+  consumerFor: (queue) =>
+    Option.fromNullishOr(Object.entries(consumers).find(([name]) => isQueue(queue, name))).pipe(
+      Option.match({ onNone: () => webhooks, onSome: ([, consumer]) => consumer }),
+    ),
 });
 
 /**

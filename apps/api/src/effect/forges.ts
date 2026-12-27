@@ -12,5 +12,6 @@ export const ForgesLive = HttpApiBuilder.group(KinhinRelayApi, "forges", (handle
     .handle("connect", fromRoute("forges.connect", forgeConnectionRoutes.connect))
     .handle("check", fromRoute("forges.check", forgeConnectionRoutes.check))
     .handle("replaceToken", fromRoute("forges.replaceToken", forgeConnectionRoutes.replaceToken))
+    .handle("open", fromRoute("forges.open", forgeConnectionRoutes.open))
     .handle("disconnect", fromRoute("forges.disconnect", forgeConnectionRoutes.disconnect)),
 );

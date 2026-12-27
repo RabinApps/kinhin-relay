@@ -1125,6 +1125,11 @@ export class StripeGroup extends HttpApiGroup.make("stripe").add(
   HttpApiEndpoint.post("postWebhook", "/api/stripe/webhook", { success: Json }),
 ) {}
 
+/** Webhooks from connected Gitea, Forgejo and GitLab servers, signed with the connection's secret. */
+export class ForgeHooksGroup extends HttpApiGroup.make("forgeHooks").add(
+  HttpApiEndpoint.post("receive", "/api/forges/hooks/:connectionId", { success: Json }),
+) {}
+
 export class UnsubscribeGroup extends HttpApiGroup.make("unsubscribe")
   .add(HttpApiEndpoint.get("byToken", "/api/unsubscribe/:token", { success: Json }))
   .add(HttpApiEndpoint.post("postByToken", "/api/unsubscribe/:token", { success: Json })) {}
@@ -1398,6 +1403,11 @@ export class ForgesGroup extends HttpApiGroup.make("forges")
       .middleware(SessionMiddleware),
   )
   .add(
+    HttpApiEndpoint.get("open", "/api/forges/open/:id", { success: Json })
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
     HttpApiEndpoint.delete("disconnect", "/api/forges/connections/:id", { success: Json })
       .middleware(ManagerMiddleware)
       .middleware(WorkspaceMiddleware)
@@ -1432,6 +1442,7 @@ export class KinhinRelayApi extends HttpApi.make("kinhin-relay")
   .add(ProvidersGroup)
   .add(ProviderAccountGroup)
   .add(ForgesGroup)
+  .add(ForgeHooksGroup)
   .add(StripeGroup)
   .add(UnsubscribeGroup)
   .add(AdminAiGroup)

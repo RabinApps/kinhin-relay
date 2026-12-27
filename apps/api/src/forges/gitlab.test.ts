@@ -404,7 +404,7 @@ describe("finding jobs", () => {
   });
 
   test("isQueued is true only while the job waits for a runner", async () => {
-    const job = { repo: "acme/sub/app", externalId: "82", runExternalId: "52" };
+    const job = { repo: "acme/sub/app", externalId: "82", runExternalId: "52", label: "rr-1" };
 
     for (const [status, queued] of [
       ["pending", true],

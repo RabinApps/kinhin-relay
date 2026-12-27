@@ -4,6 +4,7 @@
 //
 // Database cost: one primary-key read of job_timing, joined to its run's workflow_run row by
 // primary key, then typicalJobTime's range of job_timing_job_idx.
+import { jobUrl } from "@kinhin-relay/api-types";
 import type { RunJob } from "@kinhin-relay/machine-protocol";
 import { and, eq } from "drizzle-orm";
 import { type Db, schema } from "../db/index.ts";
@@ -13,10 +14,6 @@ const table = schema.jobTiming;
 
 /** The events whose default-branch runs may save to a machine's tool cache (RunJob.savesCache). */
 const SAVING_EVENTS = new Set(["push", "schedule", "workflow_dispatch"]);
-
-/** The job's page on GitHub. */
-export const jobUrl = (repo: string, runId: number, jobId: number) =>
-  `https://github.com/${repo}/actions/runs/${runId}/job/${jobId}`;
 
 // A job's name, and its workflow's when GitHub gave one.
 interface JobName {
@@ -65,9 +62,11 @@ export async function runJob(
       event: run.event,
       headBranch: run.headBranch,
       defaultBranch: run.defaultBranch,
+      forgeUrl: schema.forgeRef.url,
     })
     .from(table)
     .leftJoin(run, and(eq(run.id, table.runId), eq(run.runAttempt, table.runAttempt)))
+    .leftJoin(schema.forgeRef, eq(schema.forgeRef.id, -job.jobId))
     .where(eq(table.id, job.jobId))
     .limit(1);
 
@@ -89,7 +88,7 @@ export async function runJob(
     name: row.name,
     workflow: row.workflow,
     repo: row.repo,
-    url: jobUrl(row.repo, row.runId, job.jobId),
+    url: row.forgeUrl ?? jobUrl(row.repo, row.runId, job.jobId),
     runAttempt: row.runAttempt,
     typicalMs: typical?.medianMs ?? null,
     savesCache:

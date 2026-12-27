@@ -20,15 +20,16 @@ type Scope = {
 
 export type ForgeInfo = {
   name: string;
-  /** The oldest major version a connection works with. */
-  minVersion: number;
+  /** The oldest version a connection works with. */
+  minVersion: string;
   /** The address the form starts with. */
   address: string;
   /** The page that makes a token, under the server's address. */
   tokenPath: string;
   /** Where that page is, for someone finding it by hand, and how to fill it in. */
   tokenSteps: string;
-  scopes: Record<ForgeScopeKind, Scope>;
+  /** What a connection can cover, first the one the form starts with. */
+  scopes: Partial<Record<ForgeScopeKind, Scope>> & { repository: Scope };
 };
 
 const REPOSITORY = {
@@ -77,11 +78,11 @@ const giteaLike = {
 const API = { name: "api", for: "reads jobs, adds the webhook and adds a runner for each job" };
 
 export const FORGES: Record<ForgeId, ForgeInfo> = {
-  gitea: { ...giteaLike, name: "Gitea", minVersion: 28 },
-  forgejo: { ...giteaLike, name: "Forgejo", minVersion: 15 },
+  gitea: { ...giteaLike, name: "Gitea", minVersion: "28" },
+  forgejo: { ...giteaLike, name: "Forgejo", minVersion: "15" },
   gitlab: {
     name: "GitLab",
-    minVersion: 17,
+    minVersion: "17.6",
     address: "https://gitlab.com",
     tokenPath: "/-/user_settings/personal_access_tokens?name=Kinhin+Pro&scopes=api",
     tokenSteps:
@@ -102,14 +103,6 @@ export const FORGES: Record<ForgeId, ForgeInfo> = {
         permissions: [API],
         note: "Group webhooks need GitLab Premium or Ultimate. On the Free plan, connect each project.",
       },
-      server: {
-        label: "The whole server",
-        as: "an administrator of your own GitLab server",
-        permissions: [
-          API,
-          { name: "admin_mode", for: "only if the server has Admin Mode turned on" },
-        ],
-      },
     },
   },
 };
@@ -118,6 +111,14 @@ export const FORGES: Record<ForgeId, ForgeInfo> = {
 export const FORGE_IDS = Object.keys(FORGES) as ForgeId[];
 
 export const SCOPE_KINDS = ["repository", "organization", "server"] as const;
+
+/** The scopes a forge's server can be connected with. */
+export const scopeKindsOf = (forge: ForgeId) =>
+  SCOPE_KINDS.filter((kind) => FORGES[forge].scopes[kind]);
+
+/** What the dashboard says about a scope. One the forge doesn't have reads as a repository. */
+export const scopeOf = (forge: ForgeId, kind: ForgeScopeKind) =>
+  FORGES[forge].scopes[kind] ?? FORGES[forge].scopes.repository;
 
 /** The oldest versions a connection works with, in words. */
 export const MIN_VERSIONS = `Gitea ${FORGES.gitea.minVersion}, Forgejo ${FORGES.forgejo.minVersion} or GitLab ${FORGES.gitlab.minVersion}, or a newer version`;

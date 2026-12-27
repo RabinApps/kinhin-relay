@@ -21,7 +21,7 @@ export const jobWindow = (query: Record<string, string>) => requireWindow(query,
 const DaysQuery = z.object({ days: Days });
 
 const RunsQuery = z.object({
-  repositoryId: z.coerce.number().int().positive(),
+  repositoryId: z.coerce.number().int(),
   // Left out for a job whose workflow has no name.
   workflow: z.string().min(1).optional(),
   name: z.string().min(1),
@@ -30,7 +30,7 @@ const RunsQuery = z.object({
 });
 
 const WorkflowQuery = z.object({
-  repositoryId: z.coerce.number().int().positive(),
+  repositoryId: z.coerce.number().int(),
   // Left out for a workflow with no name.
   workflow: z.string().min(1).optional(),
 });
