@@ -24,6 +24,8 @@ concurrency:
 
 jobs:
   renovate:
+    # A clone that syncs from upstream (sync-upstream.yml) gets its dependency updates from there.
+    if: vars.KINHIN_RELAY_UPSTREAM == ''
     uses: SolZeroAI/renovate-config/.github/workflows/renovate.yml@master
     secrets: inherit
     # This repository is public, so it runs on GitHub-hosted runners only.
