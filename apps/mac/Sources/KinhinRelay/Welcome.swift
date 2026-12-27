@@ -30,7 +30,7 @@ final class Welcome: NSObject, NSWindowDelegate {
   private func show(step: WelcomeView.Step) {
     let view = WelcomeView(connection: .shared, step: step) { [weak self] in self?.window?.close() }
     let window = NSWindow(contentViewController: NSHostingController(rootView: view))
-    window.title = "Welcome to Kinhin Relay"
+    window.title = "Welcome to Kinhin Pro"
     window.styleMask = [.titled, .closable, .fullSizeContentView]
     window.titlebarAppearsTransparent = true
     window.titleVisibility = .hidden
@@ -70,7 +70,7 @@ final class Welcome: NSObject, NSWindowDelegate {
       if files.fileExists(atPath: target.path) { try files.trashItem(at: target, resultingItemURL: nil) }
       try files.copyItem(at: source, to: target)
     } catch {
-      return "Couldn't move it (\(error.localizedDescription)). Drag Kinhin Relay into Applications yourself, then open it from there."
+      return "Couldn't move it (\(error.localizedDescription)). Drag Kinhin Pro into Applications yourself, then open it from there."
     }
     // From Downloads this tidies up. From the disk image it fails, which is fine.
     try? files.trashItem(at: source, resultingItemURL: nil)
@@ -129,11 +129,11 @@ struct WelcomeView: View {
     VStack(spacing: 0) {
       art
       heading(
-        "Welcome to Kinhin Relay",
+        "Welcome to Kinhin Pro",
         "Run GitHub Actions jobs on this Mac, right from the menu bar."
       )
       if !Welcome.inApplications {
-        note("Kinhin Relay works best from your Applications folder, where it can update itself.")
+        note("Kinhin Pro works best from your Applications folder, where it can update itself.")
       }
       if let problem { note(problem) }
     }
@@ -167,10 +167,10 @@ struct WelcomeView: View {
       art
       heading(
         "This Mac is ready",
-        "\(connection.machineName.map { "Connected as \($0). " } ?? "")Kinhin Relay lives in the menu bar. Look for the robot at the top of your screen."
+        "\(connection.machineName.map { "Connected as \($0). " } ?? "")Kinhin Pro lives in the menu bar. Look for the ring at the top of your screen."
       )
       VStack(alignment: .leading, spacing: 10) {
-        Toggle("Open Kinhin Relay at login", isOn: $opensAtLogin)
+        Toggle("Open Kinhin Pro at login", isOn: $opensAtLogin)
         NotifyToggle()
       }
       .toggleStyle(.checkbox)
@@ -206,7 +206,7 @@ struct WelcomeView: View {
     }
   }
 
-  /// The same robot on every step, so each heading sits at the same height.
+  /// The same icon on every step, so each heading sits at the same height.
   private var art: some View {
     Image(nsImage: RobotHead.colorImage(side: 64))
   }

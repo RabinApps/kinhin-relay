@@ -60,7 +60,7 @@ struct NotifyToggle: View {
     VStack(alignment: .leading, spacing: 4) {
       Toggle("Notify me when a job fails on this Mac", isOn: Binding(get: { on }, set: set))
       if blocked {
-        Button("Notifications are off for Kinhin Relay. Open System Settings") {
+        Button("Notifications are off for Kinhin Pro. Open System Settings") {
           NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension")!)
         }
         .buttonStyle(.link)

@@ -41,10 +41,10 @@ final class MenuBar: NSObject, NSMenuDelegate {
     menu.addItem(row("Open Dashboard") { NSWorkspace.shared.open(Connection.shared.server) })
     menu.addItem(row("Settings…", key: ",") { MenuBar.openSettings() })
     menu.addItem(.separator())
-    menu.addItem(row("Quit Kinhin Relay", key: "q") { NSApp.terminate(nil) })
+    menu.addItem(row("Quit Kinhin Pro", key: "q") { NSApp.terminate(nil) })
 
     item.menu = menu
-    item.button?.setAccessibilityLabel("Kinhin Relay")
+    item.button?.setAccessibilityLabel("Kinhin Pro")
     watch()
   }
 
@@ -170,7 +170,7 @@ struct MenuHeader: View {
       Image(nsImage: RobotHead.colorImage(side: 34))
         .opacity(connection.isOn ? 1 : 0.6)
       VStack(alignment: .leading, spacing: 1) {
-        Text("Kinhin Relay").font(.headline)
+        Text("Kinhin Pro").font(.headline)
         Text(connection.status)
           .font(.subheadline)
           .foregroundStyle(.secondary)
@@ -310,7 +310,7 @@ private struct UsualBar: View {
     GeometryReader { geo in
       ZStack(alignment: .leading) {
         Capsule().fill(.quaternary)
-        Capsule().fill(over ? .orange : .green).frame(width: max(3, geo.size.width * fraction))
+        Capsule().fill(over ? Color.orange : Color.brand).frame(width: max(3, geo.size.width * fraction))
       }
     }
     .frame(height: 3)

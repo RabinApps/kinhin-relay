@@ -17,7 +17,7 @@ struct WorkspaceSettings: View {
   var body: some View {
     Group {
       if !Connection.shared.isEnrolled {
-        Message("Turn Kinhin Relay on once to sign this Mac in. Then you can pick its workspaces here.")
+        Message("Turn Kinhin Pro on once to sign this Mac in. Then you can pick its workspaces here.")
       } else {
         switch load {
         case .loading:
@@ -40,7 +40,7 @@ struct WorkspaceSettings: View {
     Form {
       Section {
         if choice.all.isEmpty {
-          Text("No workspaces yet. This Mac takes jobs once Kinhin Relay is installed on a GitHub account or org you belong to.")
+          Text("No workspaces yet. This Mac takes jobs once Kinhin Pro is installed on a GitHub account or org you belong to.")
             .foregroundStyle(.secondary)
         }
         ForEach(choice.all) { item in
@@ -54,7 +54,7 @@ struct WorkspaceSettings: View {
       } header: {
         Text("Take jobs from")
       } footer: {
-        Text("Each workspace holds the GitHub accounts and orgs Kinhin Relay is installed on.")
+        Text("Each workspace holds the GitHub accounts and orgs Kinhin Pro is installed on.")
       }
 
       Section {
@@ -119,7 +119,7 @@ struct WorkspaceSettings: View {
   }
 }
 
-/// The workspace's GitHub avatar, or its first letter on green while there's none, as on the
+/// The workspace's GitHub avatar, or its first letter on blue while there's none, as on the
 /// dashboard.
 private struct WorkspaceMark: View {
   let workspace: MachineWorkspaces.Workspace
@@ -129,10 +129,10 @@ private struct WorkspaceMark: View {
       image.resizable().scaledToFill()
     } placeholder: {
       ZStack {
-        Color(red: 0x06 / 255, green: 0x47 / 255, blue: 0x2B / 255).opacity(0.12)
+        Color.brand.opacity(0.12)
         Text(workspace.name.prefix(1).uppercased())
           .font(.system(size: 11, weight: .bold))
-          .foregroundStyle(Color(red: 0x06 / 255, green: 0x47 / 255, blue: 0x2B / 255))
+          .foregroundStyle(Color.brand)
       }
     }
     .frame(width: 20, height: 20)
