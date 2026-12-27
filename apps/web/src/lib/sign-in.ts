@@ -67,21 +67,17 @@ export function describeCodeError(error: { code?: string; status: number }): str
 }
 
 /**
- * Where to go after signing in: `next` (the page's `?redirect=`) when it's on this host, else
- * Runners. Anyone can write that link, so another site's address, however it's spelled, is ignored.
+ * Where to go after signing in: `next` when it's a path on this host, else the dashboard. Anything
+ * else could be a link that sends people to another site once they sign in.
  */
-export function afterSignIn(next: string | undefined, origin = window.location.origin) {
-  const home = `${origin}/runners`;
+export function afterSignIn(next: string | undefined): string {
+  // Browsers read a backslash as a slash and drop tabs and newlines, so a path can still name another host.
+  return next && /^\/(?![/\\])[^\\\t\r\n]*$/.test(next) ? next : "/runners";
+}
 
-  if (!next) return home;
-
-  try {
-    const url = new URL(next, origin);
-
-    return url.origin === origin ? url.href : home;
-  } catch {
-    return home;
-  }
+/** Whether a path is the API's, which the browser has to load itself: the router has no such page. */
+export function isApiPath(path: string): boolean {
+  return path.startsWith("/api/");
 }
 
 // GitHub sometimes rate-limits the code exchange for a moment (github_busy), and a fresh sign-in

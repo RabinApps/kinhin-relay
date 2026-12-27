@@ -108,6 +108,9 @@ export interface Env extends AccessEnv {
   BETTER_AUTH_SECRET: string;
   // "true" only under `alchemy dev`: one-click sign-in as a local developer (src/auth/local-sign-in.ts).
   LOCAL_SIGN_IN?: string;
+  // Optional: the origin of the companion site people sign in to through this Relay, such as
+  // https://pro.kinhin.dev (src/auth/site-sign-in.ts). Unset, site sign-in is off.
+  KINHIN_PRO_URL?: string;
   // Comma-separated origin patterns of dashboard previews allowed to sign in (see auth.ts).
   PREVIEW_ORIGINS?: string;
   // Parent domain the session cookie is shared on for hosts under it (see auth.ts).

@@ -11,9 +11,11 @@ import { authDisabled, getSession, signIn } from "@/lib/auth-client";
 import { usePageTitle } from "@/lib/page-title";
 import { signInSetup } from "@/lib/setup";
 import {
+  afterSignIn,
   AUTO_RETRY_DELAY_MS,
   canAutoRetry,
   describeSignInError,
+  isApiPath,
   markAutoRetry,
   signInErrorURL,
 } from "@/lib/sign-in";
@@ -29,7 +31,11 @@ export const Route = createFileRoute("/login")({
   }),
   beforeLoad: async ({ search }) => {
     if (authDisabled || (await getSession())) {
-      throw redirect({ to: search.redirect ?? "/runners" });
+      const next = afterSignIn(search.redirect);
+
+      throw isApiPath(next)
+        ? redirect({ href: next, reloadDocument: true })
+        : redirect({ to: next });
     }
   },
   // A relay deployed without a GitHub App creates one before anyone can sign in.
@@ -52,6 +58,7 @@ function LoginPage() {
 
 function SetupPage() {
   usePageTitle("Set up");
+  const { redirect: requested } = Route.useSearch();
 
   return (
     <main className="grid min-h-screen place-items-center p-4">
@@ -60,7 +67,7 @@ function SetupPage() {
         <GitHubAppSetup />
         {import.meta.env.DEV && (
           <div className="w-full">
-            <LocalSignIn next="/runners" />
+            <LocalSignIn next={afterSignIn(requested)} />
           </div>
         )}
       </div>
@@ -70,7 +77,8 @@ function SetupPage() {
 
 function SignInPage({ emailSignIn }: { emailSignIn: boolean }) {
   usePageTitle("Sign in");
-  const { redirect: next, error: errorCode } = Route.useSearch();
+  const { redirect: requested, error: errorCode } = Route.useSearch();
+  const next = afterSignIn(requested);
   const [retrying, setRetrying] = useState(() => canAutoRetry(errorCode));
 
   const [error, setError] = useState<string | null>(() =>
@@ -82,7 +90,7 @@ function SignInPage({ emailSignIn }: { emailSignIn: boolean }) {
 
     const { error } = await signIn.social({
       provider: "github",
-      callbackURL: next ?? "/runners",
+      callbackURL: next,
       errorCallbackURL: signInErrorURL(),
     });
 
@@ -134,7 +142,7 @@ function SignInPage({ emailSignIn }: { emailSignIn: boolean }) {
             )}
             {error && <p className="text-sm text-destructive">{error}</p>}
             {emailSignIn && <EmailSignIn next={next} />}
-            {import.meta.env.DEV && <LocalSignIn next={next ?? "/runners"} />}
+            {import.meta.env.DEV && <LocalSignIn next={next} />}
             <LegalNotice action="signing in" />
           </CardContent>
         </Card>

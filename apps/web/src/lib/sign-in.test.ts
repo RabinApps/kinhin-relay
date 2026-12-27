@@ -1,34 +1,31 @@
 import { describe, expect, test } from "vitest";
-import { afterSignIn, describeCodeError } from "./sign-in";
+import { afterSignIn, describeCodeError, isApiPath } from "./sign-in";
 
-const origin = "https://relay.example.com";
-
-describe("where a sign-in goes next", () => {
-  test("goes back to the page on this host that asked for it, query and all", () => {
-    expect(afterSignIn("/device?code=ABCD-1234", origin)).toBe(`${origin}/device?code=ABCD-1234`);
-    expect(afterSignIn("/invite/token", origin)).toBe(`${origin}/invite/token`);
-    expect(afterSignIn(`${origin}/usage`, origin)).toBe(`${origin}/usage`);
-  });
-
-  test("goes to Runners when nothing asked", () => {
-    expect(afterSignIn(undefined, origin)).toBe(`${origin}/runners`);
+describe("afterSignIn", () => {
+  test("keeps a path on this host, query included", () => {
+    const next = "/api/auth/site/authorize?redirect_uri=https%3A%2F%2Fpro.example.com%2Fauth";
+    expect(afterSignIn(next)).toBe(next);
+    expect(afterSignIn("/activity?range=7d")).toBe("/activity?range=7d");
   });
 
   test.each([
-    "https://evil.example/runners",
+    undefined,
+    "",
+    "runners",
+    "https://evil.example",
     "//evil.example",
     "/\\evil.example",
-    "\\\\evil.example",
     "/\t/evil.example",
-    "https://relay.example.com@evil.example",
-    "https://relay.example.com.evil.example",
-    "http://relay.example.com/runners",
     "javascript:alert(1)",
-    "data:text/html,hi",
-    "https://",
-  ])("ignores %j, which leaves this host", (next) => {
-    expect(afterSignIn(next, origin)).toBe(`${origin}/runners`);
+  ])("sends %j to the dashboard", (next) => {
+    expect(afterSignIn(next)).toBe("/runners");
   });
+});
+
+test("only the API's paths need a page load", () => {
+  expect(isApiPath("/api/auth/site/authorize?state=a")).toBe(true);
+  expect(isApiPath("/apis")).toBe(false);
+  expect(isApiPath("/runners")).toBe(false);
 });
 
 describe("what a refused code says", () => {

@@ -6,6 +6,7 @@ import { bearer, jwt, oAuthProxy, organization } from "better-auth/plugins";
 import { oauthDeviceAuthorization } from "@better-auth/oauth-provider";
 import { agentGrantClaim, agentOAuth } from "./agent-auth.ts";
 import { localSignIn } from "./local-sign-in.ts";
+import { siteSignIn } from "./site-sign-in.ts";
 import { eq } from "drizzle-orm";
 import { createDb, schema } from "../db/index.ts";
 import { isOverloaded } from "../db/retry.ts";
@@ -259,6 +260,8 @@ export function createAuth(
       ...emailSignIn(env, async (sending) => void (await background(sending))),
       // One-click sign-in as a local developer, only under `alchemy dev` (src/auth/local-sign-in.ts).
       ...localSignIn(env),
+      // Sign-in for the companion site KINHIN_PRO_URL names (src/auth/site-sign-in.ts).
+      ...siteSignIn(env),
     ],
   });
 
