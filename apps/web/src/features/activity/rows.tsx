@@ -31,6 +31,7 @@ import {
   UserCheck,
   UserMinus,
   Zap,
+  ServerIcon,
 } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { GithubUser, shortSha } from "@/components/commit";
@@ -401,7 +402,14 @@ function RepoCell({
 
 // Who started the run, with their GitHub picture, the way the Runners page shows a machine's
 // owner. A re-run shows who re-ran it; the hover names both.
-function StarterCell({ starters }: { starters: ActivityStarters }) {
+function StarterCell({
+  starters,
+  elsewhere,
+}: {
+  starters: ActivityStarters;
+  /** The run is on another server, so its logins aren't GitHub's. */
+  elsewhere?: boolean;
+}) {
   const { startedBy, rerunBy } = starters;
   const who = rerunBy ?? startedBy;
 
@@ -420,6 +428,7 @@ function StarterCell({ starters }: { starters: ActivityStarters }) {
       <GithubUser
         login={who.login}
         name={label(who)}
+        elsewhere={elsewhere}
         nameClassName={who.member ? undefined : "font-mono"}
       />
       {rerunBy && <RotateCw aria-label="Re-run" className="size-3 shrink-0" />}
@@ -606,10 +615,18 @@ export function JobRow({ job, now }: { job: ActivityJob; now: number }) {
             className="min-w-0 truncate text-foreground/75"
             title={job.runnerName ? `Ran on ${job.runnerName}` : "Not picked up yet"}
           >
-            <RunnerLink
-              runner={{ key: runnerKey(runner), label: runnerName }}
-              markClassName="mr-1.5 inline-flex size-4 rounded-[4px] align-[-0.25em]"
-            />
+            {job.repositoryId < 0 && runner.type === "github" ? (
+              // The server's own runner, by the label the job fell back to.
+              <>
+                <ServerIcon aria-hidden className="mr-1.5 inline size-4 align-[-0.25em]" />
+                {runnerName}
+              </>
+            ) : (
+              <RunnerLink
+                runner={{ key: runnerKey(runner), label: runnerName }}
+                markClassName="mr-1.5 inline-flex size-4 rounded-[4px] align-[-0.25em]"
+              />
+            )}
           </span>
         ),
         repo: (
@@ -619,7 +636,7 @@ export function JobRow({ job, now }: { job: ActivityJob; now: number }) {
             branch={job.branch}
           />
         ),
-        who: <StarterCell starters={job.starters} />,
+        who: <StarterCell starters={job.starters} elsewhere={job.repositoryId < 0} />,
       }}
     >
       <WorkflowLink
@@ -766,8 +783,14 @@ export function UnroutableRow({
       why="why it couldn't run"
       detail={data.walk && <WalkLines walk={data.walk} runner={null} />}
       cells={{
-        repo: <RepoCell repository={data.repository} />,
-        who: item.starters && <StarterCell starters={item.starters} />,
+        // On another server the event has no repository id, so the name opens the run there.
+        repo: (
+          <RepoCell
+            repository={data.repository}
+            repositoryId={data.runId < 0 ? data.runId : undefined}
+          />
+        ),
+        who: item.starters && <StarterCell starters={item.starters} elsewhere={data.runId < 0} />,
       }}
     >
       <WorkflowLink

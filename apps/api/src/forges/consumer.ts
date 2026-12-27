@@ -7,7 +7,7 @@
 import type { WebhookMessage } from "@kinhin-relay/github-webhooks";
 import { parseLabels, routeIdFromLabels } from "../routing/routing.ts";
 import { relayInputs } from "@kinhin-relay/runner-order";
-import { and, eq, gt, lt, ne, notExists, sql } from "drizzle-orm";
+import { and, eq, gt, isNotNull, lt, ne, notExists, sql } from "drizzle-orm";
 import { createDb, type Db, schema } from "../db/index.ts";
 import type { Env } from "../env.ts";
 import { errorMessage } from "../errors.ts";
@@ -188,6 +188,19 @@ async function storeRepo(work: Work, repo: ForgeRepo) {
   return id;
 }
 
+// Gitea's webhooks leave a job's workflow out, but its relay job named it when it was answered.
+async function runWorkflow(db: Db, runId: number) {
+  const { workflowJob } = schema;
+
+  const [row] = await db
+    .select({ name: workflowJob.workflowName })
+    .from(workflowJob)
+    .where(and(eq(workflowJob.runId, runId), isNotNull(workflowJob.workflowName)))
+    .limit(1);
+
+  return row?.name ?? null;
+}
+
 /** The job as the tables and the Router know jobs: GitHub's shape, with local ids. */
 async function localJob(work: Work, job: ForgeJob): Promise<JobMessage> {
   const [repositoryId, runId, id] = await Promise.all([
@@ -195,6 +208,10 @@ async function localJob(work: Work, job: ForgeJob): Promise<JobMessage> {
     refOf(work, "run", job.runExternalId, job.runUrl),
     refOf(work, "job", job.externalId, job.url),
   ]);
+
+  // A GitLab pipeline only has a name when its file gives it one.
+  const unnamed = work.connection.forge === "gitlab" ? "Pipeline" : null;
+  const workflowName = job.workflow ?? (await runWorkflow(work.db, runId)) ?? unnamed;
 
   return {
     event: "workflow_job",
@@ -208,7 +225,7 @@ async function localJob(work: Work, job: ForgeJob): Promise<JobMessage> {
       runId,
       runAttempt: job.runAttempt,
       name: job.name,
-      workflowName: job.workflow,
+      workflowName,
       status: job.status,
       conclusion: job.conclusion,
       labels: job.labels,
@@ -286,9 +303,11 @@ async function answer(work: Work, job: ForgeJob, message: JobMessage) {
 
   if (outcome !== "answered" || !made) return;
 
-  // The forge may have handed over another run's relay job than the one asked about. That one's own
-  // message then answers this one.
-  if (made.request.runExternalId === job.runExternalId)
+  // The forge may have handed over another run's relay job, one whose webhook was lost, so this one
+  // still waits: look again.
+  if (made.request.runExternalId !== job.runExternalId)
+    await enqueueForgeEvent(env, { connectionId: connection.id, kind: "scan", label: RELAY_LABEL });
+  else
     await record(
       work,
       {
@@ -296,6 +315,7 @@ async function answer(work: Work, job: ForgeJob, message: JobMessage) {
         action: "completed",
         job: {
           ...message.job,
+          workflowName: made.request.workflow ?? message.job.workflowName,
           status: "completed",
           conclusion: "runner" in made.answer ? "success" : "failure",
           startedAt,

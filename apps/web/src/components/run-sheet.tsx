@@ -442,7 +442,9 @@ function RunView({
         </section>
       )}
       <Links>
-        <ExternalLink href={header.url}>Open on GitHub</ExternalLink>
+        <ExternalLink href={header.url}>
+          {ids.repositoryId < 0 ? "Open on the server" : "Open on GitHub"}
+        </ExternalLink>
         <Link to="/performance" className={LINK}>
           Usual times in Performance
           <ChevronRightIcon aria-hidden className="size-3.5" />
@@ -580,7 +582,9 @@ function JobView({
       </section>
 
       <Links>
-        <ExternalLink href={logUrl}>Open on GitHub</ExternalLink>
+        <ExternalLink href={logUrl}>
+          {job.id < 0 ? "Open on the server" : "Open on GitHub"}
+        </ExternalLink>
         <Link to="/performance" search={performance} className={LINK}>
           Usual times for this job
           <ChevronRightIcon aria-hidden className="size-3.5" />

@@ -245,7 +245,8 @@ describe("routing a relay job", () => {
     // A look for the real job, in case its webhook is lost.
     expect(queue.at(-1)).toMatchObject({ message: { kind: "scan", label }, delaySeconds: 30 });
 
-    await job(realJob(label));
+    // Gitea's webhook doesn't name the workflow.
+    await job(realJob(label, { workflow: null }));
     // Delivered again.
     waiting = [realJob(label)];
     await handle(queue.at(-1)!.message);
@@ -266,7 +267,12 @@ describe("routing a relay job", () => {
     });
 
     const real = rows.find((row) => row.kind === "job")!;
-    expect(real).toMatchObject({ name: "test", status: "queued", machineId: "m1" });
+    expect(real).toMatchObject({
+      name: "test",
+      workflowName: "ci.yml",
+      status: "queued",
+      machineId: "m1",
+    });
     expect((await refsOf(db, [real.id])).get(real.id)?.externalId).toBe("9:102");
   });
 
@@ -304,6 +310,20 @@ describe("routing a relay job", () => {
 
     expect(answers).toEqual([{ error: expect.stringContaining("`fallback` isn't set") }]);
     expect(await jobRows()).toMatchObject([{ status: "completed", conclusion: "failure" }]);
+  });
+
+  test("looks again when the server hands over another run's relay job", async () => {
+    asked.runExternalId = "9:49";
+    await job(relayJob());
+
+    expect(answers).toHaveLength(1);
+    expect(queue.map(({ message }) => message)).toContainEqual({
+      connectionId,
+      kind: "scan",
+      label: "kinhin-relay",
+    });
+    // Its own answer hasn't come yet.
+    expect(await jobRows()).toMatchObject([{ status: "queued" }]);
   });
 
   test("a scan finds a relay job whose webhook was lost", async () => {

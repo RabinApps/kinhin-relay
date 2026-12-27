@@ -163,3 +163,7 @@ The connections live in `forge_connection` (`apps/api/src/db/schema.ts`), and
 `apps/api/src/forges/connections.ts` opens one for the code that calls its server. The access token
 and the webhook secret are encrypted with `PROVIDER_TOKEN_KEY` and bound to the connection's id. The
 CI files the dashboard shows are in `apps/web/src/lib/forge-ci.ts`.
+
+To connect a server under `nub run dev`, set `PROVIDER_TOKEN_KEY` (`openssl rand -base64 32`) and
+`KINHIN_RELAY_PRIVATE_FORGES=true` in `.env`. Connecting answers `TOKEN_STORAGE_UNAVAILABLE` without the
+key.
