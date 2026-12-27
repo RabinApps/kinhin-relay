@@ -294,6 +294,13 @@ describe("GET /api/access", () => {
       workspaces: [{ id: joined.id, name: "Access in", role: "member" }],
     });
 
+    // Memberships GitHub last confirmed long ago, for an owner it can't vouch for any more.
+    await env.DB.prepare("update user set installations_synced_at = 0 where id = ?")
+      .bind(user.id)
+      .run();
+    await env.DB.prepare("delete from account where user_id = ?").bind(user.id).run();
+    expect(await (await access(machine.token)).json()).toMatchObject({ workspaces: [] });
+
     await env.DB.prepare("update machine set revoked_at = ? where id = ?")
       .bind(Date.now(), machine.id)
       .run();

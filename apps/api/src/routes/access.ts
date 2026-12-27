@@ -28,19 +28,19 @@ export const accessRoutes = {
     if (!token) throw new AppError("UNAUTHENTICATED");
     const db = createDb(c.env.DB);
 
-    return (await machineAccess(db, token)) ?? (await userAccess(c, db, site, token));
+    return (await machineAccess(c, db, token)) ?? (await userAccess(c, db, site, token));
   },
 };
 
 /** The machine a machine token is for, with the workspaces it takes jobs in. */
-async function machineAccess(db: Db, token: string) {
+async function machineAccess(c: RequestContext, db: Db, token: string) {
   const machine = await verifyMachineToken(db, token);
 
   if (!machine) return null;
 
   const [ids, memberships] = await Promise.all([
     machineWorkspaceIds(db, machine),
-    machine.userId ? workspacesOf(db, machine.userId) : [],
+    machine.userId ? ownerWorkspaces(c, db, machine.userId) : [],
   ]);
 
   return {
@@ -52,6 +52,16 @@ async function machineAccess(db: Db, token: string) {
       .filter(({ id }) => ids.includes(id))
       .map(({ id, name }) => ({ id, name, role: "member" })),
   };
+}
+
+/**
+ * The owner's workspaces, rechecked as their own requests are, so a machine left running loses a
+ * workspace its owner was removed from. None while GitHub can't vouch for the owner.
+ */
+async function ownerWorkspaces(c: RequestContext, db: Db, userId: string) {
+  const recheck = await recheckMemberships(createAuth(c.env, waitUntil(c)), db, userId);
+
+  return recheck === "unverified" ? [] : workspacesOf(db, userId);
 }
 
 async function userAccess(c: RequestContext, db: Db, site: string, token: string) {

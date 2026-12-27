@@ -30,6 +30,6 @@ The token lasts until the Relay session it came from was due to end at that mome
 
 A machine answers `"kind": "machine"` with its `id`, `name` and the workspaces it takes jobs in, always with the role `member`. It has no `email` or `image`.
 
-The answer is read live. Signing out of the Relay, leaving a workspace or revoking a machine takes effect on the next call, which answers 401 or leaves the workspace out. Don't cache it for longer than you're willing to let someone keep access they've lost.
+The answer is read live. Signing out of the Relay or revoking a machine takes effect on the next call. The Relay confirms memberships with GitHub when they're over an hour old, so someone removed from an organization on GitHub loses its workspace here within about an hour, and so do their machines. A machine whose owner GitHub can't vouch for gets no workspaces until the owner signs in again. Don't cache it for longer than you're willing to let someone keep access they've lost.
 
 The code is in `apps/api/src/auth/site-sign-in.ts`, `apps/api/src/auth/site-token.ts` and `apps/api/src/routes/access.ts`.
