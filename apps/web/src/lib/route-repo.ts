@@ -1,3 +1,4 @@
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 import { platformOf } from "@kinhin-relay/providers";
 import { relayJobFor } from "@kinhin-relay/runner-order";
 import type { RouterSetup, SetupJob, SetupWorkflow } from "./router-setup.ts";
@@ -35,9 +36,9 @@ const ROUTE_SKILL_URL =
 export const SKILLS_INSTALL = "npx skills add RabinApps/kinhin-relay";
 
 // Ends both prompts: the skill for the details, and a nudge to install it so the next repo needs no prompt.
-const DETAILS = `Details: ${ROUTE_SKILL_URL}\n\nIf the Kinhin Relay skills aren't installed, suggest \`${SKILLS_INSTALL}\` for next time.`;
+const DETAILS = `Details: ${ROUTE_SKILL_URL}\n\nIf the ${PRODUCT_NAME} skills aren't installed, suggest \`${SKILLS_INSTALL}\` for next time.`;
 const BRANCH = "kinhin-relay/route-jobs";
-const PR_TITLE = "ci: route jobs through Kinhin Relay";
+const PR_TITLE = "ci: route jobs through Kinhin Pro";
 
 // Jobs that ship something start unchecked: `init` skips most of them, and they're the ones a
 // person wants to look at before moving.
@@ -188,8 +189,8 @@ export function routePrompt(repo: string, jobs: PickedJob[] | null, auto: boolea
   const named = jobs !== null;
 
   const intro = named
-    ? `Route these GitHub Actions jobs in ${repo} through Kinhin Relay:\n${jobs.map((job) => `- ${jobLine(job)}`).join("\n")}`
-    : `Route ${repo}'s GitHub Actions jobs through Kinhin Relay.`;
+    ? `Route these GitHub Actions jobs in ${repo} through ${PRODUCT_NAME}:\n${jobs.map((job) => `- ${jobLine(job)}`).join("\n")}`
+    : `Route ${repo}'s GitHub Actions jobs through ${PRODUCT_NAME}.`;
 
   return [
     intro,
@@ -213,7 +214,7 @@ export function routeAllPrompt(
     .join("\n");
 
   return [
-    `Route GitHub Actions jobs through Kinhin Relay in these repos, one PR per repo:\n${list}`,
+    `Route GitHub Actions jobs through ${PRODUCT_NAME} in these repos, one PR per repo:\n${list}`,
     `For each repo:\n${numbered([
       `Clone it with gh into a temp folder, on a new branch named ${BRANCH}.`,
       ...routeSteps(true, auto),

@@ -1,3 +1,4 @@
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 import { useMemo, useState } from "react";
 import { SharingDialog } from "@/components/machine-sharing";
 import {
@@ -229,7 +230,7 @@ function RowActions({ row }: { row: RunnerRow }) {
           <DialogHeader>
             <DialogTitle>
               {view.isGithub
-                ? `Remove ${machine.name} from Kinhin Relay?`
+                ? `Remove ${machine.name} from ${PRODUCT_NAME}?`
                 : `Revoke ${machine.name}?`}
             </DialogTitle>
             <DialogDescription>

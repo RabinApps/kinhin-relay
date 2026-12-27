@@ -179,7 +179,7 @@ function Blocked({ plan }: { plan: AccountDeletionPlan }) {
   return (
     <p className="text-sm">
       You're the only member of {names(stuck)}, and only an owner of the GitHub organization can
-      remove {stuck.length === 1 ? "it" : "them"}. Ask an owner to uninstall the Kinhin Relay GitHub
+      remove {stuck.length === 1 ? "it" : "them"}. Ask an owner to uninstall the Kinhin Pro GitHub
       App, or have someone else from the organization sign in first. Then you can delete your
       account.
     </p>
@@ -199,7 +199,7 @@ function PlanList({ plan }: { plan: AccountDeletionPlan }) {
       {plan.deleted.length > 0 && (
         <li>
           {names(plan.deleted)} is deleted with its data, and the GitHub App is uninstalled from
-          your GitHub account. Jobs in your repos that use Kinhin Relay stop being routed.
+          your GitHub account. Jobs in your repos that use Kinhin Pro stop being routed.
         </li>
       )}
       {plan.kept.length > 0 && (

@@ -237,7 +237,7 @@ function CloudBody({
   );
 }
 
-/** What a minute on this runner costs at list price, or null when Kinhin Relay doesn't know. */
+/** What a minute on this runner costs at list price, or null when Kinhin Pro doesn't know. */
 function listPrice(provider: string, label: string) {
   if (provider === "github")
     // SAFETY: isRate just found label among GitHub's rates, which GitHubRunner lists.

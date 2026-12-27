@@ -14,7 +14,7 @@ const isStaleBuild = (cause: unknown) =>
   );
 
 function describe(cause: unknown): string {
-  if (isStaleBuild(cause)) return "Kinhin Relay was updated. Reload to get the latest version.";
+  if (isStaleBuild(cause)) return "Kinhin Pro was updated. Reload to get the latest version.";
 
   if (cause instanceof AppError) {
     if (cause.status === 401) return "Your session ended. Sign in again to keep going.";
@@ -23,11 +23,11 @@ function describe(cause: unknown): string {
 
     if (cause.status === 404) return "We couldn't find that.";
 
-    return "Kinhin Relay couldn't load this right now.";
+    return "Kinhin Pro couldn't load this right now.";
   }
 
   if (cause instanceof TypeError && /fetch|network/i.test(cause.message))
-    return "Couldn't reach Kinhin Relay. Check your connection.";
+    return "Couldn't reach Kinhin Pro. Check your connection.";
 
   return "Something broke while showing this page.";
 }

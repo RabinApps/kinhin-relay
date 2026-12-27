@@ -23,7 +23,7 @@ export function sampleActivityPage(query: ActivityQuery): ActivityPage {
     private: true,
     runId: id * 10,
     runAttempt: 1,
-    workflow: "Kinhin Relay dev",
+    workflow: "Kinhin Pro dev",
     name: "test",
     runner: { type: "github", label: "ubuntu-latest" },
     walk: null,
@@ -164,7 +164,7 @@ export function sampleActivityPage(query: ActivityQuery): ActivityPage {
       type: "settings.job_size",
       data: {
         repository: "kinhin-relay/kinhin-relay-ci-tests",
-        workflow: "Kinhin Relay dev",
+        workflow: "Kinhin Pro dev",
         job: "test",
         size: 8,
         first: "machine",
@@ -214,7 +214,7 @@ export function sampleActivityPage(query: ActivityQuery): ActivityPage {
         repository: "kinhin-relay/kinhin-relay-ci-tests",
         runId: 90,
         runAttempt: 1,
-        workflow: "Kinhin Relay dev",
+        workflow: "Kinhin Pro dev",
         job: "relay",
         reason: `No runner available: the only machine that fits, ${mac.name}, is paused.`,
         walk: {
@@ -286,7 +286,7 @@ export function sampleActivityPage(query: ActivityQuery): ActivityPage {
       actor: null,
       machine: null,
       job: job(3, 0.2, {
-        workflow: "Kinhin Relay machine test",
+        workflow: "Kinhin Pro machine test",
         name: "machine",
         runner: { type: "machine", machineId: "m1", name: mac.name },
         runnerName: "Atticus-s-MacBook-0123456789ab",

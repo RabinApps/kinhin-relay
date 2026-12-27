@@ -226,7 +226,7 @@ function ProviderView({ first, unused }: { first: ProviderReport; unused: boolea
                 <Workflows report={report} />
               </SectionBoundary>
               <p className="text-xs text-muted-foreground">
-                {costNote(report)} Kinhin Relay reads job timings from GitHub and never sees your
+                {costNote(report)} Kinhin Pro reads job timings from GitHub and never sees your
                 bill, so costs are estimates at list prices (checked {report.pricesChecked}), before
                 any plan allowance or discount.
               </p>
