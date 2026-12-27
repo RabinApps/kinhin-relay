@@ -12,6 +12,7 @@ import { appInstallationToken } from "../github/github-app.ts";
 import { checkConventionalTitle } from "./native-checks.ts";
 import { loadRepoConfig, type ConfigResult } from "./repo-config.ts";
 import { log } from "../log.ts";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 const PR_TITLE_CHECK_NAME = "PR title";
 const PR_DESCRIPTION_CHECK_NAME = "PR description";
@@ -93,7 +94,7 @@ function invalidConfigRun(config: Extract<ConfigResult, { kind: "invalid" }>, he
     headSha,
     false,
     `${config.path} is invalid`,
-    `Kinhin Relay couldn't read ${config.path} on the default branch: ${config.error}`,
+    `${PRODUCT_NAME} couldn't read ${config.path} on the default branch: ${config.error}`,
   );
 }
 

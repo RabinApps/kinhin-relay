@@ -13,6 +13,7 @@ import { CHANGELOG_ID, latestUpdates, type UpdateType } from "../lib/changelog";
 import { INTEGRATION_IDS, integrationPath } from "../lib/integrations";
 import { brandFill, HOME_HIGHLIGHTS, STRENGTHS_AS_OF } from "../lib/strengths";
 import "../style.css";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 const site = Astro.site!.origin;
 
@@ -75,14 +76,14 @@ const structuredData = {
     {
       "@type": "Organization",
       "@id": `${site}/#organization`,
-      name: "Kinhin Relay",
+      name: PRODUCT_NAME,
       url: `${site}/`,
       logo: `${site}/favicon.png`,
       sameAs: ["https://github.com/kinhin-relay", "https://www.npmjs.com/package/kinhin-relay"],
     },
     {
       "@type": "SoftwareApplication",
-      name: "Kinhin Relay",
+      name: PRODUCT_NAME,
       url: `${site}/`,
       description:
         "Send each GitHub Actions job to the first free runner in your order: your own machines, self-hosted runners, a hosted provider or GitHub-hosted.",
@@ -108,7 +109,7 @@ const structuredData = {
 <html lang="en">
   <head>
     <PageMeta
-      title="Kinhin Relay: one router for every GitHub Actions runner"
+      title={`${PRODUCT_NAME}: one router for every GitHub Actions runner`}
       description="Send each GitHub Actions job to the first free runner in your order, from your machines to hosted runners. Change runners and sizes without editing workflows."
       shareDescription="Send each GitHub Actions job to the first free runner in your order, from your machines to hosted runners. Change runners and sizes without editing workflows."
       path="/"
@@ -127,7 +128,7 @@ const structuredData = {
     <main id="main">
       <!-- Hero -->
       <section class="hero wrap" id="top">
-        <img class="mascot" src="/mascot.webp" alt="The Kinhin Relay mascot" width="240" height="317" />
+        <img class="mascot" src="/mascot.webp" alt={`The ${PRODUCT_NAME} mascot`} width="240" height="317" />
         <h1>One router for <span class="hl">every CI&nbsp;runner</span></h1>
         <p class="lede">
           Route GitHub Actions jobs across multiple runners. Use your included minutes, self-hosted

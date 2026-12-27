@@ -14,6 +14,7 @@ import {
   type BillingProviderInfo,
   type ProviderId,
 } from "@kinhin-relay/providers";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 /** The runner clouds added on 2026-11-17, named here so their pages exist whichever list holds them. */
 export const NEWER_CLOUD_IDS = [
@@ -131,8 +132,8 @@ const QUIRKS: Partial<Record<IntegrationId, Quirks>> = {
         a: "Avrea has no subscription. Each month comes with $12 of credit, and usage past it is billed per second at list prices. The -4-vcpu-8gb and -8-vcpu-16gb sizes have half the memory for less.",
       },
       {
-        q: "Which Ubuntu does Kinhin Relay ask Avrea for?",
-        a: "24.04. Avrea's avrea-ubuntu-latest labels are moving to Ubuntu 26.04 one organization at a time, so Kinhin Relay's auto sizes pin avrea-ubuntu-24.04-<n>-vcpu to match GitHub's ubuntu-latest. Your own labels go through as you write them.",
+        q: `Which Ubuntu does ${PRODUCT_NAME} ask Avrea for?`,
+        a: `24.04. Avrea's avrea-ubuntu-latest labels are moving to Ubuntu 26.04 one organization at a time, so ${PRODUCT_NAME}'s auto sizes pin avrea-ubuntu-24.04-<n>-vcpu to match GitHub's ubuntu-latest. Your own labels go through as you write them.`,
       },
     ],
   },
@@ -140,11 +141,11 @@ const QUIRKS: Partial<Record<IntegrationId, Quirks>> = {
     faqs: [
       {
         q: "Do I need a paid Luxor plan?",
-        a: "No. The Starter plan is free and comes with $100 of credit once you add a card. It runs up to 5 jobs at once and machines up to 4 vCPU and 8 GB, so Kinhin Relay's auto sizes stop at 4 vCPU. Team is $250 a month ($200 billed yearly) with $100 of credit a month, 100 jobs at once and up to 16 vCPU. Past the credit, usage is billed at list prices.",
+        a: `No. The Starter plan is free and comes with $100 of credit once you add a card. It runs up to 5 jobs at once and machines up to 4 vCPU and 8 GB, so ${PRODUCT_NAME}'s auto sizes stop at 4 vCPU. Team is $250 a month ($200 billed yearly) with $100 of credit a month, 100 jobs at once and up to 16 vCPU. Past the credit, usage is billed at list prices.`,
       },
       {
         q: "Do my old Tenki labels still work?",
-        a: "Yes. Luxor was called Tenki, and labels that start with tenki- keep running there. Kinhin Relay counts them as Luxor's.",
+        a: `Yes. Luxor was called Tenki, and labels that start with tenki- keep running there. ${PRODUCT_NAME} counts them as Luxor's.`,
       },
     ],
   },
@@ -166,7 +167,7 @@ const QUIRKS: Partial<Record<IntegrationId, Quirks>> = {
       orgsOnly("Homemade"),
       {
         q: "Does the free plan work for CI?",
-        a: "For small jobs. Hobby is free with 25 VM-hours a month, but it runs one VM at a time and only the nano and tiny (2 vCPU) sizes, so Kinhin Relay's auto sizes stop at tiny. Pro is $20 a month with $20 of usage included, every size up to 16 vCPU and no cap on VMs at once.",
+        a: `For small jobs. Hobby is free with 25 VM-hours a month, but it runs one VM at a time and only the nano and tiny (2 vCPU) sizes, so ${PRODUCT_NAME}'s auto sizes stop at tiny. Pro is $20 a month with $20 of usage included, every size up to 16 vCPU and no cap on VMs at once.`,
       },
       {
         q: "What's on a Homemade runner?",
@@ -182,7 +183,7 @@ const QUIRKS: Partial<Record<IntegrationId, Quirks>> = {
       },
       {
         q: "Which runners does Checklane have?",
-        a: "Linux x64 only, on Ubuntu 26.04: checklane-2vcpu, -4vcpu, -8vcpu and -16vcpu, with 4 GB of memory a vCPU, priced per vCPU. A bare checklane label is your organization's default size in Checklane, 4 vCPU until you change it, so Kinhin Relay always asks for a size. An organization runs up to 64 vCPUs at once, and jobs past that wait in Checklane's queue.",
+        a: `Linux x64 only, on Ubuntu 26.04: checklane-2vcpu, -4vcpu, -8vcpu and -16vcpu, with 4 GB of memory a vCPU, priced per vCPU. A bare checklane label is your organization's default size in Checklane, 4 vCPU until you change it, so ${PRODUCT_NAME} always asks for a size. An organization runs up to 64 vCPUs at once, and jobs past that wait in Checklane's queue.`,
       },
     ],
   },

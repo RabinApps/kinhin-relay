@@ -8,6 +8,7 @@
  */
 import MacAppPreview from "../components/MacAppPreview.astro";
 import LandingPage from "../layouts/LandingPage.astro";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 const BREW = "brew install --cask rabinapps/tap/kinhin-relay";
 const NPX = "npx kinhin-relay connect";
@@ -28,7 +29,7 @@ const NPX = "npx kinhin-relay connect";
 
   <section class="wrap dl" data-dl data-platform="mac" aria-label="Downloads">
     <p class="dl-note" data-note="windows">
-      Kinhin Relay doesn't run on Windows yet. Use it on a Mac or Linux computer.
+      {PRODUCT_NAME} doesn't run on Windows yet. Use it on a Mac or Linux computer.
     </p>
     <p class="dl-note" data-note="mobile">
       Open this page on the Mac or Linux computer you want to run jobs on.

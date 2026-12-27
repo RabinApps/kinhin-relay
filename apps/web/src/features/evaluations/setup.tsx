@@ -44,6 +44,7 @@ import { cn } from "@/lib/utils";
 import { EVALUATE_STEP, EvaluateStepper } from "@/components/evaluate-stepper";
 import { usePolled, workflowFile, about } from "@/features/evaluations/shared";
 import { BoatSetup } from "@/features/evaluations/boat-setup";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 // ---- Setup: connect, then choose -----------------------------------------------------------------
 
@@ -504,7 +505,9 @@ function RouteFirst({ provider, workflow }: { provider: string; workflow: Evalua
       <div className="flex items-start gap-2">
         <TriangleAlertIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-run" />
         <div className="grid gap-1">
-          <span className="font-medium">{title}'s jobs don't go through Kinhin Relay yet</span>
+          <span className="font-medium">
+            {title}'s jobs don't go through {PRODUCT_NAME} yet
+          </span>
           <span className="text-muted-foreground">
             An evaluation steers each job through its relay. To try it without changing{" "}
             {workflow.repository}'s default branch, run this command in a checkout of the repo. It

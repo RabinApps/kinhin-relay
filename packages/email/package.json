@@ -7,5 +7,8 @@
   "sideEffects": false,
   "exports": {
     ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@kinhin-relay/brand": "workspace:*"
   }
 }

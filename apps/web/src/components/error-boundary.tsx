@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { PageMessage } from "@/components/page-message";
 import { cn } from "@/lib/utils";
 import { AppError } from "@kinhin-relay/errors";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 // After a deploy, an open tab can ask for a page's code by a file name that no longer exists.
 const isStaleBuild = (cause: unknown) =>
@@ -14,7 +15,7 @@ const isStaleBuild = (cause: unknown) =>
   );
 
 function describe(cause: unknown): string {
-  if (isStaleBuild(cause)) return "Kinhin Relay was updated. Reload to get the latest version.";
+  if (isStaleBuild(cause)) return `${PRODUCT_NAME} was updated. Reload to get the latest version.`;
 
   if (cause instanceof AppError) {
     if (cause.status === 401) return "Your session ended. Sign in again to keep going.";
@@ -23,11 +24,11 @@ function describe(cause: unknown): string {
 
     if (cause.status === 404) return "We couldn't find that.";
 
-    return "Kinhin Relay couldn't load this right now.";
+    return `${PRODUCT_NAME} couldn't load this right now.`;
   }
 
   if (cause instanceof TypeError && /fetch|network/i.test(cause.message))
-    return "Couldn't reach Kinhin Relay. Check your connection.";
+    return `Couldn't reach ${PRODUCT_NAME}. Check your connection.`;
 
   return "Something broke while showing this page.";
 }

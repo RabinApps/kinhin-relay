@@ -7,6 +7,7 @@ import { appJwt, importAppPrivateKey } from "../github/github-app.ts";
 import { signInstallState, verifyInstallState } from "../github/github.ts";
 import { hasDeployedGitHubApp, saveStoredGitHubApp } from "../github/stored-app.ts";
 import { log } from "../log.ts";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 // The first-run page of a deploy with no GitHub App (apps/web/src/routes/login.tsx).
 //
@@ -47,7 +48,7 @@ const Conversion = z.object({
 function appName(origin: string) {
   const host = new URL(origin).hostname.split(".")[0] ?? "relay";
 
-  return `Kinhin Relay ${host}`.slice(0, 34);
+  return `${PRODUCT_NAME} ${host}`.slice(0, 34);
 }
 
 /** The App manifest for a relay served at `origin`. */

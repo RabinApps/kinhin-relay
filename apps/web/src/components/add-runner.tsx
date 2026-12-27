@@ -38,6 +38,7 @@ import { MacAppButton, MacAppLink, ON_MAC } from "@/components/mac-app";
 import { DOCS_URL } from "@/components/site-footer";
 import { cn } from "@/lib/utils";
 import { useCopy } from "@/lib/use-copy";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 export const CONNECT_COMMAND = "npx kinhin-relay connect";
 
@@ -323,8 +324,8 @@ export function GithubRunnersDialog({
         <DialogHeader>
           <DialogTitle>Add runners from GitHub</DialogTitle>
           <DialogDescription>
-            Self-hosted runners already registered in your org or on your private repos. Kinhin
-            Relay adds one label to each runner on GitHub. Nothing changes on the machine.
+            Self-hosted runners already registered in your org or on your private repos.{" "}
+            {PRODUCT_NAME} adds one label to each runner on GitHub. Nothing changes on the machine.
           </DialogDescription>
         </DialogHeader>
 
@@ -479,7 +480,7 @@ function RunnerOption({
         {runner.labels.length > 0 && <RunnerLabels labels={runner.labels} />}
         {blocked ? (
           <span className="text-xs text-run">
-            Its group only allows selected workflows, so Kinhin Relay can't route to it yet.
+            Its group only allows selected workflows, so {PRODUCT_NAME} can't route to it yet.
           </span>
         ) : (
           runner.access && <span className="text-xs text-muted-foreground">{runner.access}</span>

@@ -38,6 +38,7 @@ import { shortDate } from "@/lib/time-zone";
 import { cn, count, niceMax } from "@/lib/utils";
 import { docsAnchor, type Search } from "@/features/signals/search";
 import { useMinute } from "@/lib/use-now";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 /** Whether the page covers more than one repo; with one, rows leave the repo out. */
 export function spansRepos(report: SignalsReport) {
@@ -501,7 +502,7 @@ function SubjectName({ row }: { row: SignalRow }) {
     <span className="inline-flex min-w-0 items-center gap-2">
       <span className="sm:truncate">
         {row.runnerName}
-        <span className="text-muted-foreground">, routed by Kinhin Relay</span>
+        <span className="text-muted-foreground">, routed by {PRODUCT_NAME}</span>
       </span>
       {row.labels && <RunnerLabels labels={row.labels} />}
     </span>

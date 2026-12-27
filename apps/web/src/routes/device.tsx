@@ -30,6 +30,7 @@ import { onboardingStep, shouldOpenInstall } from "@/lib/onboarding";
 import { cn } from "@/lib/utils";
 import { usePageTitle } from "@/lib/page-title";
 import { type JsonObject, jsonText } from "@kinhin-relay/api-types";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 // Where `kinhin-relay connect` sends the browser: /device?user_code=ABCDEFGH&name=<hostname>.
 // It doubles as onboarding for someone who has never used Kinhin Relay, so the CLI's one link
@@ -399,7 +400,7 @@ function SignInStep() {
     <Card className="w-full">
       <CardHeader>
         <CardTitle>Connect GitHub</CardTitle>
-        <CardDescription>Sign up and install the Kinhin Relay GitHub App.</CardDescription>
+        <CardDescription>Sign up and install the {PRODUCT_NAME} GitHub App.</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         <Button asChild size="lg" className="w-full font-bold">
@@ -437,8 +438,8 @@ function ConnectGitHubStep({ outcome }: { outcome?: GitHubOutcome }) {
       <CardHeader>
         <CardTitle>Connect GitHub</CardTitle>
         <CardDescription>
-          Install the Kinhin Relay GitHub App on the org or personal account whose jobs this machine
-          should run. GitHub sends you back here afterwards.
+          Install the {PRODUCT_NAME} GitHub App on the org or personal account whose jobs this
+          machine should run. GitHub sends you back here afterwards.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">

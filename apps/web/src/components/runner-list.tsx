@@ -30,6 +30,7 @@ import type { Stat } from "@/lib/job-times";
 import type { Machine } from "@/lib/machines";
 import { STATUSES } from "@/lib/runner-filters";
 import { cn } from "@/lib/utils";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 export type RunnerRow = {
   machine: Machine;
@@ -229,7 +230,7 @@ function RowActions({ row }: { row: RunnerRow }) {
           <DialogHeader>
             <DialogTitle>
               {view.isGithub
-                ? `Remove ${machine.name} from Kinhin Relay?`
+                ? `Remove ${machine.name} from ${PRODUCT_NAME}?`
                 : `Revoke ${machine.name}?`}
             </DialogTitle>
             <DialogDescription>

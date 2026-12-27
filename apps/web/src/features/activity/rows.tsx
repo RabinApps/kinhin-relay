@@ -50,6 +50,7 @@ import {
 import { minutes, money, type FreeCheckSavings } from "@/lib/usage";
 import { failureText, jobNames, walkSummary } from "@/lib/route-walk";
 import { formatDateTime } from "@/lib/time-zone";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 const usd = (amount: number) =>
   amount.toLocaleString("en-US", { style: "currency", currency: "USD" });
@@ -88,7 +89,7 @@ function sentence(item: ActivityItem) {
     case "machine.workspace_removed":
       return "was taken out of this workspace";
     case "machine.revoked":
-      return item.data.source === "github" ? "was removed from Kinhin Relay" : "was revoked";
+      return item.data.source === "github" ? `was removed from ${PRODUCT_NAME}` : "was revoked";
     case "job.routed":
       return "routed a job";
     case "job.unroutable":

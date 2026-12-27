@@ -16,6 +16,7 @@ import {
   getBoatReadiness,
 } from "@/lib/boat-readiness";
 import { cn } from "@/lib/utils";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 // Quicker than the other setup checks: the person is usually waiting on this one, and each read is
 // two small calls to Boat.
@@ -184,7 +185,7 @@ function BoatChecklist({ readiness, editable }: { readiness: BoatReadiness; edit
                 ? "Boat stopped accepting the connection. Connect it again."
                 : account
                   ? null
-                  : "Sign in or sign up on Boat. Kinhin Relay only reads your plan, limits and CI setup."
+                  : `Sign in or sign up on Boat. ${PRODUCT_NAME} only reads your plan, limits and CI setup.`
             }
             action={
               account ? null : connectButton(readiness.rejected ? "Reconnect Boat" : "Connect Boat")

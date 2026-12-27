@@ -6,6 +6,7 @@ import Analytics from "../components/Analytics.astro";
 import ThemeProvider from "../components/ThemeProvider.astro";
 import "../style.css";
 import "../legal.css";
+import { PRODUCT_NAME, PRODUCT_WORDMARK } from "@kinhin-relay/brand";
 
 const site = Astro.site!.origin;
 ---
@@ -20,7 +21,7 @@ const site = Astro.site!.origin;
     <title>Terms of Service · kinhin-relay</title>
     <meta
       name="description"
-      content="The terms for using the hosted Kinhin Relay service, run by the maintainers of the open source project."
+      content={`The terms for using the hosted ${PRODUCT_NAME} service, run by the maintainers of an open source project.`}
     />
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0b0d10" media="(prefers-color-scheme: dark)" />
@@ -35,7 +36,7 @@ const site = Astro.site!.origin;
       <div class="wrap header-row">
         <a class="brand" href="/" aria-label="kinhin-relay home">
           <BrandSymbol />
-          kinhin-relay
+          {PRODUCT_WORDMARK}
         </a>
         <nav aria-label="Primary">
           <ul class="nav-links">
@@ -56,10 +57,10 @@ const site = Astro.site!.origin;
       <p class="updated">Last updated November 9, 2026</p>
 
       <p class="intro">
-        Kinhin Relay is an open source project run by its maintainers, not a company. These terms
+        {PRODUCT_NAME} is run by the maintainers of an open source project, not a company. These terms
         cover the hosted service they operate: the dashboard at relay.kinhin.dev, its API and
-        webhooks, the Kinhin Relay GitHub Apps, Kinhin Relay's hosted runners, and the
-        <code>kinhin-relay</code> CLI when it talks to that service. "Kinhin Relay", "we" and "us"
+        webhooks, the {PRODUCT_NAME} GitHub Apps, {PRODUCT_NAME}'s hosted runners, and the
+        <code>kinhin-relay</code> CLI when it talks to that service. "{PRODUCT_NAME}", "we" and "us"
         mean those maintainers. By using the service you agree to these terms and to our
         <a href="/privacy">Privacy Policy</a>. If you use it for an organization, you confirm you're
         allowed to accept these terms for it.
@@ -67,17 +68,17 @@ const site = Astro.site!.origin;
 
       <h2>The code and the service</h2>
       <p>
-        Kinhin Relay's source code is on
+        The service's source code is on
         <a href="https://github.com/RabinApps/kinhin-relay">GitHub</a> under the license in its
         repository. These terms don't limit what that license lets you do with the code. They only
-        cover the hosted service. You're always free to run Kinhin Relay yourself instead.
+        cover the hosted service. You're always free to run the code yourself instead.
       </p>
 
       <h2>Early access</h2>
       <p>
         The service is new and still changing. Features may change or go away, it may be unavailable
         at times, and we may shut it down. Keep a GitHub-hosted fallback in your relay jobs so CI
-        keeps running when Kinhin Relay can't route a job. The service is free during early access.
+        keeps running when {PRODUCT_NAME} can't route a job. The service is free during early access.
         If we ever charge for it, we'll tell you before you're billed anything.
       </p>
 
@@ -98,7 +99,7 @@ const site = Astro.site!.origin;
         <li>
           A self-hosted runner executes whatever a workflow tells it to, as your user, on your
           machine. You decide which repositories and jobs can run on your machines, and you're
-          responsible for who can change those workflows. Kinhin Relay never routes public
+          responsible for who can change those workflows. {PRODUCT_NAME} never routes public
           repositories' jobs to connected machines, but that isn't a substitute for your own care.
         </li>
         <li>You're responsible for having the rights to the code and workflows you run.</li>
@@ -108,7 +109,7 @@ const site = Astro.site!.origin;
       <p>
         Your use of GitHub, Blacksmith and other runner providers is governed by their own terms.
         What they charge, including GitHub Actions minutes used when a job falls back to
-        GitHub-hosted runners, is between you and them. The minutes and savings Kinhin Relay shows
+        GitHub-hosted runners, is between you and them. The minutes and savings {PRODUCT_NAME} shows
         are estimates.
       </p>
 
@@ -147,7 +148,7 @@ const site = Astro.site!.origin;
 
       <h2>Limitation of liability</h2>
       <p class="caps">
-        To the fullest extent the law allows, Kinhin Relay and its maintainers and contributors won't
+        To the fullest extent the law allows, {PRODUCT_NAME} and its maintainers and contributors won't
         be liable for any indirect, incidental, special, consequential or punitive damages, or for
         lost profits, data, or CI minutes and other charges from third parties, arising from your
         use of the service. Our total liability for any claim about the service is limited to the

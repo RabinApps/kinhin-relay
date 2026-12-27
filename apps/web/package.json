@@ -20,6 +20,7 @@
     "@kinhin-relay/access": "workspace:*",
     "@kinhin-relay/activity": "workspace:*",
     "@kinhin-relay/api-types": "workspace:*",
+    "@kinhin-relay/brand": "workspace:*",
     "@kinhin-relay/errors": "workspace:*",
     "@kinhin-relay/posthog-proxy": "workspace:*",
     "@kinhin-relay/providers": "workspace:*",

@@ -13,6 +13,7 @@ import { z } from "zod";
 import type { FreeCheck as FreeCheckData } from "./free-checks.ts";
 import { ContextValue, context, numeric, dictionary, text } from "../routing/pipeline-context.ts";
 import type { JobAnnotation } from "../routing/runner-protocol.ts";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 const CHECKS_REPO = "rabinapps/kinhin-relay-actions";
 const CHECKS_PATH = "checks/";
@@ -106,7 +107,7 @@ export function nativeJob(message: ContextValue[] | undefined): NativeJob | null
     if (check === null)
       return {
         kind: "unsupported",
-        reason: `Kinhin Relay runs a job natively only when every step is a Kinhin Relay check. Step ${index + 1} (${stepLabel(step)}) isn't, so move it to another job or route this job with the relay.`,
+        reason: `${PRODUCT_NAME} runs a job natively only when every step is a ${PRODUCT_NAME} check. Step ${index + 1} (${stepLabel(step)}) isn't, so move it to another job or route this job with the relay.`,
       };
 
     const name = CheckName.safeParse(check);
@@ -114,14 +115,14 @@ export function nativeJob(message: ContextValue[] | undefined): NativeJob | null
     if (!name.success)
       return {
         kind: "unsupported",
-        reason: `Kinhin Relay doesn't run the \`${check}\` check natively yet.`,
+        reason: `${PRODUCT_NAME} doesn't run the \`${check}\` check natively yet.`,
       };
     const inputs = literalInputs(step.inputs);
 
     if (!inputs)
       return {
         kind: "unsupported",
-        reason: `The \`${check}\` check takes only literal inputs when Kinhin Relay runs it natively.`,
+        reason: `The \`${check}\` check takes only literal inputs when ${PRODUCT_NAME} runs it natively.`,
       };
     checks.push({ check: name.data, inputs });
   }
@@ -162,7 +163,7 @@ async function runCheck(
       if (!target)
         return {
           ok: false,
-          reason: "Kinhin Relay couldn't read this job's repository and commit.",
+          reason: `${PRODUCT_NAME} couldn't read this job's repository and commit.`,
         };
       const tools = parseList(step.inputs.tools);
       const unknown = tools.filter((tool) => !LintTool.safeParse(tool).success);

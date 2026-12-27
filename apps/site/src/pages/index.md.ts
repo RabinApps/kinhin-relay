@@ -4,6 +4,7 @@ import type { APIRoute } from "astro";
 import { setupPrompt } from "../lib/agent-setup";
 import { CHANGELOG_ID, latestUpdates } from "../lib/changelog";
 import { KNOWN_PROVIDERS, PROVIDERS } from "../lib/providers";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 export const GET: APIRoute = async ({ site }) => {
   const abs = (path: string) => new URL(path, site).href;
@@ -17,11 +18,11 @@ export const GET: APIRoute = async ({ site }) => {
 
   const providers = KNOWN_PROVIDERS.map((id) => PROVIDERS[id].name).join(", ");
 
-  const body = `# Kinhin Relay: one router for every CI runner
+  const body = `# ${PRODUCT_NAME}: one router for every CI runner
 
 > Send each GitHub Actions job to the first free runner in your order: your own machines, self-hosted runners, a hosted provider, or GitHub-hosted. You change the order in the dashboard, not in your workflows.
 
-Kinhin Relay is open source. Turn any Mac or Linux computer into a runner with one command:
+Its code is open source. Turn any Mac or Linux computer into a runner with one command:
 
 \`\`\`sh
 npx kinhin-relay connect

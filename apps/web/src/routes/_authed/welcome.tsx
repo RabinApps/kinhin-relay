@@ -17,6 +17,7 @@ import { listMyMachines, type Machine } from "@/lib/machines";
 import { cn } from "@/lib/utils";
 import { usePageTitle } from "@/lib/page-title";
 import type { JsonObject } from "@kinhin-relay/api-types";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 // The GitHub App's install outcome, when GitHub sent the user back here.
 interface GitHubSearch {
@@ -67,7 +68,7 @@ function WelcomePage() {
             <p className="text-balance text-muted-foreground">
               {requested
                 ? githubOutcomes.requested.message
-                : "Install the GitHub App and Kinhin Relay picks a runner for every job."}
+                : `Install the GitHub App and ${PRODUCT_NAME} picks a runner for every job.`}
             </p>
           </div>
 

@@ -31,6 +31,9 @@ export const deployConfig = Effect.gen(function* () {
   return {
     domain,
     dashboardUrl,
+    // The product name the dashboard, emails, site and docs show (packages/brand), written into
+    // the code at build time. Empty means "Kinhin Relay".
+    productName: yield* text("KINHIN_RELAY_PRODUCT_NAME"),
     githubAppId: yield* text("GITHUB_APP_ID"),
     githubAppSlug: yield* text("GITHUB_APP_SLUG"),
     githubAppClientId: yield* text("GITHUB_APP_CLIENT_ID"),

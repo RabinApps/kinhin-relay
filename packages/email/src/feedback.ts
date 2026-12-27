@@ -1,4 +1,5 @@
 import { escapeHtml, renderEmailCard, strong, type RenderedEmail } from "./card.ts";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 /**
  * Feedback for the team inbox, from a person in the dashboard, an agent through the MCP server's
@@ -60,9 +61,9 @@ export function renderFeedbackEmail(ctx: {
 }
 
 function sentFrom(ctx: { agent: unknown; machine?: { macAppVersion: string | null } | null }) {
-  if (ctx.agent) return "by an agent through the Kinhin Relay MCP server";
+  if (ctx.agent) return `by an agent through the ${PRODUCT_NAME} MCP server`;
 
   if (ctx.machine) return "with kinhin-relay feedback";
 
-  return "from the Kinhin Relay dashboard";
+  return `from the ${PRODUCT_NAME} dashboard`;
 }

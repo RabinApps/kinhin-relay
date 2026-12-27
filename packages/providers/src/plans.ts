@@ -9,6 +9,7 @@
 import { hasKey, keysOf } from "@kinhin-relay/json";
 import { BASE_BOOK, listRate } from "./prices.ts";
 import type { ProviderId } from "./index.ts";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 export const PLATFORMS = ["x64", "arm", "mac", "win"] as const;
 
@@ -107,7 +108,7 @@ export const PLANS: Partial<Record<ProviderId, ProviderPlans>> = {
   },
   ubicloud: {
     plans: [{ name: "Pay as you go", feeUsd: 0, included: "$2.50 credit a month" }],
-    note: "Needs a card on file before it runs anything. New accounts get premium x64 runners by default, which cost more than standard, so Kinhin Relay prices x64 at premium. Premium can be turned off in Ubicloud's settings.",
+    note: `Needs a card on file before it runs anything. New accounts get premium x64 runners by default, which cost more than standard, so ${PRODUCT_NAME} prices x64 at premium. Premium can be turned off in Ubicloud's settings.`,
     platforms: ["x64", "arm"],
     connectUrl: "https://console.ubicloud.com/?setup=github_actions",
     source: "https://www.ubicloud.com/docs/about/pricing",

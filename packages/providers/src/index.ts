@@ -5,6 +5,7 @@
 
 import { isOneOf } from "@kinhin-relay/json";
 import relay from "./relay.json" with { type: "json" };
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 export const PROVIDER_IDS = [
   "blacksmith",
@@ -321,14 +322,14 @@ export const PROVIDERS: Record<ProviderId, ProviderInfo> = {
   },
   cloudflare: {
     name: "Cloudflare",
-    summary: "Kinhin Relay's own runner, a Cloudflare Container started for each job.",
+    summary: `${PRODUCT_NAME}'s own runner, a Cloudflare Container started for each job.`,
     labels: "kinhin-relay-container",
     setup:
       "Coming soon: you'll add it as a step in your runner order, with a spend cap, to run jobs when your other runners can't.",
   },
   other: {
     name: "Other",
-    summary: "Labels Kinhin Relay doesn't recognise yet: another service, or a custom runner.",
+    summary: `Labels ${PRODUCT_NAME} doesn't recognise yet: another service, or a custom runner.`,
     labels: "anything else",
   },
 };

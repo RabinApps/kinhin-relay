@@ -19,6 +19,7 @@ import { type AutoJob, autoJobName } from "@/lib/auto-jobs";
 import { plural } from "@/lib/job-times";
 import type { RouterSetup, SetupWorkflow } from "@/lib/router-setup";
 import { cn } from "@/lib/utils";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 // The vCPU and Runs on buttons keep one width each, so every row's line up. On a phone the name
 // takes its own line above them.
@@ -170,7 +171,7 @@ export function RouterJobs({
           </div>
         ))}
       <p className="-mx-4 border-t px-4 py-2.5 text-xs text-muted-foreground">
-        Jobs show here once they run with the Kinhin Relay GitHub App installed.
+        Jobs show here once they run with the {PRODUCT_NAME} GitHub App installed.
       </p>
     </section>
   );

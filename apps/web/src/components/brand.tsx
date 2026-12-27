@@ -1,6 +1,7 @@
+import { PRODUCT_WORDMARK } from "@kinhin-relay/brand";
 import { cn } from "@/lib/utils";
 
-/** The kinhin-relay runner-head mark and wordmark, as on the main site's header. */
+/** The runner-head mark and the product wordmark, as on the main site's header. */
 export function Brand({ className }: { className?: string }) {
   return (
     <span
@@ -10,7 +11,7 @@ export function Brand({ className }: { className?: string }) {
       )}
     >
       <img src="/runner-head.svg" alt="" className="size-[26px] shrink-0" />
-      kinhin-relay
+      {PRODUCT_WORDMARK}
     </span>
   );
 }

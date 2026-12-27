@@ -52,6 +52,7 @@ import { unhealthyCauseText } from "@kinhin-relay/activity";
 import { RunnerPanelLink } from "@/components/runner-panel-link";
 import { cn, elapsed } from "@/lib/utils";
 import { useMinute } from "@/lib/use-now";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 const OS_NAMES = { linux: "Linux", macos: "macOS", windows: "Windows" } as const;
 const ARCH_NAMES = { x64: "x64", arm64: "ARM64", arm: "ARM" } as const;
@@ -882,7 +883,7 @@ export function MachineMenu({
               <BanIcon aria-hidden />
               {isGithub ? (
                 <span className="grid">
-                  <span>Remove from Kinhin Relay…</span>
+                  <span>Remove from {PRODUCT_NAME}…</span>
                   <span className="text-xs text-muted-foreground">Stays registered on GitHub</span>
                 </span>
               ) : (
@@ -1039,7 +1040,7 @@ export function MachineCard({
       {actions.confirming ? (
         <Band tone="missing">
           <span className="min-w-0 truncate text-foreground">
-            {isGithub ? "Remove from Kinhin Relay?" : "Revoke this machine?"}
+            {isGithub ? `Remove from ${PRODUCT_NAME}?` : "Revoke this machine?"}
           </span>
           <span className="flex shrink-0 gap-1">
             <Button

@@ -1,4 +1,5 @@
 import { escapeHtml, renderEmailCard, type RenderedEmail } from "./card.ts";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 type Change = { name: string; price: string; from: string };
 
@@ -60,6 +61,6 @@ export function renderPriceCheckEmail(ctx: {
       `Review them: ${ctx.pricesUrl}`,
     ].join("\n\n"),
     cta: { url: ctx.pricesUrl, label: "Review prices →" },
-    footNoteHtml: "Internal alert for Kinhin Relay operators.",
+    footNoteHtml: `Internal alert for ${PRODUCT_NAME} operators.`,
   });
 }

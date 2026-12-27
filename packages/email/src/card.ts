@@ -6,6 +6,8 @@
  * sans for headline and body, mono for the wordmark, eyebrow, button label and metadata.
  */
 
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
+
 export type RenderedEmail = {
   subject: string;
   text: string;
@@ -128,7 +130,7 @@ export function renderEmailCard(input: EmailCardInput): RenderedEmail {
       </table>
     </td></tr>
     <tr><td align="center" style="font-family:${MONO};font-size:11px;line-height:1.9;color:#6e7681;padding:22px 4px 0;">
-      Kinhin Relay &middot; run your CI jobs on your own machine
+      ${PRODUCT_NAME} &middot; run your CI jobs on your own machine
     </td></tr>
   </table>
 </td></tr>

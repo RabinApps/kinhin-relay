@@ -9,8 +9,9 @@ import { type Db, schema } from "../db/index.ts";
 import { checkRunsNamed, completeCheckRun } from "../github/repos-api.ts";
 import type { FixLink } from "../reports/job-logs.ts";
 import { jobContext, noRunnerLead } from "./routing.ts";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
-export const ROUTE_CHECK_NAME = "Kinhin Relay: couldn't route";
+export const ROUTE_CHECK_NAME = `${PRODUCT_NAME}: couldn't route`;
 
 // GitHub cuts a check run's title off well before its 255-character limit on the checks list.
 const TITLE_LENGTH = 120;

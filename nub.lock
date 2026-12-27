@@ -105,6 +105,9 @@ importers:
       '@kinhin-relay/api-types':
         specifier: workspace:*
         version: link:../../packages/api-types
+      '@kinhin-relay/brand':
+        specifier: workspace:*
+        version: link:../../packages/brand
       '@kinhin-relay/errors':
         specifier: workspace:*
         version: link:../../packages/errors
@@ -145,6 +148,9 @@ importers:
       '@kinhin-relay/api-types':
         specifier: workspace:*
         version: link:../../packages/api-types
+      '@kinhin-relay/brand':
+        specifier: workspace:*
+        version: link:../../packages/brand
       '@kinhin-relay/email':
         specifier: workspace:*
         version: link:../../packages/email
@@ -213,6 +219,9 @@ importers:
 
   apps/site:
     dependencies:
+      '@astrojs/markdown-satteri':
+        specifier: ^0.4.7
+        version: 0.4.7
       '@astrojs/sitemap':
         specifier: ^3.7.4
         version: 3.7.4(@types/node@22.20.5)(aws4fetch@1.0.20)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
@@ -237,6 +246,9 @@ importers:
       '@kinhin-relay/api-types':
         specifier: workspace:*
         version: link:../../packages/api-types
+      '@kinhin-relay/brand':
+        specifier: workspace:*
+        version: link:../../packages/brand
       '@kinhin-relay/errors':
         specifier: workspace:*
         version: link:../../packages/errors
@@ -297,6 +309,9 @@ importers:
       '@kinhin-relay/api-types':
         specifier: workspace:*
         version: link:../../packages/api-types
+      '@kinhin-relay/brand':
+        specifier: workspace:*
+        version: link:../../packages/brand
       '@kinhin-relay/errors':
         specifier: workspace:*
         version: link:../../packages/errors
@@ -441,7 +456,13 @@ importers:
         specifier: workspace:*
         version: link:../providers
 
-  packages/email: {}
+  packages/brand: {}
+
+  packages/email:
+    dependencies:
+      '@kinhin-relay/brand':
+        specifier: workspace:*
+        version: link:../brand
 
   packages/errors:
     dependencies:
@@ -463,6 +484,9 @@ importers:
       '@effect/platform-node':
         specifier: 4.1.5
         version: 4.1.5(effect@4.1.5)(redis@6.4.0)
+      '@kinhin-relay/brand':
+        specifier: workspace:*
+        version: link:../brand
       alchemy:
         specifier: 2.0.0-beta.88
         version: 2.0.0-beta.88(@effect/platform-node@4.1.5(effect@4.1.5)(redis@6.4.0))(@types/react@19.3.0)(effect@4.1.5)(vite@8.3.7(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))(ws@8.23.1)
@@ -499,6 +523,9 @@ importers:
 
   packages/providers:
     dependencies:
+      '@kinhin-relay/brand':
+        specifier: workspace:*
+        version: link:../brand
       '@kinhin-relay/json':
         specifier: workspace:*
         version: link:../json

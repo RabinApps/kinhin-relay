@@ -1,11 +1,17 @@
 // @ts-check
+import { satteri } from "@astrojs/markdown-satteri";
 import sitemap from "@astrojs/sitemap";
 import starlight from "@astrojs/starlight";
+import { productName, productNameDefine } from "@kinhin-relay/brand/define";
 import { defineConfig } from "astro/config";
 import { lastModified } from "./scripts/lastmod.mjs";
+import { productNamePlugin } from "./src/lib/product-name.mjs";
 import { SIDEBAR } from "./src/lib/sidebar.mjs";
 
 const lastmod = lastModified();
+
+// The deploy's product name (packages/brand): written into the pages' code, and into the docs' text.
+const name = productName(process.env.KINHIN_RELAY_PRODUCT_NAME);
 
 export default defineConfig({
   // One site: the landing pages (src/pages/*.astro) at /, the docs at /docs/. The canonical and
@@ -29,6 +35,8 @@ export default defineConfig({
   },
   // Fetch a page when its link is hovered or focused, so moving between docs pages is near instant.
   prefetch: { prefetchAll: true },
+  vite: { define: productNameDefine(process.env.KINHIN_RELAY_PRODUCT_NAME) },
+  markdown: { processor: satteri({ mdastPlugins: [productNamePlugin(name)] }) },
   integrations: [
     // Starlight would add a bare sitemap on its own; this one adds each page's last change date.
     // It lists every built page (redirects and the 404 page excluded), so new pages need no edits.
@@ -37,13 +45,13 @@ export default defineConfig({
       serialize: (item) => ({ ...item, lastmod: lastmod(item.url) }),
     }),
     starlight({
-      title: "Kinhin Relay",
+      title: name,
       // The header logo is the site favicon, not a separate copy.
-      logo: { src: "./public/favicon.png", alt: "Kinhin Relay" },
+      logo: { src: "./public/favicon.png", alt: name },
       favicon: "/favicon.png",
       social: [
         { icon: "github", label: "GitHub", href: "https://github.com/RabinApps/kinhin-relay" },
-        { icon: "x.com", label: "Kinhin Relay on X", href: "https://x.com/jonbeckman" },
+        { icon: "x.com", label: `${name} on X`, href: "https://x.com/jonbeckman" },
       ],
       customCss: [
         // Landing tokens (and its fonts) and the shared header, then the Starlight theme.

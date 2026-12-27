@@ -7,6 +7,7 @@
  * after signing in.
  */
 import { SUPPORTED_PROTOCOL_VERSIONS } from "@modelcontextprotocol/server";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 /**
  * Also the version the server reports when a client connects (index.ts) and the version in
@@ -26,9 +27,8 @@ export const serverCard = (mcpUrl: string) => ({
   $schema: "https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json",
   name: SERVER_NAME,
   version: SERVER_VERSION,
-  title: "Kinhin Relay",
-  description:
-    "Read and change your Kinhin Relay workspace: runners, workflow runs, routing and CI usage.",
+  title: PRODUCT_NAME,
+  description: `Read and change your ${PRODUCT_NAME} workspace: runners, workflow runs, routing and CI usage.`,
   websiteUrl: "https://relay.kinhin.dev/docs/reference/mcp",
   repository: {
     url: "https://github.com/RabinApps/kinhin-relay",

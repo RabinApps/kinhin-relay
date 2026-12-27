@@ -21,6 +21,7 @@ import {
 } from "../../lib/provider-table";
 import { PRICES_AS_OF, PROVIDERS } from "../../lib/providers";
 import { CARD_FACES, NEEDS, STRENGTH_CARDS, STRENGTHS_AS_OF } from "../../lib/strengths";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 const own = [
   {
@@ -46,7 +47,7 @@ const first = cellKey("linux", 2);
   description="Route GitHub Actions jobs to Blacksmith, Depot, Namespace, Ubicloud, GitHub-hosted runners or your own machines, and compare their plans and prices."
   path="/integrations"
   image="/og/integrations.png"
-  imageAlt="Kinhin Relay splits a week of CI jobs across runner clouds: most go to your machines, Blacksmith and GitHub-hosted at no cost, the rest to Depot, Ubicloud and Namespace per minute."
+  imageAlt={`${PRODUCT_NAME} splits a week of CI jobs across runner clouds: most go to your machines, Blacksmith and GitHub-hosted at no cost, the rest to Depot, Ubicloud and Namespace per minute.`}
 >
   <section class="wrap int-hero">
     <h1>Route GitHub Actions jobs to the runner that suits them.</h1>
