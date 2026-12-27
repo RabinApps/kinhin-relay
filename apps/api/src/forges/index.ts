@@ -1,8 +1,13 @@
 import type { ForgeId } from "@kinhin-relay/machine-protocol";
+import { forgejo } from "./forgejo.ts";
+import { gitea } from "./gitea.ts";
 import type { Forge } from "./types.ts";
 
 // The forges Relay speaks to besides GitHub. Each client adds its own entry.
-const FORGES = new Map<ForgeId, Forge>();
+const FORGES = new Map<ForgeId, Forge>([
+  ["gitea", gitea],
+  ["forgejo", forgejo],
+]);
 
 /** A forge by id. Throws for one this deploy has no client for. */
 export function forgeOf(id: ForgeId): Forge {

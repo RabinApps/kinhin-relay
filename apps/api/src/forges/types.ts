@@ -124,8 +124,16 @@ export interface ForgeClient {
   createRunner(repo: string, runner: { name: string; label: string }): Promise<ForgeRunner>;
   /** Removes a runner that never took its job. One that's already gone is fine. */
   removeRunner(repo: string, runner: { id: string }): Promise<void>;
-  /** Whether the job is still queued, so another machine may take it. */
-  isQueued(job: { repo: string; externalId: string; runExternalId: string }): Promise<boolean>;
+  /**
+   * Whether the job is still queued, so another machine may take it. `label` is what the job runs
+   * on: Forgejo looks up waiting jobs by label only.
+   */
+  isQueued(job: {
+    repo: string;
+    externalId: string;
+    runExternalId: string;
+    label: string;
+  }): Promise<boolean>;
 }
 
 /** The parts of a forge that need no connection opened. */
