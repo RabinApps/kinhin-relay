@@ -27,8 +27,8 @@ export const betterAuthService = (auth: Auth): Service<AuthOptions> => ({
 });
 
 // Better Auth endpoints anyone can call without signing in, each capped per IP by AUTH_LIMITER:
-// starting a sign-in, the CLI's device code and its polling, and agents registering and trading
-// codes for tokens. Better Auth's own limiter keeps its counts in one isolate's memory, which does
+// starting a sign-in, the CLI's device code and its polling, agents registering and trading codes
+// for tokens, and a companion site trading its codes. Better Auth's own limiter keeps its counts in one isolate's memory, which does
 // next to nothing on Workers. The cap sits well above what a person or a polling CLI (one request
 // every 5 seconds) sends, so it only stops scripts.
 const LIMITED_PATHS = [
@@ -36,6 +36,7 @@ const LIMITED_PATHS = [
   /^\/api\/auth\/sign-up\//,
   /^\/api\/auth\/device\/(code|token)$/,
   /^\/api\/auth\/oauth2\/(register|token)$/,
+  /^\/api\/auth\/site\/token$/,
 ];
 
 const isLimited = (request: HttpServerRequest.HttpServerRequest, path: string) =>

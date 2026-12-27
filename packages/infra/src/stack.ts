@@ -371,6 +371,7 @@ export const kinhinRelay = Effect.gen(function* () {
       ...present("ACCESS_AUD", config.accessAud, same),
       ...present("POSTHOG_TOKEN", config.posthogToken, same),
       ...present("LOOPS_API_KEY", config.loopsApiKey, same),
+      ...present("KINHIN_PRO_URL", config.proUrl, same),
     },
   });
 

@@ -1125,6 +1125,11 @@ export class StripeGroup extends HttpApiGroup.make("stripe").add(
   HttpApiEndpoint.post("postWebhook", "/api/stripe/webhook", { success: Json }),
 ) {}
 
+/** GET /api/access: who a companion site's caller is, from their bearer token (docs/site-sign-in.md). */
+export class SiteAccessGroup extends HttpApiGroup.make("siteAccess").add(
+  HttpApiEndpoint.get("get", "/api/access", { success: Json }),
+) {}
+
 export class UnsubscribeGroup extends HttpApiGroup.make("unsubscribe")
   .add(HttpApiEndpoint.get("byToken", "/api/unsubscribe/:token", { success: Json }))
   .add(HttpApiEndpoint.post("postByToken", "/api/unsubscribe/:token", { success: Json })) {}
@@ -1335,6 +1340,7 @@ export class KinhinRelayApi extends HttpApi.make("kinhin-relay")
   .add(ProviderAccountGroup)
   .add(StripeGroup)
   .add(UnsubscribeGroup)
+  .add(SiteAccessGroup)
   .add(AdminAiGroup)
   .add(AdminPricesGroup)
   .add(AdminStripeGroup)
