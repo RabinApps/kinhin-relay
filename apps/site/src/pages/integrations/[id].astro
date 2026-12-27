@@ -177,7 +177,7 @@ if (throughputFirst) groups.reverse();
   {description}
   path={integrationPath(id)}
   image={`/og${integrationPath(id)}.png`}
-  imageAlt={`Kinhin Relay: your machines first, ${name} when they're busy.`}
+  imageAlt={`Kinhin Pro: your machines first, ${name} when they're busy.`}
 >
   <script type="application/ld+json" slot="head" set:html={JSON.stringify(faqData)} />
 
@@ -199,7 +199,7 @@ if (throughputFirst) groups.reverse();
           {card.price && <small>/min</small>}
         </p>
         {card.line && <p class="pp-line">{card.line}</p>}
-        <a class="btn-go btn-lg pp-try" href={canTry ? evaluateHref(id) : "https://relay.kinhin.dev/login"}>
+        <a class="btn-primary btn-lg pp-try" href={canTry ? evaluateHref(id) : "https://relay.kinhin.dev/login"}>
           {canTry ? "Try it" : "Get started"}
         </a>
         {canTry && <p class="pp-help">Compares 5 runs of your workflow with today. No workflow edits.</p>}

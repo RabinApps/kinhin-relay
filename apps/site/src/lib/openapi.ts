@@ -175,11 +175,11 @@ const autoSize = { type: "integer", enum: AUTO_SIZES };
 export const openApi = {
   openapi: "3.1.0",
   info: {
-    title: "Kinhin Relay API",
+    title: "Kinhin Pro API",
     version: "1.0.0",
     summary:
       "Read a workspace's runners, workflow runs, routing activity and CI usage, and change its routing.",
-    description: `The API behind the Kinhin Relay MCP server: a workspace's runners, runs, routing and usage. Sign in with OAuth (the \`workspace:read\` scope): the person picks which workspaces the token may read. The routes that change settings work only in workspaces where the person turned on Allow changes for the connection in Settings › Agents. To connect an AI agent, use the MCP server at ${MCP_URL} instead: MCP clients sign in on their own and get these routes as tools. Call this API directly only from your own OAuth client. Each connection can make 300 requests a minute; past that the API answers 429.`,
+    description: `The API behind the Kinhin Pro MCP server: a workspace's runners, runs, routing and usage. Sign in with OAuth (the \`workspace:read\` scope): the person picks which workspaces the token may read. The routes that change settings work only in workspaces where the person turned on Allow changes for the connection in Settings › Agents. To connect an AI agent, use the MCP server at ${MCP_URL} instead: MCP clients sign in on their own and get these routes as tools. Call this API directly only from your own OAuth client. Each connection can make 300 requests a minute; past that the API answers 429.`,
     contact: { url: "https://github.com/RabinApps/kinhin-relay/issues" },
     license: { name: "Apache-2.0", identifier: "Apache-2.0" },
   },
@@ -261,7 +261,7 @@ export const openApi = {
     "/workspaces/{workspaceId}/auto-jobs": read(
       "listAutoJobs",
       "List auto jobs",
-      "Jobs whose relay lets Kinhin Relay pick the runner, from the last 30 days, with each one's size and first provider (null is the default) and whether you may change it (`canEdit`), and the default size.",
+      "Jobs whose relay lets Kinhin Pro pick the runner, from the last 30 days, with each one's size and first provider (null is the default) and whether you may change it (`canEdit`), and the default size.",
       object("The default size and the auto jobs.", { size: { type: "integer" }, jobs: list }),
       [workspacePath],
     ),
@@ -361,7 +361,7 @@ export const openApi = {
     "/workspaces/{workspaceId}/router-setup": read(
       "listWorkflows",
       "List workflows",
-      "Every workflow that ran in the workspace's repos in the last 14 days, with how many of its runs went through Kinhin Relay, unrouted first, plus the hosted provider labels jobs ran on.",
+      "Every workflow that ran in the workspace's repos in the last 14 days, with how many of its runs went through Kinhin Pro, unrouted first, plus the hosted provider labels jobs ran on.",
       object("Recent workflows and hosted labels.", {
         days: { type: "integer" },
         workflows: list,

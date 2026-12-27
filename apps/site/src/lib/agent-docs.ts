@@ -91,7 +91,7 @@ export function toText(entry: DocsEntry, all: DocsEntry[], site: URL) {
     .join("\n");
 
   return [
-    `Kinhin Relay docs: ${entry.data.title}`,
+    `Kinhin Pro docs: ${entry.data.title}`,
     `Page: ${abs(pagePath(entry))}`,
     `Markdown: ${abs(markdownPath(entry))}`,
     `All pages: ${abs("/docs/llms.txt")}`,
@@ -127,12 +127,12 @@ export function llmsIndex(all: DocsEntry[], site: URL) {
   ];
 
   return [
-    "# Kinhin Relay",
+    "# Kinhin Pro",
     "",
-    "> Kinhin Relay routes GitHub Actions jobs to the first free runner in your order: your own Mac or Linux machines, self-hosted runners, hosted runner providers, or GitHub-hosted runners. It's open source, and you change the order in the dashboard, not in your workflows.",
+    "> Kinhin Pro routes GitHub Actions jobs to the first free runner in your order: your own Mac or Linux machines, self-hosted runners, hosted runner providers, or GitHub-hosted runners. It's open source, and you change the order in the dashboard, not in your workflows.",
     "",
     // llms.txt allows only H2 sections of links, so the guidance before them has no headings.
-    "**When to use Kinhin Relay.** Reach for it when someone wants to:",
+    "**When to use Kinhin Pro.** Reach for it when someone wants to:",
     "",
     "- Run GitHub Actions jobs on their own laptop, Mac mini or home server, with GitHub-hosted runners as the fallback when it's offline.",
     "- Stop running out of GitHub Actions minutes, or cap how much of their included minutes CI uses.",

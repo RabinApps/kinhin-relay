@@ -5,7 +5,7 @@ sidebar:
   label: macOS builds
 head:
   - tag: title
-    content: "Run macOS and iOS builds on your own Mac | Kinhin Relay"
+    content: "Run macOS and iOS builds on your own Mac | Kinhin Pro"
 ---
 
 macOS minutes on GitHub cost about ten times Linux minutes, so iOS and Mac builds are often most of a CI bill. A Mac mini or the MacBook you already use can run the same jobs for free.

@@ -42,7 +42,7 @@ const moreClouds = INTEGRATION_IDS.filter(
   data-clouds={JSON.stringify(CLOUDS)}
   data-connected={JSON.stringify(CONNECTED)}
   data-catalog={JSON.stringify(CATALOG)}
-  aria-label="A GitHub Actions workflow sends jobs through Kinhin Relay. Jobs run on your MacBook while it's online, then on GitHub-hosted runners until your plan minutes run out, then on the runner subscriptions you bring, each job going to the provider that suits it."
+  aria-label="A GitHub Actions workflow sends jobs through Kinhin Pro. Jobs run on your MacBook while it's online, then on GitHub-hosted runners until your plan minutes run out, then on the runner subscriptions you bring, each job going to the provider that suits it."
 >
   <svg class="flow-svg" aria-hidden="true"></svg>
   <a class="flow-catalog" href="/integrations">See every runner cloud</a>
@@ -245,13 +245,13 @@ const moreClouds = INTEGRATION_IDS.filter(
     // Hub
     const [hx, hy] = L.hub;
     el("circle", { cx: hx, cy: hy, r: 38, class: "hub" }, svg);
-    el("image", { href: "/assets/runner-head.svg", x: hx - 23, y: hy - 23, width: 46, height: 46 }, svg);
+    el("circle", { cx: hx, cy: hy, r: 15, class: "hub-ring" }, svg);
     el("text", {
       x: L.hubLabel[0],
       y: L.hubLabel[1],
       "text-anchor": "middle",
       class: "t-name t-hub",
-    }, svg).textContent = "kinhin-relay";
+    }, svg).textContent = "Relay";
 
     // Runners
     const cx = L.icon;
@@ -272,7 +272,6 @@ const moreClouds = INTEGRATION_IDS.filter(
     const mac = row("mac");
     mac.name.textContent = "MacBook Pro";
     const screen = el("rect", { x: cx - 11, width: 22, rx: 2.4, class: "lid" }, mac.g);
-    const eyes = [cx - 4.4, cx + 2.2].map((x) => el("rect", { x, width: 2.2, rx: 0.6, class: "eye" }, mac.g));
     const base = el("rect", { x: cx - 13.5, y: mac.y + 6, width: 27, height: 2.2, rx: 1, class: "base" }, mac.g);
 
     const gh = row("gh");
@@ -310,7 +309,7 @@ const moreClouds = INTEGRATION_IDS.filter(
 
     const packets = Array.from({ length: 6 }, () => el("circle", { r: 4.5, class: "packet" }, svg));
 
-    return { L, srcEdge, rowEdge, slots, iconX, mac, screen, eyes, base, gh, meter, C, pay, payIcon, picks, packets };
+    return { L, srcEdge, rowEdge, slots, iconX, mac, screen, base, gh, meter, C, pay, payIcon, picks, packets };
   }
 
   type Scene = ReturnType<typeof build>;
@@ -355,8 +354,8 @@ const moreClouds = INTEGRATION_IDS.filter(
 
       const at = [
         { dy: -QUEUE_GAP * u, op: 1 - u, state: "done" },
-        { dy: QUEUE_GAP * (1 - u), op: 0.45 + 0.55 * u, state: u < 0.5 ? "wait" : running ? "spin" : "done" },
-        { dy: QUEUE_GAP + 8 * (1 - pop), op: 0.45 * pop, state: "wait" },
+        { dy: QUEUE_GAP * (1 - u), op: 0.8 + 0.2 * u, state: u < 0.5 ? "wait" : running ? "spin" : "done" },
+        { dy: QUEUE_GAP + 8 * (1 - pop), op: 0.8 * pop, state: "wait" },
       ];
 
       at.forEach((p, i) => {
@@ -393,7 +392,7 @@ const moreClouds = INTEGRATION_IDS.filter(
       const lit = current === k;
       set(S.rowEdge[k], { class: lit ? "on" : out[k] ? "out" : "" });
 
-      // Lit edges go on top, so a shared trunk on phones shows green.
+      // Lit edges go on top, so a shared trunk on phones shows in the accent.
       if (lit) S.rowEdge[k].parentNode!.appendChild(S.rowEdge[k]);
       const r = k === "mac" ? S.mac : k === "gh" ? S.gh : S.pay;
       set(r.halo, { style: `opacity:${lit ? 1 : 0}` });
@@ -409,10 +408,9 @@ const moreClouds = INTEGRATION_IDS.filter(
     const sh = Math.max(1, 14 * lid);
     const y = S.mac.y;
     set(S.screen, { y: y + 6 - sh, height: sh, class: on ? "lid" : "lid off" });
-    S.eyes.forEach((eye) => set(eye, { y: y + 6 - sh * 0.66, height: Math.max(0.1, sh * 0.3), style: `opacity:${on && lid > 0.4 ? 1 : 0}` }));
     set(S.base, { class: on ? "base" : "base off" });
     S.mac.sub.textContent = on ? "online" : "offline";
-    set(S.mac.sub, { class: on ? "t-sub t-go" : "t-sub" });
+    set(S.mac.sub, { class: on ? "t-sub t-pass" : "t-sub" });
 
     // GitHub: plan minutes left as a ring.
     const minutes = Math.round(GH_MINUTES * left);
@@ -422,13 +420,13 @@ const moreClouds = INTEGRATION_IDS.filter(
       style: `opacity:${current === "gh" ? 1 : 0}`,
     });
     S.gh.sub.textContent = minutes > 0 ? `${minutes} plan min left` : "plan minutes used up";
-    set(S.gh.sub, { class: minutes > 0 ? "t-sub" : "t-sub t-run" });
+    set(S.gh.sub, { class: minutes > 0 ? "t-sub" : "t-sub t-warn" });
 
     // Runner clouds: the ones you connected light up as jobs pick them.
     const shown = lastPick && active.pay ? lastPick : null;
     set(S.payIcon, { href: logo(shown ? shown.id : CONNECTED[0]), class: shown ? "" : "grey" });
     S.pay.sub.textContent = shown ? `${shown.name} · ${shown.why}` : "bring your own runner";
-    set(S.pay.sub, { class: shown ? "t-sub t-go" : "t-sub" });
+    set(S.pay.sub, { class: shown ? "t-sub t-on" : "t-sub" });
     S.picks.forEach((p) => {
       const lit = picked.has(p.id);
       set(p.box, { style: `opacity:${lit ? 1 : 0}` });
@@ -525,7 +523,7 @@ const moreClouds = INTEGRATION_IDS.filter(
     stroke-width: var(--flow-stroke);
   }
   .flow-svg :global(.e path.on) {
-    stroke: var(--go);
+    stroke: var(--accent);
     stroke-width: var(--flow-stroke);
   }
   .flow-svg :global(.e path.out) {
@@ -534,12 +532,16 @@ const moreClouds = INTEGRATION_IDS.filter(
   }
   .flow-svg :global(.hub) {
     fill: var(--raised);
-    stroke: var(--go-edge);
+    stroke: var(--accent-edge);
     stroke-width: var(--flow-stroke);
-    filter: drop-shadow(0 14px 22px rgba(47, 179, 68, 0.28));
+  }
+  .flow-svg :global(.hub-ring) {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 3;
   }
   .flow-svg :global(.halo) {
-    fill: var(--go-soft);
+    fill: var(--accent-soft);
     transition: opacity 0.25s;
   }
   .flow-svg :global(.ring) {
@@ -552,49 +554,46 @@ const moreClouds = INTEGRATION_IDS.filter(
     stroke-width: var(--flow-stroke);
   }
   .flow-svg :global(.ring.lit) {
-    stroke: var(--go);
+    stroke: var(--accent);
   }
   .flow-svg :global(.ring.out) {
     stroke: var(--idle);
     stroke-dasharray: 3 4;
   }
-  .flow-svg :global(.row) {
-    transition: opacity 0.25s, filter 0.25s;
+  .flow-svg :global(.row.dim .t-name) {
+    fill: var(--mute);
   }
-  .flow-svg :global(.row.dim) {
+  .flow-svg :global(.row.dim > :not(text)) {
     opacity: 0.45;
     filter: grayscale(1);
   }
   .flow-svg :global(.meter) {
     fill: none;
-    stroke: var(--go);
+    stroke: var(--accent);
     stroke-width: var(--flow-stroke);
     transition: opacity 0.25s, stroke 0.3s;
   }
   .flow-svg :global(.meter.low) {
-    stroke: var(--run);
+    stroke: var(--warn);
   }
   .flow-svg :global(.lid) {
-    fill: #16241a;
-    stroke: var(--go);
+    fill: var(--accent-soft);
+    stroke: var(--accent);
     stroke-width: var(--flow-stroke);
   }
   .flow-svg :global(.lid.off) {
     fill: var(--meter-track);
     stroke: var(--idle);
   }
-  .flow-svg :global(.eye) {
-    fill: var(--go);
-  }
   .flow-svg :global(.base) {
-    fill: var(--go);
+    fill: var(--accent);
   }
   .flow-svg :global(.base.off) {
     fill: var(--idle);
   }
   .flow-svg :global(.pick) {
     fill: none;
-    stroke: var(--go);
+    stroke: var(--accent);
     stroke-width: var(--flow-stroke);
     transition: opacity 0.2s;
   }
@@ -606,14 +605,14 @@ const moreClouds = INTEGRATION_IDS.filter(
     opacity: 0.35;
   }
   .flow-svg :global(.packet) {
-    fill: var(--go);
-    stroke: var(--go-soft);
+    fill: var(--accent);
+    stroke: var(--accent-soft);
     stroke-width: 8;
     paint-order: stroke;
   }
   .flow-svg :global(.spin) {
     fill: none;
-    stroke: var(--go);
+    stroke: var(--accent);
     stroke-width: var(--flow-stroke);
     stroke-dasharray: 9.4 31.4;
   }
@@ -628,11 +627,11 @@ const moreClouds = INTEGRATION_IDS.filter(
     stroke-width: var(--flow-stroke);
   }
   .flow-svg :global(.done) {
-    fill: var(--go);
+    fill: var(--pass);
   }
   .flow-svg :global(.tick) {
     fill: none;
-    stroke: #fff;
+    stroke: var(--raised);
     stroke-width: var(--flow-stroke);
     stroke-linecap: round;
     stroke-linejoin: round;
@@ -651,18 +650,21 @@ const moreClouds = INTEGRATION_IDS.filter(
     font-variant-numeric: tabular-nums;
     font-size: 11.5px;
   }
-  .flow-svg :global(.t-go) {
-    fill: var(--go-text);
+  .flow-svg :global(.t-on) {
+    fill: var(--accent-text);
   }
-  .flow-svg :global(.t-run) {
-    fill: var(--run-text);
+  .flow-svg :global(.t-pass) {
+    fill: var(--pass);
+  }
+  .flow-svg :global(.t-warn) {
+    fill: var(--warn);
   }
   .flow-svg :global(.t-job) {
     fill: var(--ink);
     font: 600 13px var(--mono);
   }
   .flow-svg :global(.t-more) {
-    fill: var(--idle);
+    fill: var(--mute);
     font: 500 10.5px var(--mono);
   }
 

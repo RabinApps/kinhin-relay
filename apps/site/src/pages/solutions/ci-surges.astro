@@ -44,7 +44,7 @@ const jobs = [
           <li>
             <span>
               <b>{job.name}</b>
-              <small class={job.busy ? "run" : undefined}>{job.detail}</small>
+              <small class={job.busy ? "warn-text" : undefined}>{job.detail}</small>
             </span>
             <span class="where">
               <img src={`/providers/${job.logo}.svg`} alt="" width="22" height="22" />
@@ -55,7 +55,7 @@ const jobs = [
       }
       <li>
         <span><b>agent/upgrade-deps · lint</b><small>Optimized check, no runner needed</small></span>
-        <span class="where go-text">✓ Passed in 3s</span>
+        <span class="where pass-text">✓ Passed in 3s</span>
       </li>
     </ul>
   </div>

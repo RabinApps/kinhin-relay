@@ -1,7 +1,6 @@
 ---
 // Moved from index.html; the header is now the shared SiteHeader. Astro bundles the imported CSS into the page's <head>.
 import CloseBox from "../components/CloseBox.astro";
-import LandingRelay from "../components/LandingRelay.astro";
 import RoutingFlow from "../components/RoutingFlow.astro";
 import PageMeta from "../components/PageMeta.astro";
 import SiteFooter from "../components/SiteFooter.astro";
@@ -75,14 +74,14 @@ const structuredData = {
     {
       "@type": "Organization",
       "@id": `${site}/#organization`,
-      name: "Kinhin Relay",
+      name: "Kinhin Pro",
       url: `${site}/`,
       logo: `${site}/favicon.png`,
-      sameAs: ["https://github.com/kinhin-relay", "https://www.npmjs.com/package/kinhin-relay"],
+      sameAs: ["https://github.com/RabinApps/kinhin-relay", "https://www.npmjs.com/package/kinhin-relay"],
     },
     {
       "@type": "SoftwareApplication",
-      name: "Kinhin Relay",
+      name: "Kinhin Pro",
       url: `${site}/`,
       description:
         "Send each GitHub Actions job to the first free runner in your order: your own machines, self-hosted runners, a hosted provider or GitHub-hosted.",
@@ -95,7 +94,7 @@ const structuredData = {
         "@type": "Offer",
         price: "0",
         priceCurrency: "USD",
-        url: `${site}/docs/reference/faq#is-kinhin-relay-free`,
+        url: `${site}/docs/reference/faq#is-kinhin-pro-free`,
       },
       softwareHelp: `${site}/docs`,
       publisher: { "@id": `${site}/#organization` },
@@ -108,7 +107,7 @@ const structuredData = {
 <html lang="en">
   <head>
     <PageMeta
-      title="Kinhin Relay: one router for every GitHub Actions runner"
+      title="Kinhin Pro: one router for every GitHub Actions runner"
       description="Send each GitHub Actions job to the first free runner in your order, from your machines to hosted runners. Change runners and sizes without editing workflows."
       shareDescription="Send each GitHub Actions job to the first free runner in your order, from your machines to hosted runners. Change runners and sizes without editing workflows."
       path="/"
@@ -117,7 +116,6 @@ const structuredData = {
       <link rel="service-desc" type="application/json" href="/openapi.json" />
       <script type="application/ld+json" set:html={JSON.stringify(structuredData)} />
     </PageMeta>
-    <link rel="preload" as="image" href="/mascot.webp" type="image/webp" />
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -127,7 +125,7 @@ const structuredData = {
     <main id="main">
       <!-- Hero -->
       <section class="hero wrap" id="top">
-        <img class="mascot" src="/mascot.webp" alt="The Kinhin Relay mascot" width="240" height="317" />
+        <p class="eyebrow"><i aria-hidden="true"></i>GitHub Actions · macOS · Linux</p>
         <h1>One router for <span class="hl">every CI&nbsp;runner</span></h1>
         <p class="lede">
           Route GitHub Actions jobs across multiple runners. Use your included minutes, self-hosted
@@ -136,7 +134,7 @@ const structuredData = {
           <a href="https://github.com/RabinApps/kinhin-relay">Open source on GitHub</a>.
         </p>
         <div class="hero-actions">
-          <a class="btn-go btn-lg" href="https://relay.kinhin.dev/login">Get started with GitHub</a>
+          <a class="btn-primary btn-lg" href="https://relay.kinhin.dev/login">Get started with GitHub</a>
           <button class="cmd" type="button" data-copy-inline="npx kinhin-relay connect">
             <span aria-hidden="true">$</span> <code>npx kinhin-relay connect</code>
             <span class="visually-hidden">Copy command</span>
@@ -165,7 +163,7 @@ const structuredData = {
               <div class="term-bar">~/acme-api</div>
               <div class="term-body">
                 <div><span class="mute">$</span> npx kinhin-relay connect</div>
-                <div class="go-text">✓ Online. Waiting for jobs.</div>
+                <div class="pass-text">✓ Online. Waiting for jobs.</div>
                 <div><span class="mute">$</span> git push</div>
                 <div class="mute">→ ci / test · PR #<span data-pr>482</span></div>
               </div>
@@ -265,7 +263,7 @@ const structuredData = {
             <div class="term-bar">~/acme-api</div>
             <div class="term-body">
               <div><span class="mute">$</span> npx kinhin-relay connect</div>
-              <div class="go-text">✓ Ada's MacBook Pro is online</div>
+              <div class="pass-text">✓ Ada's MacBook Pro is online</div>
               <div class="mute">→ ci / test · running here</div>
               <div class="mute">→ ci / typecheck · done in 48s</div>
             </div>
@@ -311,7 +309,7 @@ const structuredData = {
             </ul>
             <div class="bento-cta">
               <div>
-                <a class="btn-go btn-lg" href="/download">
+                <a class="btn-primary btn-lg" href="/download">
                   <svg viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14" />
                   </svg>
@@ -398,7 +396,7 @@ const structuredData = {
             <div class="mini-lane moving">
               <code>2</code><img src="/providers/blacksmith.svg" alt="" width="28" height="28" /><b
                 >Blacksmith</b
-              ><span class="go">moved up</span>
+              ><span class="on">moved up</span>
             </div>
             <div class="mini-lane">
               <code>3</code><img src="/providers/github.svg" alt="" width="28" height="28" /><b
@@ -423,7 +421,7 @@ const structuredData = {
               <div class="meter-cap"></div>
             </div>
             <div class="meter-foot">
-              <span><b class="run">2,220</b> of 3,000 included minutes</span>
+              <span><b>2,220</b> of 3,000 included minutes</span>
             </div>
           </div>
           <p class="panel-note">
@@ -489,19 +487,19 @@ const structuredData = {
         <div class="panel" aria-hidden="true">
           <ul class="checks">
             <li>
-              <i class="dot go-dot"></i><b>PR title</b><span>feat(api): add provider pages</span
+              <i class="dot pass-dot"></i><b>PR title</b><span>feat(api): add provider pages</span
               ><code>0 min billed</code>
             </li>
             <li>
-              <i class="dot go-dot"></i><b>PR description</b><span>Has a description</span
+              <i class="dot pass-dot"></i><b>PR description</b><span>Has a description</span
               ><code>0 min billed</code>
             </li>
             <li>
-              <i class="dot go-dot"></i><b>oxlint</b><span>0 new findings</span
+              <i class="dot pass-dot"></i><b>oxlint</b><span>0 new findings</span
               ><code>0 min billed</code>
             </li>
             <li>
-              <i class="dot run-dot"></i><b>actionlint</b><span>1 finding</span
+              <i class="dot warn-dot"></i><b>actionlint</b><span>1 finding</span
               ><code>0 min billed</code>
             </li>
           </ul>
@@ -558,7 +556,7 @@ const structuredData = {
                 ci / e2e waited 4 min for a runner on average. Every machine was busy at peak.
               </p>
               <p><span class="mute">&gt;</span> Move Blacksmith above GitHub-hosted.</p>
-              <p class="go-text">✓ Runner order saved. Next job: Blacksmith, if no machine is free.</p>
+              <p class="pass-text">✓ Runner order saved. Next job: Blacksmith, if no machine is free.</p>
             </div>
           </div>
         </div>
@@ -647,7 +645,6 @@ const structuredData = {
 
     <SiteFooter home />
 
-    <LandingRelay />
     <p class="visually-hidden" aria-live="polite" data-announce></p>
     <script>
       import "../main.ts";

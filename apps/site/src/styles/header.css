@@ -14,7 +14,7 @@
   list-style: none;
 }
 :where(.site-header) a {
-  /* Zero-specificity so buttons (.btn-go) keep their own text color. */
+  /* Zero-specificity so buttons (.btn-primary) keep their own text color. */
   color: inherit;
 }
 .site-header img {
@@ -30,52 +30,54 @@
 
 /* ---------- Buttons ---------- */
 
-.btn-go,
+.btn-primary,
 .btn-ghost {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   border-radius: 10px;
-  font-weight: 700;
+  font-weight: 500;
   text-decoration: none;
   white-space: nowrap;
   transition:
     background 0.15s,
     border-color 0.15s;
 }
-.btn-go {
-  background: var(--go);
-  color: var(--go-ink);
+.btn-primary {
+  background: var(--accent);
+  color: var(--accent-ink);
 }
-.btn-go:hover {
-  background: var(--go-hover);
+.btn-primary:hover {
+  background: var(--accent-hover);
 }
 .btn-ghost {
   border: 1px solid var(--line);
+  background: var(--raised);
   color: var(--ink);
 }
 .btn-ghost:hover {
-  border-color: var(--idle);
+  border-color: var(--accent-edge);
 }
 .btn-text {
   display: inline-flex;
   align-items: center;
-  color: var(--ink-2);
+  color: var(--ink);
   text-decoration: none;
   white-space: nowrap;
 }
 .btn-text:hover {
-  color: var(--ink);
+  color: var(--accent-text);
 }
 .btn-sm {
-  padding: 8px 13px;
-  border-radius: 8px;
+  height: 36px;
+  padding: 0 16px;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
 }
 .btn-lg {
-  padding: 14px 20px;
-  font-size: 16px;
+  min-height: 48px;
+  padding: 11px 20px;
+  font-size: 15px;
 }
 
 /* ---------- Header ---------- */
@@ -84,49 +86,57 @@
   position: sticky;
   top: 0;
   z-index: 10;
-  background: color-mix(in srgb, var(--bg) 88%, transparent);
-  backdrop-filter: blur(12px);
-  border-bottom: 1px solid transparent;
-  transition: border-color 0.2s;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
 }
-.site-header.scrolled {
-  border-bottom-color: var(--line-soft);
+.site-header .wrap {
+  max-width: 1440px;
+  padding-inline: 40px;
 }
 .header-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-  height: 64px;
+  gap: 40px;
+  height: 68px;
 }
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  font-size: 19px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  color: var(--ink);
+  font: 700 19px/1.26 var(--sans);
+  letter-spacing: -0.03em;
   text-decoration: none;
 }
 .brand-symbol {
-  width: 28px;
-  height: 28px;
   flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  margin-right: 14px;
+  color: var(--accent);
+}
+.brand-pro {
+  display: inline-flex;
+  align-items: center;
+  height: 21px;
+  margin-left: 10px;
+  padding-inline: 9px 8px;
+  border: 1px solid var(--accent-edge);
+  border-radius: 99px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font: 500 11px/1 var(--mono);
+  letter-spacing: 0.08em;
 }
 .brand-sm {
-  font-size: 16px;
-}
-.brand-sm .brand-symbol {
-  width: 24px;
-  height: 24px;
+  font-size: 17.7px;
 }
 .nav-links {
   display: flex;
   gap: 28px;
-  font-size: 15px;
+  font: 500 13.5px/1.6 var(--mono);
 }
 .nav-links a {
-  color: var(--ink-2);
+  color: var(--mute);
   text-decoration: none;
 }
 .nav-links a:hover,
@@ -141,7 +151,7 @@
   padding: 0;
   border: 0;
   background: none;
-  color: var(--ink-2);
+  color: var(--mute);
   font: inherit;
   line-height: inherit;
   cursor: pointer;
@@ -163,21 +173,25 @@
 
 /* ---------- Header menus ---------- */
 
-/* A card just under the nav items, centered on the page. Popovers sit in the top layer, so they
- * can't follow the header themselves: SiteHeader's script sets --nav-bottom to where the nav items
- * end and --header-bottom to where the header ends. */
+/* A card just under its nav item, moved left where it would run off the page. Popovers sit in the top
+ * layer, so they can't follow the header themselves: SiteHeader's script sets --nav-bottom and
+ * --nav-left to where the nav item is and --header-bottom to where the header ends. */
 .nav-panel {
-  inset: calc(var(--nav-bottom, 44px) + 10px) auto auto 50%;
-  translate: -50% 0;
-  width: min(880px, calc(100vw - 2 * var(--gutter)));
+  --width: 880px;
+  inset: calc(var(--nav-bottom, 44px) + 10px) auto auto
+    min(var(--nav-left, 40px) - 20px, 100vw - var(--width) - 40px);
+  width: var(--width);
+  font-family: var(--sans);
   margin: 0;
   padding: 0;
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 16px;
   background: var(--raised);
+  font-size: 15px;
+  font-weight: 400;
   line-height: 1.5;
-  box-shadow: 0 32px 64px -32px rgba(14, 26, 17, 0.35);
+  box-shadow: var(--shadow-menu);
 }
 .nav-panel:popover-open {
   display: grid;
@@ -186,7 +200,7 @@
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
 }
 .nav-panel-providers {
-  width: min(640px, calc(100vw - 2 * var(--gutter)));
+  --width: 640px;
 }
 /* The panels sit inside .nav-links, so undo its link color. */
 .nav-panel a {
@@ -212,9 +226,8 @@
   margin: 0;
   padding: 0 12px;
   color: var(--mute);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
+  font: 500 11.5px/1.6 var(--mono);
+  letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 .nav-grid {
@@ -243,6 +256,7 @@
 }
 .nav-item-text b {
   font-size: 15px;
+  font-weight: 500;
 }
 .nav-item-text span {
   color: var(--mute);
@@ -258,13 +272,14 @@
   place-items: center;
   width: 36px;
   height: 36px;
+  border: 1px solid var(--accent-edge);
   border-radius: 9px;
-  background: var(--go-soft);
-  color: var(--go-text);
+  background: var(--accent-soft);
+  color: var(--accent-text);
 }
 .nav-featured .nav-icon {
-  background: var(--go);
-  color: var(--go-ink);
+  background: var(--accent);
+  color: var(--accent-ink);
 }
 .nav-icon svg {
   width: 18px;
@@ -302,7 +317,7 @@
   color: var(--mute);
 }
 .nav-panel-foot a {
-  color: var(--go-text);
+  color: var(--accent-text);
   font-weight: 600;
 }
 .nav-logos {
@@ -327,6 +342,7 @@
 .header-actions {
   display: flex;
   align-items: center;
+  margin-left: auto;
   gap: 10px;
 }
 .header-actions[data-signed-in] .signed-out,
@@ -353,10 +369,14 @@
 .theme-toggle,
 .header-github {
   display: inline-flex;
+  width: 38px;
+  border: 1px solid var(--line);
+  background: var(--raised);
+  color: var(--mute);
 }
 .header-github svg {
-  width: 20px;
-  height: 20px;
+  width: 16px;
+  height: 16px;
   fill: currentColor;
 }
 .theme-toggle:hover,
@@ -364,10 +384,16 @@
 .menu-toggle:hover {
   color: var(--ink);
 }
+.theme-toggle svg {
+  width: 17px;
+  height: 17px;
+}
+.menu-toggle svg {
+  width: 22px;
+  height: 22px;
+}
 .theme-toggle svg,
 .menu-toggle svg {
-  width: 20px;
-  height: 20px;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.8;
@@ -391,16 +417,15 @@
 
 /* A sheet under the header (see .nav-panel for --header-bottom). */
 .site-menu {
-  inset: var(--header-bottom, 64px) 0 auto;
+  inset: var(--header-bottom, 68px) 0 auto;
   width: auto;
   max-width: none;
   margin: 0;
-  padding: 8px var(--gutter) 16px;
+  padding: 8px 20px 16px;
   border: 0;
   border-bottom: 1px solid var(--line);
   background: var(--bg);
   color: var(--ink);
-  box-shadow: var(--shadow-card);
 }
 .site-menu::backdrop {
   background: rgba(0, 0, 0, 0.25);
@@ -419,9 +444,8 @@
 .site-menu-label {
   margin: 8px 0 0;
   color: var(--mute);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
+  font: 500 11.5px/1.6 var(--mono);
+  letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 .site-menu-theme {
@@ -435,11 +459,11 @@
   font-size: 15px;
 }
 .site-menu-theme .theme-toggle {
-  margin-inline-end: -8px;
 }
 
-@media (max-width: 860px) {
-  .nav-page {
+/* The nav links need this much room next to the brand and the buttons. */
+@media (max-width: 1060px) {
+  .site-header nav:not(.site-menu) {
     display: none;
   }
   .menu-toggle {
@@ -448,11 +472,19 @@
 }
 /* Phones: the menu has the links, GitHub, Sign in and the theme toggle. */
 @media (max-width: 640px) {
-  .site-header nav:not(.site-menu),
+  .site-header .wrap {
+    padding-inline: 20px;
+  }
   .header-actions > .header-github,
   .header-actions > .btn-text,
   .header-actions > .theme-toggle {
     display: none;
+  }
+  .header-actions .btn-sm {
+    padding-inline: 14px;
+  }
+  .menu-toggle {
+    margin-right: -8px;
   }
 }
 

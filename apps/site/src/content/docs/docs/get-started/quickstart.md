@@ -13,12 +13,12 @@ In a terminal on the computer you want CI on, run:
 npx kinhin-relay connect
 ```
 
-The first run shows a code and opens the dashboard. Continue with GitHub to sign up and install the [Kinhin Relay GitHub App](https://github.com/apps/kinhin-relay) on your organization or personal account in one trip. The install is your workspace. Then check the code matches and approve the machine.
+The first run shows a code and opens the dashboard. Continue with GitHub to sign up and install the [Kinhin Pro GitHub App](https://github.com/apps/kinhin-relay) on your organization or personal account in one trip. The install is your workspace. Then check the code matches and approve the machine.
 
 Leave `connect` running. While it runs, the machine is online and takes jobs. Ctrl-C takes it offline.
 
 :::tip[On a Mac?]
-Use [Kinhin Relay for Mac](/docs/get-started/mac-app) instead of a terminal: turn it on from the menu bar and sign in the same way.
+Use [Kinhin Pro for Mac](/docs/get-started/mac-app) instead of a terminal: turn it on from the menu bar and sign in the same way.
 :::
 
 ## 2. Route a job

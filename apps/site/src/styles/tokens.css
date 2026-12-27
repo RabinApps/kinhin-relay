@@ -1,57 +1,54 @@
-/* Landing colors, fonts and spacing. Shared by the landing pages (src/style.css) and the docs. */
-@import "@fontsource-variable/hanken-grotesk";
-@import "@fontsource-variable/jetbrains-mono";
+/*
+ * The site's colors, fonts and spacing, from @kinhin-relay/brand. The landing pages (src/style.css)
+ * and the docs (src/styles/theme.css) both use them. Pick a status color by meaning: --accent for
+ * the brand, actions, links and running jobs, --pass for passed and online, --warn for needs
+ * attention, --fail for failed.
+ */
+@import "@kinhin-relay/brand/fonts.css";
+@import "@kinhin-relay/brand/tokens.css";
 
 /* Light is the default. ThemeProvider.astro sets data-theme from the toggle or the OS. */
 :root {
   color-scheme: light;
-  --bg: #ffffff;
-  --bg-soft: #f5f8f3;
-  --bg-deep: #fbfcfa;
-  --raised: #ffffff;
-  --line: #e3e8e0;
-  --line-soft: #edf0ea;
-  --ink: #0e1a11;
-  --ink-2: #39463c;
-  --mute: #677269;
-  --idle: #c3cac2;
-  --meter-track: #e8ece5;
-  --go: #2fb344;
-  --go-hover: #27a03b;
-  --go-text: #15803d;
-  --go-ink: #03140a;
-  --go-soft: rgba(47, 179, 68, 0.12);
-  --go-edge: rgba(47, 179, 68, 0.6);
-  --run: #c98a12;
-  --run-text: #9a6608;
-  --mascot-green: linear-gradient(140deg, #52c93c 0%, #2db83a 45%, #129a3c 100%);
-  --shadow-card: 0 24px 48px -32px rgba(14, 26, 17, 0.28);
-  --shadow-on: 0 20px 50px -28px rgba(47, 179, 68, 0.55);
-  --sans: "Hanken Grotesk Variable", "Hanken Grotesk", system-ui, sans-serif;
-  --mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
-  --gutter: clamp(16px, 5vw, 72px);
+  --bg: var(--brand-bg);
+  --bg-soft: var(--brand-bg-deep);
+  --bg-deep: var(--brand-bg-deep);
+  --raised: var(--brand-surface);
+  --raised-2: var(--brand-surface-2);
+  --line: var(--brand-line);
+  --line-soft: var(--brand-line-soft);
+  --ink: var(--brand-ink);
+  --ink-2: var(--brand-ink-2);
+  --mute: var(--brand-mute);
+  --idle: var(--brand-idle);
+  --meter-track: var(--brand-line);
+  --accent: var(--brand-accent);
+  --accent-hover: var(--brand-accent-hover);
+  --accent-ink: var(--brand-accent-ink);
+  --accent-text: var(--brand-accent-text);
+  --accent-soft: var(--brand-accent-soft);
+  --accent-edge: var(--brand-accent-edge);
+  --pass: var(--brand-pass);
+  --pass-soft: var(--brand-pass-soft);
+  --warn: var(--brand-warn);
+  --fail: var(--brand-fail);
+  /* Code and commands sit on a dark panel in both themes, as on kinhin.dev. */
+  --code: #0f1320;
+  --code-line: #1f2433;
+  --code-ink: #eaeef6;
+  --code-mute: #8b93a7;
+  --code-accent: #3d8bff;
+  --code-pass: #30d158;
+  --code-fail: #ff6961;
+  --shadow-menu: 0 12px 40px rgba(11, 14, 20, 0.16);
+  --grid: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cpath d='M56 0V56M0 56H56' stroke='%23808aa0' stroke-opacity='0.1' fill='none'/%3E%3C/svg%3E");
+  --sans: var(--brand-sans);
+  --mono: var(--brand-mono);
+  --gutter: clamp(20px, 5vw, 72px);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #0a0f1a;
-  --bg-soft: #0e1420;
-  --bg-deep: #0f1522;
-  --raised: #151c2a;
-  --line: #243047;
-  --line-soft: #1a2232;
-  --ink: #e6edf3;
-  --ink-2: #b4bcc6;
-  --mute: #8b949e;
-  --idle: #4a515c;
-  --meter-track: #1e2636;
-  --go: #3fb950;
-  --go-hover: #4fcc61;
-  --go-text: #3fb950;
-  --go-soft: rgba(63, 185, 80, 0.14);
-  --go-edge: rgba(63, 185, 80, 0.55);
-  --run: #d29922;
-  --run-text: #d29922;
-  --shadow-card: 0 24px 48px -28px rgba(0, 0, 0, 0.8);
-  --shadow-on: 0 20px 50px -28px rgba(63, 185, 80, 0.45);
+  --code: #070910;
+  --shadow-menu: 0 12px 40px rgba(0, 0, 0, 0.5);
 }

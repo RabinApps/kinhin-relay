@@ -1,11 +1,11 @@
 ---
 title: Set up with an agent
-description: Letting a coding agent set up Kinhin Relay and route your jobs for you.
+description: Letting a coding agent set up Kinhin Pro and route your jobs for you.
 ---
 
 ## Install the skills
 
-Give your agent Kinhin Relay's skills, so it knows the CLI, how to route jobs and how to read your CI:
+Give your agent Kinhin Pro's skills, so it knows the CLI, how to route jobs and how to read your CI:
 
 ```sh
 npx skills add RabinApps/kinhin-relay
@@ -23,7 +23,7 @@ Run `npx skills update` now and then to get the latest.
 
 ### Claude Code and Codex plugin
 
-In Claude Code or Codex, install the Kinhin Relay plugin instead. It adds the same skills and connects the [MCP server](/docs/reference/mcp).
+In Claude Code or Codex, install the Kinhin Pro plugin instead. It adds the same skills and connects the [MCP server](/docs/reference/mcp).
 
 In Claude Code, run this inside a session, then run `/mcp` to sign in:
 
@@ -47,7 +47,7 @@ If your agent is connected to the [MCP server](/docs/reference/mcp#skills) and s
 Without the skills, your agent can still do the whole setup: sign the machine in, pick which jobs to route, edit the workflows and show you the diff. Paste this into your agent, inside the repo's checkout:
 
 ```text
-Set up Kinhin Relay in this checkout using https://relay.kinhin.dev/setup.md
+Set up Kinhin Pro in this checkout using https://relay.kinhin.dev/setup.md
 ```
 
 The [setup guide](/setup.md) is plain Markdown written for agents. It tells the agent to:
@@ -62,7 +62,7 @@ Every CLI command the agent uses has a `--json` flag, and every step is safe to 
 
 ## Let the agent see your CI
 
-Agents can also read your workspace through the Kinhin Relay MCP server: runners, recent runs, where each job ran, and usage. It's read-only. See [MCP server](/docs/reference/mcp) to connect one.
+Agents can also read your workspace through the Kinhin Pro MCP server: runners, recent runs, where each job ran, and usage. It's read-only. See [MCP server](/docs/reference/mcp) to connect one.
 
 ## These docs, for agents
 

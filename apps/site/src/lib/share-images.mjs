@@ -4,30 +4,26 @@
 // where both run.
 import { readFileSync } from "node:fs";
 import { Resvg } from "@resvg/resvg-js";
+import { COLORS } from "@kinhin-relay/brand";
 import satori from "satori";
 
 const read = (path) => readFileSync(path);
 
+const font = (name, slug, weights) =>
+  weights.map((weight) => ({
+    name,
+    weight,
+    data: read(`node_modules/@fontsource/${slug}/files/${slug}-latin-${weight}-normal.woff`),
+  }));
+
 const fonts = [
-  ...[400, 500, 600, 700].map((weight) => ({
-    name: "Hanken Grotesk",
-    weight,
-    data: read(
-      `node_modules/@fontsource/hanken-grotesk/files/hanken-grotesk-latin-${weight}-normal.woff`,
-    ),
-  })),
-  ...[400, 500].map((weight) => ({
-    name: "JetBrains Mono",
-    weight,
-    data: read(
-      `node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-${weight}-normal.woff`,
-    ),
-  })),
+  ...font("Geist", "geist", [400, 500, 600, 700]),
+  ...font("Geist Mono", "geist-mono", [400, 500]),
 ];
 
-const svg = (path) => `data:image/svg+xml;base64,${read(path).toString("base64")}`;
-const logo = svg("public/assets/runner-head.svg");
-const provider = (id) => svg(`public/providers/${id}.svg`);
+const dataUri = (markup) => `data:image/svg+xml;base64,${Buffer.from(markup).toString("base64")}`;
+
+const provider = (id) => dataUri(read(`public/providers/${id}.svg`));
 
 // Some logos are a PNG wrapped in an SVG, which Satori draws blank: use the PNG itself.
 const logoOf = (id) =>
@@ -50,42 +46,49 @@ const img = (src, size, style = {}) => ({
   props: { src, width: size, height: size, style },
 });
 
+/** The brand's colors, plus the tints Satori needs as plain values (tokens.css has the same). */
 const light = {
-  bg: "#ffffff",
-  ink: "#0e1a11",
-  body: "#4d5a50",
-  mute: "#677269",
-  go: "#178a2e",
-  line: "#e3e8e1",
-  lane: "#ffffff",
-  first: "#eef7ee",
-  firstEdge: "#9fd3a6",
+  ...COLORS.light,
+  accentSoft: "rgba(29, 95, 224, 0.08)",
+  accentEdge: "rgba(29, 95, 224, 0.35)",
 };
 
 const dark = {
-  bg: "#0b0d10",
-  ink: "#e6edf3",
-  body: "#b4bcc6",
-  mute: "#8b949e",
-  go: "#3fb950",
-  line: "#272c35",
-  lane: "#161a20",
-  first: "rgba(63, 185, 80, 0.14)",
-  firstEdge: "rgba(63, 185, 80, 0.55)",
+  ...COLORS.dark,
+  accentSoft: "rgba(61, 139, 255, 0.12)",
+  accentEdge: "rgba(61, 139, 255, 0.4)",
+};
+
+/** The page grid (src/styles/tokens.css) behind a card, drawn as one picture. */
+const grid = (width, height) => {
+  const lines = [
+    ...Array.from({ length: Math.floor(width / 56) }, (_, i) => `M${(i + 1) * 56} 0V${height}`),
+    ...Array.from({ length: Math.floor(height / 56) }, (_, i) => `M0 ${(i + 1) * 56}H${width}`),
+  ].join("");
+
+  return {
+    type: "img",
+    props: {
+      src: dataUri(
+        `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><path d="${lines}" stroke="#808aa0" stroke-opacity="0.1" fill="none"/></svg>`,
+      ),
+      width,
+      height,
+      style: { position: "absolute", left: 0, top: 0 },
+    },
+  };
 };
 
 const mono = (size, color, weight = 400) => ({
-  fontFamily: "JetBrains Mono",
+  fontFamily: "Geist Mono",
   fontSize: size,
   fontWeight: weight,
   color,
 });
 
 const caps = (c) => ({
-  color: c.mute,
-  fontSize: 15,
-  fontWeight: 600,
-  letterSpacing: "0.08em",
+  ...mono(14, c.mute, 500),
+  letterSpacing: "0.14em",
   textTransform: "uppercase",
 });
 
@@ -101,53 +104,103 @@ function lane(c, { n, id, name, note, state }) {
       gap: 14,
       padding: "13px 18px",
       borderRadius: 10,
-      border: `1px solid ${on ? c.firstEdge : c.line}`,
-      background: on ? c.first : off ? "transparent" : c.lane,
+      border: `1px solid ${on ? c.accentEdge : c.line}`,
+      background: on ? c.accentSoft : off ? "transparent" : c.surface,
       fontSize: 20,
-      fontWeight: 700,
+      fontWeight: 500,
       color: off ? c.mute : c.ink,
     },
-    h("div", { width: 16, ...mono(15, on ? c.go : c.mute, 500) }, String(n)),
+    h("div", { width: 16, ...mono(15, on ? c.accent : c.mute, 500) }, String(n)),
     img(provider(id), 32, off ? { opacity: 0.6 } : {}),
     h("div", {}, name),
     note
       ? h(
           "div",
-          { marginLeft: "auto", fontSize: 15, fontWeight: 600, color: on ? c.go : c.mute },
+          { marginLeft: "auto", fontSize: 15, fontWeight: 600, color: on ? c.accent : c.mute },
           note,
         )
       : [],
   );
 }
 
-const brand = (c, size = 26, suffix) =>
+/** The lockup: the ring, "kinhin" and the PRO badge, with an optional word after it. */
+const brand = (c, size = 32, suffix) =>
   h(
     "div",
-    { alignItems: "center", gap: 12, fontSize: size, fontWeight: 700, color: c.ink },
-    img(logo, Math.round(size * 1.7)),
-    h("div", {}, "kinhin-relay"),
-    suffix ? h("div", { color: c.mute, fontWeight: 500 }, suffix) : [],
+    { alignItems: "center" },
+    img(
+      dataUri(
+        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="5 5 54 54"><circle cx="32" cy="32" r="24" fill="none" stroke="${c.accent}" stroke-width="5"/></svg>`,
+      ),
+      Math.round(size * 0.95),
+    ),
+    h(
+      "div",
+      {
+        marginLeft: size * 0.7,
+        color: c.ink,
+        fontSize: size,
+        fontWeight: 700,
+        letterSpacing: "-0.03em",
+      },
+      "kinhin",
+    ),
+    h(
+      "div",
+      {
+        alignItems: "center",
+        height: Math.round(size * 1.1),
+        marginLeft: size * 0.5,
+        padding: `0 ${size * 0.45}px`,
+        borderRadius: 999,
+        border: `1px solid ${c.accentEdge}`,
+        background: c.accentSoft,
+        ...mono(size * 0.58, c.accentText, 500),
+        letterSpacing: "0.08em",
+      },
+      "PRO",
+    ),
+    suffix ? h("div", { marginLeft: 16, ...mono(size * 0.62, c.mute) }, suffix) : [],
   );
 
-/**
- * The landing pages' card: a headline on the left (its `accent` lines in green), and on the right a
- * queued job skipping busy machines for the next runner in the order.
- */
-function routeCard({ headline, accent, sub, lanes, url, size = 72 }) {
-  const c = dark;
-
-  return h(
+/** A card's frame: the page color, its grid and the text color. */
+const frame = (c, style, ...children) =>
+  h(
     "div",
     {
+      position: "relative",
       width: 1200,
       height: 630,
-      position: "relative",
+      background: c.bg,
+      color: c.ink,
+      fontFamily: "Geist",
+      ...style,
+    },
+    grid(1200, 630),
+    ...children,
+  );
+
+const headlineText = (size) => ({
+  flexDirection: "column",
+  fontSize: size,
+  fontWeight: 700,
+  lineHeight: 1.12,
+  letterSpacing: "-0.05em",
+});
+
+/**
+ * The landing pages' card: a headline on the left (its `accent` lines in the accent), and on the right a
+ * queued job skipping busy machines for the next runner in the order.
+ */
+function routeCard({ headline, accent, sub, lanes, url, size = 62 }) {
+  const c = dark;
+
+  return frame(
+    c,
+    {
       alignItems: "center",
       gap: 56,
       padding: "0 72px",
-      background: c.bg,
-      color: c.ink,
-      fontFamily: "Hanken Grotesk",
     },
     h(
       "div",
@@ -158,15 +211,12 @@ function routeCard({ headline, accent, sub, lanes, url, size = 72 }) {
         {
           flexDirection: "column",
           marginTop: 40,
-          fontSize: size,
-          fontWeight: 700,
-          lineHeight: 1.02,
-          letterSpacing: "-0.045em",
+          ...headlineText(size),
         },
         h("div", {}, headline),
-        [accent].flat().map((line) => h("div", { color: c.go }, line)),
+        [accent].flat().map((line) => h("div", { color: c.accent }, line)),
       ),
-      h("div", { marginTop: 24, color: c.body, fontSize: 24, lineHeight: 1.45 }, sub),
+      h("div", { marginTop: 24, color: c.mute, fontSize: 24, lineHeight: 1.45 }, sub),
     ),
     h(
       "div",
@@ -179,22 +229,18 @@ function routeCard({ headline, accent, sub, lanes, url, size = 72 }) {
           padding: "14px 18px",
           borderRadius: 10,
           border: `1px solid ${c.line}`,
-          background: c.lane,
-          ...mono(17, c.body),
+          background: c.surface,
+          ...mono(17, c.mute),
         },
-        h("div", { width: 10, height: 10, borderRadius: 5, background: "#d29922" }),
+        h("div", { width: 10, height: 10, borderRadius: 5, background: c.idle }),
         h("div", {}, "ci / test"),
         h("div", { marginLeft: "auto", color: c.mute }, "queued"),
       ),
-      h("div", { margin: "2px 0 2px 22px", width: 2, height: 18, background: c.go }),
+      h("div", { margin: "2px 0 2px 22px", width: 2, height: 18, background: c.accent }),
       h("div", caps(c), "Runner order"),
       lanes.map((l, i) => lane(c, { n: i + 1, ...l })),
     ),
-    h(
-      "div",
-      { position: "absolute", left: 72, bottom: 40, color: c.mute, fontSize: 18, fontWeight: 500 },
-      url,
-    ),
+    h("div", { position: "absolute", left: 72, bottom: 44, ...mono(20, c.accentText, 500) }, url),
   );
 }
 
@@ -215,6 +261,22 @@ export function homeCard() {
   });
 }
 
+/** The landing page's card for the "out of minutes" campaign (SHARE_IMAGES in worker/index.ts). */
+export function minutesCard() {
+  return routeCard({
+    headline: "Out of Actions minutes?",
+    accent: "Run CI on your Mac.",
+    size: 50,
+    sub: "Jobs fall back to GitHub or Blacksmith automatically when your Mac is busy or asleep.",
+    lanes: [
+      { id: "machines", name: "Your Mac", note: "Takes the job", state: "on" },
+      { id: "github", name: "GitHub-hosted" },
+      { id: "blacksmith", name: "Blacksmith" },
+    ],
+    url: "relay.kinhin.dev",
+  });
+}
+
 /**
  * An integration page's card: your machines first, and this provider when they're busy. The
  * runner order shows it taking the job, with GitHub-hosted runners after it (on GitHub's own card,
@@ -227,8 +289,8 @@ export function integrationCard({ id, name, url }) {
   return routeCard({
     headline: "Personal runners first.",
     accent: [`${name} when`, "they're busy."],
-    size: 60,
-    sub: `kinhin-relay sends each job to your own machines and falls back to ${
+    size: 48,
+    sub: `Relay sends each job to your own machines and falls back to ${
       github ? "GitHub-hosted runners" : name
     } on its own. No workflow edits.`,
     lanes: [
@@ -253,7 +315,7 @@ export function integrationsCard() {
       job: "lint",
       id: "machines",
       name: "Your machines",
-      color: "#3fb950",
+      color: "#3d8bff",
       why: "Free on the Mac you have",
     },
     {
@@ -283,7 +345,7 @@ export function integrationsCard() {
   ];
 
   const check = `data:image/svg+xml;base64,${Buffer.from(
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="#0b0d10" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg>',
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="#04060b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg>',
   ).toString("base64")}`;
 
   // A runner's label: its brand color, logo on a dark chip (as .brand-card does), name and reason.
@@ -332,7 +394,7 @@ export function integrationsCard() {
           width: 24,
           height: 24,
           borderRadius: 12,
-          background: c.go,
+          background: c.pass,
           alignItems: "center",
           justifyContent: "center",
           flexShrink: 0,
@@ -343,39 +405,31 @@ export function integrationsCard() {
       label(r),
     );
 
-  return h(
-    "div",
+  return frame(
+    c,
     {
-      width: 1200,
-      height: 630,
       alignItems: "center",
       gap: 40,
       padding: "0 44px 0 64px",
-      background: c.bg,
-      color: c.ink,
-      fontFamily: "Hanken Grotesk",
     },
     h(
       "div",
       { flexDirection: "column", flex: 1 },
-      brand(c, 28),
+      brand(c),
       h(
         "div",
         {
           flexDirection: "column",
           marginTop: 34,
-          fontSize: 60,
-          fontWeight: 700,
-          lineHeight: 1.02,
-          letterSpacing: "-0.045em",
+          ...headlineText(60),
         },
         h("div", {}, "Send each job"),
         h("div", {}, "to the runner"),
-        h("div", { color: c.go }, "that's best at it."),
+        h("div", { color: c.accent }, "that's best at it."),
       ),
       h(
         "div",
-        { marginTop: 22, color: c.body, fontSize: 25, lineHeight: 1.4 },
+        { marginTop: 22, color: c.mute, fontSize: 25, lineHeight: 1.4 },
         "20+ runner clouds and your own machines, behind one CI router.",
       ),
     ),
@@ -388,7 +442,7 @@ export function integrationsCard() {
         padding: "12px 22px 4px",
         borderRadius: 16,
         border: `1px solid ${c.line}`,
-        background: "#0f1216",
+        background: c.surface,
       },
       rows.map(row),
     ),
@@ -406,22 +460,16 @@ export function integrationsCard() {
  */
 export function evaluateCard({ id, name, url, runs }) {
   const c = dark;
-  const today = "#9aa3ad";
-  const them = "#3987e5";
+  const today = c.mute;
+  const them = c.accent;
   const fixed = (src, size) => img(src, size, { flexShrink: 0 });
 
-  return h(
-    "div",
+  return frame(
+    c,
     {
-      width: 1200,
-      height: 630,
-      position: "relative",
       alignItems: "center",
       gap: 44,
       padding: "0 64px",
-      background: c.bg,
-      color: c.ink,
-      fontFamily: "Hanken Grotesk",
     },
     h(
       "div",
@@ -433,17 +481,14 @@ export function evaluateCard({ id, name, url, runs }) {
           flexDirection: "column",
           gap: 12,
           marginTop: 40,
-          fontSize: 56,
-          fontWeight: 700,
-          lineHeight: 1.02,
-          letterSpacing: "-0.045em",
+          ...headlineText(56),
         },
         h("div", {}, "Benchmark your CI"),
         h("div", { alignItems: "center", gap: 16 }, h("div", {}, "on"), brandPill(c, id, name, 56)),
       ),
       h(
         "div",
-        { marginTop: 26, color: c.body, fontSize: 24, lineHeight: 1.45 },
+        { marginTop: 26, color: c.mute, fontSize: 24, lineHeight: 1.45 },
         `See how your own workflows run on ${name}, in time and cost, next to the runners you use today. Nothing in your repo changes.`,
       ),
     ),
@@ -457,7 +502,7 @@ export function evaluateCard({ id, name, url, runs }) {
         padding: "18px 24px 8px",
         borderRadius: 12,
         border: `1px solid ${c.line}`,
-        background: c.lane,
+        background: c.surface,
       },
       h(
         "div",
@@ -465,7 +510,7 @@ export function evaluateCard({ id, name, url, runs }) {
         h("div", { fontSize: 18, fontWeight: 700 }, "ci / test"),
         h(
           "div",
-          { marginLeft: "auto", gap: 18, alignItems: "center", ...mono(14, c.body) },
+          { marginLeft: "auto", gap: 18, alignItems: "center", ...mono(14, c.mute) },
           h(
             "div",
             { alignItems: "center", gap: 7 },
@@ -508,11 +553,7 @@ export function evaluateCard({ id, name, url, runs }) {
         }),
       ),
     ),
-    h(
-      "div",
-      { position: "absolute", left: 64, bottom: 40, color: c.mute, fontSize: 18, fontWeight: 500 },
-      url,
-    ),
+    h("div", { position: "absolute", left: 64, bottom: 40, ...mono(18, c.accentText, 500) }, url),
   );
 }
 
@@ -530,7 +571,7 @@ function brandPill(c, id, name, size) {
   const markInk = mark.match(/(?:fill|stroke)="(#[0-9a-fA-F]{3,6})"/)?.[1];
   // A tile with a plain fill and a mark in one colour, or else a neutral pill with the whole logo.
   const branded = Boolean(bgFill && markInk);
-  const bg = branded ? bgFill : c.lane;
+  const bg = branded ? bgFill : c.surface;
   const ink = branded ? markInk : c.ink;
 
   const logo = branded
@@ -659,7 +700,7 @@ const arrow = (color, up) =>
 
 /** A change against today, as Performance's tables show one: green and down, or red and up. */
 function drop(c, pct, size) {
-  const color = pct < 0 ? c.go : "#f0817a";
+  const color = pct < 0 ? c.pass : c.fail;
 
   return h(
     "div",
@@ -671,7 +712,7 @@ function drop(c, pct, size) {
 
 /** One runner as a row of Performance's Runners table: run time with its range and median, and cost. */
 function rangeRow(c, fixed, { logo, label, tag, time, timeChange, range, tone, cost, costChange }) {
-  const track = 110;
+  const track = 96;
   const [low, high, median] = range;
 
   return h(
@@ -680,15 +721,15 @@ function rangeRow(c, fixed, { logo, label, tag, time, timeChange, range, tone, c
     fixed(logo, 26),
     h(
       "div",
-      { width: 140, flexDirection: "column" },
-      h("div", { fontSize: 19, fontWeight: 700, whiteSpace: "nowrap" }, label),
+      { width: 144, flexDirection: "column" },
+      h("div", { fontSize: 18, fontWeight: 600, whiteSpace: "nowrap" }, label),
       h("div", mono(12, c.mute), tag),
     ),
     h("div", { width: 52, ...mono(18, c.ink, 500) }, time),
     h("div", { width: 62 }, timeChange === null ? [] : drop(c, timeChange, 14)),
     h(
       "div",
-      { position: "relative", width: track, height: 10, borderRadius: 5, background: "#22272f" },
+      { position: "relative", width: track, height: 10, borderRadius: 5, background: c.surface2 },
       h("div", {
         position: "absolute",
         left: low * track,
@@ -719,34 +760,31 @@ function rangeRow(c, fixed, { logo, label, tag, time, timeChange, range, tone, c
 
 /** A docs page's card: its sidebar section, title, description and address. */
 export function docsCard({ section, title, description, url }) {
-  const c = light;
+  const c = dark;
 
-  return h(
-    "div",
+  return frame(
+    c,
     {
-      width: 1200,
-      height: 630,
       flexDirection: "column",
       justifyContent: "space-between",
       padding: "52px 72px 48px",
-      borderTop: `12px solid ${c.go}`,
       background: c.bg,
       color: c.ink,
-      fontFamily: "Hanken Grotesk",
+      fontFamily: "Geist",
     },
-    brand(c, 26, "docs"),
+    brand(c, 32, "/ docs"),
     h(
       "div",
       { flexDirection: "column" },
-      section ? h("div", { color: c.go, fontSize: 26, fontWeight: 600 }, section) : [],
+      section ? h("div", mono(22, c.accentText, 500), `// ${section.toUpperCase()}`) : [],
       h(
         "div",
         {
           marginTop: 10,
           fontSize: title.length > 28 ? 64 : 80,
           fontWeight: 700,
-          lineHeight: 1.04,
-          letterSpacing: "-0.04em",
+          lineHeight: 1.08,
+          letterSpacing: "-0.055em",
         },
         title,
       ),
@@ -756,7 +794,7 @@ export function docsCard({ section, title, description, url }) {
             {
               marginTop: 18,
               maxWidth: 960,
-              color: c.body,
+              color: c.mute,
               fontSize: 30,
               lineHeight: 1.35,
               lineClamp: 2,
@@ -765,11 +803,15 @@ export function docsCard({ section, title, description, url }) {
           )
         : [],
     ),
-    h("div", { paddingTop: 24, borderTop: `1px solid ${c.line}`, ...mono(19, c.mute) }, url),
+    h(
+      "div",
+      { paddingTop: 24, borderTop: `1px solid ${c.line}`, ...mono(20, c.accentText, 500) },
+      url,
+    ),
   );
 }
 
-/** The README hero: jobs going through kinhin-relay to a runner order, in either theme. */
+/** The README hero: jobs going through Relay to a runner order, in either theme. */
 export function readmeHero(theme) {
   const c = theme === "dark" ? dark : light;
 
@@ -780,13 +822,13 @@ export function readmeHero(theme) {
         padding: "13px 16px",
         borderRadius: 10,
         border: `1px solid ${c.line}`,
-        background: c.lane,
+        background: c.surface,
         ...mono(17, c.ink),
       },
       name,
     );
 
-  const wire = h("div", { flexGrow: 1, height: 2, margin: "0 20px", background: c.go });
+  const wire = h("div", { flexGrow: 1, height: 2, margin: "0 20px", background: c.accent });
 
   return h(
     "div",
@@ -799,7 +841,7 @@ export function readmeHero(theme) {
       border: `1px solid ${c.line}`,
       background: c.bg,
       color: c.ink,
-      fontFamily: "Hanken Grotesk",
+      fontFamily: "Geist",
     },
     h(
       "div",
@@ -813,8 +855,13 @@ export function readmeHero(theme) {
     h(
       "div",
       { flexDirection: "column", alignItems: "center", gap: 10, width: 170, flexShrink: 0 },
-      img(logo, 84),
-      h("div", { fontSize: 22, fontWeight: 700 }, "kinhin-relay"),
+      img(
+        dataUri(
+          `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="24" fill="none" stroke="${c.accent}" stroke-width="5"/></svg>`,
+        ),
+        84,
+      ),
+      h("div", { fontSize: 22, fontWeight: 700 }, "Relay"),
     ),
     wire,
     h(

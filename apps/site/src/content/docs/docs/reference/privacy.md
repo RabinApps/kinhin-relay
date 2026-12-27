@@ -1,9 +1,9 @@
 ---
 title: Data and privacy
-description: What Kinhin Relay sees and stores about your jobs, repos and machines.
+description: What Kinhin Pro sees and stores about your jobs, repos and machines.
 ---
 
-Kinhin Relay needs to know about your jobs to route them, but not what's in them. Here's what it sees. The [Privacy Policy](/privacy) has the full detail.
+Kinhin Pro needs to know about your jobs to route them, but not what's in them. Here's what it sees. The [Privacy Policy](/privacy) has the full detail.
 
 ## What we store
 
@@ -35,4 +35,4 @@ The service runs on Cloudflare. Data is kept while you use the service.
 
 ## Delete your data
 
-Delete your account from **Settings → Profile** in the dashboard. Email [privacy@kinhin.dev](mailto:privacy@kinhin.dev) to get a copy of your data or for anything else you want deleted. See [Remove Kinhin Relay](/docs/dashboard/remove) for switching off each part.
+Delete your account from **Settings → Profile** in the dashboard. Email [privacy@kinhin.dev](mailto:privacy@kinhin.dev) to get a copy of your data or for anything else you want deleted. See [Remove Kinhin Pro](/docs/dashboard/remove) for switching off each part.

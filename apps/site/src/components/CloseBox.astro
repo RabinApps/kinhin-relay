@@ -1,5 +1,5 @@
 ---
-/* The green closing box with commands to copy, at the end of the landing pages. Copy buttons: main.ts. */
+/* The closing card with commands to copy, at the end of the landing pages. Copy buttons: main.ts. */
 interface Props {
   heading: string;
   body: string;
@@ -12,26 +12,26 @@ const { heading, body, steps } = Astro.props;
 <section class="section wrap" id="start" aria-labelledby="start-h">
   <div class="close">
     <div class="close-copy">
+      <p class="kicker">Get started</p>
       <h2 id="start-h">{heading}</h2>
       <p>{body}</p>
-      <ol class="steps">
-        {
-          steps.map((step, i) => (
-            <li>
-              <span class="step-label">
-                {i + 1}. {step.label}
-              </span>
-              <div class="instruction">
-                <code><span class="mute" aria-hidden="true">$ </span>{step.command}</code>
-                <button class="copy-btn" type="button" data-copy={step.command}>
-                  <span data-copy-label>Copy</span>
-                </button>
-              </div>
-            </li>
-          ))
-        }
-      </ol>
     </div>
-    <img class="close-mascot" src="/mascot.webp" alt="The Kinhin Relay mascot" width="240" height="317" loading="lazy" />
+    <ol class="steps">
+      {
+        steps.map((step, i) => (
+          <li>
+            <span class="step-label">
+              {i + 1}. {step.label}
+            </span>
+            <div class="instruction">
+              <code><span class="mute" aria-hidden="true">$ </span>{step.command}</code>
+              <button class="copy-btn" type="button" data-copy={step.command}>
+                <span data-copy-label>Copy</span>
+              </button>
+            </div>
+          </li>
+        ))
+      }
+    </ol>
   </div>
 </section>

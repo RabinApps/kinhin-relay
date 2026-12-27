@@ -1,9 +1,9 @@
 ---
-title: Kinhin Relay API
+title: Kinhin Pro API
 description: Read your workspace's runners, runs, routing and usage over HTTP, and change its routing.
 ---
 
-The Kinhin Relay API is the HTTP API behind the [MCP server](/docs/reference/mcp). It reads a workspace's runners, runs, routing and usage, and changes its routing where you allow it.
+The Kinhin Pro API is the HTTP API behind the [MCP server](/docs/reference/mcp). It reads a workspace's runners, runs, routing and usage, and changes its routing where you allow it.
 
 :::tip[Connecting an AI agent?]
 Use the [MCP server](/docs/reference/mcp) instead. Claude, Cursor, VS Code and other MCP clients sign in on their own and get these routes as tools. Call the API directly only if you're writing your own OAuth client.

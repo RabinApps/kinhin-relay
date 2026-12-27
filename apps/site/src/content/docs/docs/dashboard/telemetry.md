@@ -12,7 +12,7 @@ Every job in your connected repos is included, whichever runner took it. You can
 1. Open **Settings → Telemetry**. Owners and admins can change it.
 2. Under **OpenTelemetry endpoint**, pick where to send traces, or choose **Other** and paste any endpoint that accepts OTLP over HTTP with JSON. Traces go to the endpoint's `/v1/traces`.
 3. Add the headers your tool wants, usually an API key. Values are stored encrypted and never shown again.
-4. Under **What to send**, set **Traces** to **Every run**. Save, then click **Send test trace**. A trace named `RUN Kinhin Relay test` shows up in your tool.
+4. Under **What to send**, set **Traces** to **Every run**. Save, then click **Send test trace**. A trace named `RUN Kinhin Pro test` shows up in your tool.
 
 From then on, each job goes out when it finishes and each run when it completes. Pointing telemetry at another endpoint or changing its headers shows in **Activity**.
 

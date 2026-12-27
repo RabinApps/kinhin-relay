@@ -53,7 +53,7 @@ checks:
     paths: ["apps/**"]
 ```
 
-Each tool gets a `Lint / <tool>` check run. Lint needs the Kinhin Relay Checks GitHub App and is in preview.
+Each tool gets a `Lint / <tool>` check run. Lint needs the Kinhin Pro Checks GitHub App and is in preview.
 
 ## `retry`
 
@@ -67,7 +67,7 @@ retry:
 
 ## `comments.failing-tests`
 
-When a run on a pull request (including one from a fork) fails a test, the Kinhin Relay GitHub App posts one comment that lists each failing test with a link to its job's log. Later runs edit the same comment: new failures are added, fixed tests are struck through, and it says when every test passes. Pull requests whose tests pass never get one, and if you delete the comment, it isn't posted again on that pull request.
+When a run on a pull request (including one from a fork) fails a test, the Kinhin Pro GitHub App posts one comment that lists each failing test with a link to its job's log. Later runs edit the same comment: new failures are added, fixed tests are struck through, and it says when every test passes. Pull requests whose tests pass never get one, and if you delete the comment, it isn't posted again on that pull request.
 
 Test names come from your test reporter's annotations, or from the log for Vitest, Jest, pytest, Go, Cargo and RSpec. The comment is on by default. To turn it off:
 
