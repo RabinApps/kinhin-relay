@@ -74,11 +74,11 @@ pub fn normalize_server(value: &str) -> Result<String, crate::error::Error> {
     let url = url::Url::parse(value)
         .ok()
         .filter(|u| matches!(u.scheme(), "https" | "http"))
-        .ok_or_else(|| usage(format!("Not a valid Kinhin Relay URL: {value}")))?;
+        .ok_or_else(|| usage(format!("Not a valid Kinhin Pro URL: {value}")))?;
     let origin = url.origin().ascii_serialization();
     if !sends_token_safely(&origin) {
         return Err(usage(format!(
-            "{origin} isn't https. Kinhin Relay only uses plain http for localhost, since the machine token is sent on every connect."
+            "{origin} isn't https. Kinhin Pro only uses plain http for localhost, since the machine token is sent on every connect."
         )));
     }
     Ok(origin)

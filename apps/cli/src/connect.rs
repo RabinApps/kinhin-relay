@@ -107,7 +107,7 @@ pub async fn command(args: Args) -> i32 {
     if args.events {
         events::start();
     }
-    crate::ui::intro("Kinhin Relay");
+    crate::ui::intro("Kinhin Pro");
     let slots = match concurrency(args.concurrency.as_deref(), sys::cpu_count()) {
         Ok(p) => p,
         Err(e) => {
@@ -505,7 +505,7 @@ fn server_for(requested: Option<&str>, saved: Option<&Credentials>) -> Result<St
 /// `kinhin-relay login`: the sign-in half of `connect`. It enrolls the machine and exits without
 /// going online, so an agent can run it start to finish.
 pub async fn login_command(args: &[String]) -> i32 {
-    ui::intro("Kinhin Relay");
+    ui::intro("Kinhin Pro");
     let result = async {
         let args = Args::parse(args)?;
         if args.concurrency.is_some()

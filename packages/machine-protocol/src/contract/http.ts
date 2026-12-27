@@ -432,7 +432,7 @@ export class MachineGroup extends HttpApiGroup.make("machine")
 export class MachineHttpApi extends HttpApi.make("kinhin-relay-machine")
   .add(SignInGroup)
   .add(MachineGroup)
-  .annotate(OpenApi.Title, "Kinhin Relay machine API")
+  .annotate(OpenApi.Title, "Kinhin Pro machine API")
   .annotate(
     OpenApi.Description,
     "What a machine client calls: sign-in, the machine's own settings and jobs, and the machine socket at /api/machines/connect.",

@@ -1,6 +1,6 @@
-# Kinhin Relay agents
+# Kinhin Pro agents
 
-The MCP server at `https://relay.kinhin.dev/mcp`. An AI agent connects to it to ask about a workspace's runners, runs and usage, and, where the person allows it, to change the workspace's routing settings. `send_feedback` lets an agent report a problem to the Kinhin Relay team.
+The MCP server at `https://relay.kinhin.dev/mcp`. An AI agent connects to it to ask about a workspace's runners, runs and usage, and, where the person allows it, to change the workspace's routing settings. `send_feedback` lets an agent report a problem to the Kinhin Pro team.
 
 ```
 agent ──▶ kinhin-relay-agents ──▶ kinhin-relay-api (service binding)
@@ -74,7 +74,7 @@ Emails are the person's own, not a workspace's, so `set_notification` changes on
 
 ## Feedback
 
-`send_feedback` takes a category (`bug`, `confusing`, `feature_request`, `other`), a one-line summary (200 characters), optional details (4,000) and the tool it's about. It POSTs to `/api/feedback` (`apps/api/src/routes/feedback.ts`). The API strips control, zero-width and bidi characters, trims to those limits, redacts anything that looks like a credential (GitHub, Kinhin Relay machine and cloud tokens, JWTs, private keys, `key=value` secrets, passwords in URLs), stores it in the `feedback` table (with the dashboard's feedback) and emails it to `FEEDBACK_EMAIL` (feedback@kinhin.dev), with the person's address as Reply-To. Each person can send 10 an hour and 30 a day across all their agents. The answer is only an id and how many values were redacted; it never repeats the text.
+`send_feedback` takes a category (`bug`, `confusing`, `feature_request`, `other`), a one-line summary (200 characters), optional details (4,000) and the tool it's about. It POSTs to `/api/feedback` (`apps/api/src/routes/feedback.ts`). The API strips control, zero-width and bidi characters, trims to those limits, redacts anything that looks like a credential (GitHub, Kinhin Pro machine and cloud tokens, JWTs, private keys, `key=value` secrets, passwords in URLs), stores it in the `feedback` table (with the dashboard's feedback) and emails it to `FEEDBACK_EMAIL` (feedback@kinhin.dev), with the person's address as Reply-To. Each person can send 10 an hour and 30 a day across all their agents. The answer is only an id and how many values were redacted; it never repeats the text.
 
 ## Run it locally
 

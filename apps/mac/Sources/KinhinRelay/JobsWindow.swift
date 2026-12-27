@@ -322,7 +322,7 @@ private struct JobsListView: View {
 
   @ViewBuilder private var content: some View {
     if !connection.isEnrolled {
-      Message("Turn Kinhin Relay on once to sign this Mac in. Its jobs show here after that.")
+      Message("Turn Kinhin Pro on once to sign this Mac in. Its jobs show here after that.")
     } else if store.page.all.isEmpty {
       switch store.load {
       case .idle, .loading:
@@ -527,7 +527,7 @@ private struct JobIcon: View {
     if job.isWaiting {
       Image(systemName: "clock").foregroundStyle(.secondary).help("Waiting to start")
     } else if job.isActive {
-      Image(systemName: "play.circle.fill").foregroundStyle(.blue).help("Running")
+      Image(systemName: "play.circle.fill").foregroundStyle(Color.brand).help("Running")
     } else {
       OutcomeIcon(outcome: job.outcome)
     }
@@ -700,7 +700,7 @@ private struct LogView: View {
       .padding(10)
       .frame(maxWidth: .infinity, alignment: .leading)
     }
-    .background(Color(red: 0.05, green: 0.07, blue: 0.06), in: RoundedRectangle(cornerRadius: 8))
+    .background(Color(red: 0x07 / 255, green: 0x09 / 255, blue: 0x10 / 255), in: RoundedRectangle(cornerRadius: 8))
   }
 }
 
@@ -736,7 +736,7 @@ private struct StepTimelineView: View {
       GeometryReader { geometry in
         if let bar {
           RoundedRectangle(cornerRadius: 3)
-            .fill(failed ? Color.red : Color.green)
+            .fill(failed ? Color.red : Color.brand)
             .frame(width: max(2, geometry.size.width * bar.width), height: 8)
             .offset(x: min(geometry.size.width * bar.start, geometry.size.width - 2))
         }

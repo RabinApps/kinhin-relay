@@ -107,7 +107,7 @@ export const PLANS: Partial<Record<ProviderId, ProviderPlans>> = {
   },
   ubicloud: {
     plans: [{ name: "Pay as you go", feeUsd: 0, included: "$2.50 credit a month" }],
-    note: "Needs a card on file before it runs anything. New accounts get premium x64 runners by default, which cost more than standard, so Kinhin Relay prices x64 at premium. Premium can be turned off in Ubicloud's settings.",
+    note: "Needs a card on file before it runs anything. New accounts get premium x64 runners by default, which cost more than standard, so Kinhin Pro prices x64 at premium. Premium can be turned off in Ubicloud's settings.",
     platforms: ["x64", "arm"],
     connectUrl: "https://console.ubicloud.com/?setup=github_actions",
     source: "https://www.ubicloud.com/docs/about/pricing",

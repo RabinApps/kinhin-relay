@@ -59,7 +59,7 @@ export function renderPriceCheckEmail(ctx: {
       ...sections.map((lines) => lines.join("\n")),
       `Review them: ${ctx.pricesUrl}`,
     ].join("\n\n"),
-    cta: { url: ctx.pricesUrl, label: "Review prices →" },
-    footNoteHtml: "Internal alert for Kinhin Relay operators.",
+    cta: { url: ctx.pricesUrl, label: "Review prices" },
+    footNoteHtml: "Internal alert for Kinhin Pro operators.",
   });
 }

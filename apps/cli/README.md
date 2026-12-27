@@ -1,6 +1,6 @@
-# Kinhin Relay CLI
+# Kinhin Pro CLI
 
-Connects a Linux machine (x64 or ARM64) to the Kinhin Relay gateway so it can
+Connects a Linux machine (x64 or ARM64) to the Kinhin Pro gateway so it can
 run GitHub Actions jobs in your workspaces. On a Mac, use Kinhin instead.
 
 The CLI isn't published yet. Install it with Rust:
@@ -22,7 +22,7 @@ kinhin-relay connect
 
 The first run signs you in: it shows a code and opens the dashboard, where you
 name this machine and approve. The machine is yours, and it's in every workspace
-you're a member of (one per GitHub account or org Kinhin Relay is installed on),
+you're a member of (one per GitHub account or org Kinhin Pro is installed on),
 so there's no workspace to pick. `connect` prints which ones it's in. If you
 aren't in one yet, say because you skipped the install or an org owner hasn't
 accepted your install request, it says so and links to the install. The
@@ -38,7 +38,7 @@ repo each job is from. It reconnects on its own if the connection drops. Ctrl-C
 takes it offline; a job that's running stops with it. Press `p` to pause or
 resume it without going offline (see `kinhin-relay pause`). The terminal tab's
 title shows the machine and what it's doing, such as
-`Kinhin Relay · M3P0 · Waiting for jobs`.
+`Kinhin Pro · M3P0 · Waiting for jobs`.
 
 `connect` installs the latest GitHub runner when it starts. While it stays
 open, it checks for a newer one every 6 hours, waiting until no job is running,
@@ -88,7 +88,7 @@ a terminal to answer. Run `connect` or `login` with `--share` to change it later
 When you approve the machine in the browser, you pick which of your workspaces it
 runs jobs in. `connect` then prints them. Change them on the Runners page.
 
-Run inside a checkout of a private repo where no job uses Kinhin Relay yet,
+Run inside a checkout of a private repo where no job uses Kinhin Pro yet,
 `connect` first asks whether to set it up (default no). Yes runs the same picker
 as [`kinhin-relay init`](#kinhin-relay-init). No is remembered for that repo in
 `~/.kinhin-relay/declined-repos.json`, so it doesn't ask again; `init` still
@@ -107,7 +107,7 @@ kinhin-relay login
 
 Signs this machine in without putting it online: the same browser sign-in as the
 first `connect`, then it saves the token and exits. It's for a coding agent
-setting up Kinhin Relay (see [docs/agent-install.md](../../docs/agent-install.md)),
+setting up Kinhin Pro (see [docs/agent-install.md](../../docs/agent-install.md)),
 which can't keep `connect` running after its session ends. Run `connect`
 afterwards to take jobs.
 
@@ -138,7 +138,7 @@ kinhin-relay init
 ```
 
 Run inside a checkout, it routes the repo's GitHub Actions jobs through
-Kinhin Relay: each chosen job gets a `relay-<job>` job in front of it (the
+Kinhin Pro: each chosen job gets a `relay-<job>` job in front of it (the
 reusable workflow in [RabinApps/kinhin-relay-actions](https://github.com/RabinApps/kinhin-relay-actions)),
 and its `runs-on` becomes the relay's answer. The job's old label becomes the
 fallback when no machine is free. It only edits `.github/workflows/`, keeps

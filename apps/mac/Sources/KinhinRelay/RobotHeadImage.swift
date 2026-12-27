@@ -2,26 +2,34 @@ import AppKit
 import KinhinRelayKit
 
 extension RobotHead {
-  /// The menu bar icon: the one-color head as a template image, faded while it isn't taking jobs,
-  /// with a dot while a job runs.
+  /// The menu bar icon: the one-color ring as a template image, faded while it isn't taking jobs,
+  /// with a dot at its lower right while a job runs.
   static func menuBarImage(faded: Bool, busy: Bool) -> NSImage {
     let image = NSImage(size: NSSize(width: 18, height: 18), flipped: true) { rect in
       guard let context = NSGraphicsContext.current?.cgContext else { return false }
+      let dot = CGRect(x: 12.5, y: 12.5, width: 5.5, height: 5.5)
+      context.saveGState()
+      if busy {
+        // Leaves a gap in the ring around the dot, so the two read apart at this size.
+        context.addRect(rect)
+        context.addEllipse(in: dot.insetBy(dx: -1.25, dy: -1.25))
+        context.clip(using: .evenOdd)
+      }
       context.setAlpha(faded ? 0.45 : 1)
       draw(template, in: context, side: rect.width)
+      context.restoreGState()
       if busy {
-        context.setAlpha(1)
         context.setFillColor(.black)
-        context.fillEllipse(in: CGRect(x: 12.5, y: 0, width: 5.5, height: 5.5))
+        context.fillEllipse(in: dot)
       }
       return true
     }
     image.isTemplate = true
-    image.accessibilityDescription = "Kinhin Relay"
+    image.accessibilityDescription = "Kinhin Pro"
     return image
   }
 
-  /// The color head, for the panel.
+  /// The ring on its tile, for the menu and the welcome window.
   static func colorImage(side: CGFloat) -> NSImage {
     NSImage(size: NSSize(width: side, height: side), flipped: true) { rect in
       guard let context = NSGraphicsContext.current?.cgContext else { return false }

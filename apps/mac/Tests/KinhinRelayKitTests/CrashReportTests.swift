@@ -44,11 +44,11 @@ final class CrashReportTests: XCTestCase {
   func testKeepsWhatHelpsAndNothingAboutThePerson() throws {
     let report = try XCTUnwrap(CrashReport(ips: ips()))
     XCTAssertEqual(report.origin, .app)
-    XCTAssertEqual(report.summary, "Kinhin Relay for Mac 0.6.0 crashed: EXC_BREAKPOINT (SIGTRAP)")
+    XCTAssertEqual(report.summary, "Kinhin Pro for Mac 0.6.0 crashed: EXC_BREAKPOINT (SIGTRAP)")
     XCTAssertEqual(
       report.text,
       """
-      Kinhin Relay for Mac 0.6.0 crashed: EXC_BREAKPOINT (SIGTRAP)
+      Kinhin Pro for Mac 0.6.0 crashed: EXC_BREAKPOINT (SIGTRAP)
 
       Process: the app
       macOS: 15.1 (24B83)
@@ -73,7 +73,7 @@ final class CrashReportTests: XCTestCase {
     let report = try XCTUnwrap(
       CrashReport(ips: ips(path: "/Applications/KinhinRelay.app/Contents/Helpers/kinhin-relay")))
     XCTAssertEqual(report.origin, .cli)
-    XCTAssertEqual(report.summary, "Kinhin Relay for Mac 0.6.0: the bundled CLI crashed: EXC_BREAKPOINT (SIGTRAP)")
+    XCTAssertEqual(report.summary, "Kinhin Pro for Mac 0.6.0: the bundled CLI crashed: EXC_BREAKPOINT (SIGTRAP)")
   }
 
   func testSkipsOtherProcessesHangsAndJunk() {

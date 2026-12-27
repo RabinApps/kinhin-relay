@@ -47,7 +47,7 @@ const Conversion = z.object({
 function appName(origin: string) {
   const host = new URL(origin).hostname.split(".")[0] ?? "relay";
 
-  return `Kinhin Relay ${host}`.slice(0, 34);
+  return `Kinhin Pro ${host}`.slice(0, 34);
 }
 
 /** The App manifest for a relay served at `origin`. */

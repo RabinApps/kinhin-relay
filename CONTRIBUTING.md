@@ -1,4 +1,4 @@
-# Contributing to Kinhin Relay
+# Contributing to Kinhin Pro
 
 This guide covers how the repository is laid out, how to run it locally and the conventions for commits and pull requests.
 
@@ -13,13 +13,14 @@ This is a nub workspace. The apps are deployed as Cloudflare Workers, except the
 | [`apps/webhooks`](apps/webhooks) | Verifies GitHub webhook deliveries and queues them for the API.                             |
 | [`apps/agents`](apps/agents)     | The MCP server agents connect to, read-only, at relay.kinhin.dev/mcp.                       |
 | [`apps/cli`](apps/cli)           | The `kinhin-relay` CLI, in Rust, that connects a machine to a workspace.                    |
-| [`apps/mac`](apps/mac)           | Kinhin Relay for Mac, a menu bar app that runs the CLI's `connect` for you.                 |
+| [`apps/mac`](apps/mac)           | Kinhin Pro for Mac, a menu bar app that runs the CLI's `connect` for you.                   |
 | [`apps/site`](apps/site)         | The public site at [relay.kinhin.dev](https://relay.kinhin.dev): landing page and docs.     |
 
 | Package                                                  | What it is                                                             |
 | -------------------------------------------------------- | ---------------------------------------------------------------------- |
 | [`packages/access`](packages/access)                     | Cloudflare Access JWT checks and the gate for operator `/admin` views. |
 | [`packages/activity`](packages/activity)                 | Activity log event schemas and feed types shared by the API and web.   |
+| [`packages/brand`](packages/brand)                       | The product name, colors, fonts and logo.                              |
 | [`packages/email`](packages/email)                       | Transactional email templates.                                         |
 | [`packages/github-webhooks`](packages/github-webhooks)   | Webhook signature checks and the compact queue message format.         |
 | [`packages/lint-runner`](packages/lint-runner)           | The lint container image and its protocol with the API.                |

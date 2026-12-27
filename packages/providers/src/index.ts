@@ -321,14 +321,14 @@ export const PROVIDERS: Record<ProviderId, ProviderInfo> = {
   },
   cloudflare: {
     name: "Cloudflare",
-    summary: "Kinhin Relay's own runner, a Cloudflare Container started for each job.",
+    summary: "Kinhin Pro's own runner, a Cloudflare Container started for each job.",
     labels: "kinhin-relay-container",
     setup:
       "Coming soon: you'll add it as a step in your runner order, with a spend cap, to run jobs when your other runners can't.",
   },
   other: {
     name: "Other",
-    summary: "Labels Kinhin Relay doesn't recognise yet: another service, or a custom runner.",
+    summary: "Labels Kinhin Pro doesn't recognise yet: another service, or a custom runner.",
     labels: "anything else",
   },
 };

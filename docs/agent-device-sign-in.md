@@ -8,7 +8,7 @@ All endpoints are on the API host (`https://relay.kinhin.dev`).
 
    ```json
    {
-     "client_name": "Kinhin Relay CLI",
+     "client_name": "Kinhin Pro CLI",
      "token_endpoint_auth_method": "none",
      "grant_types": ["urn:ietf:params:oauth:grant-type:device_code", "refresh_token"],
      "response_types": []

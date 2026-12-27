@@ -93,7 +93,7 @@ function invalidConfigRun(config: Extract<ConfigResult, { kind: "invalid" }>, he
     headSha,
     false,
     `${config.path} is invalid`,
-    `Kinhin Relay couldn't read ${config.path} on the default branch: ${config.error}`,
+    `Kinhin Pro couldn't read ${config.path} on the default branch: ${config.error}`,
   );
 }
 

@@ -59,7 +59,7 @@ pub fn login(
         Reply::Unreachable(_) => {
             return Err(Error::new(
                 "UNREACHABLE",
-                format!("Couldn't reach Kinhin Relay at {server}."),
+                format!("Couldn't reach Kinhin Pro at {server}."),
             ));
         }
         Reply::Revoked => {

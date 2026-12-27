@@ -1,10 +1,10 @@
-# Kinhin Relay for Mac
+# Kinhin Pro for Mac
 
 A menu bar app that takes jobs on your Mac with one switch. It runs `kinhin-relay connect` from the
 Rust build of the CLI (`apps/cli`), which is inside the app, so there's nothing else to install.
 
-The robot head in the menu bar opens a panel where you can turn it on and off, pause new jobs, see
-what's running, and open the dashboard. The head is faded while it isn't taking jobs and has a dot
+The ring in the menu bar opens a panel where you can turn it on and off, pause new jobs, see
+what's running, and open the dashboard. The ring is faded while it isn't taking jobs and has a dot
 while a job runs. Settings has the same options as `connect`: jobs at once, each VM's CPUs and memory,
 macOS jobs, and local network access. Its Workspaces tab picks which workspaces the Mac takes jobs
 from and who can run them, like `kinhin-relay workspaces` and `kinhin-relay share`. The first time you turn it on, it asks who can run jobs here
@@ -88,5 +88,7 @@ per line from its stdout (see `apps/cli/src/events.rs`). It sends `pause` and `r
 stops it with SIGINT to the group, as Ctrl-C does in a terminal. What `connect` would print for a
 person goes to `~/.kinhin-relay/app.log`, which Show Log in Settings › About opens.
 
-The robot head is drawn from the same paths as `apps/site/public/assets/runner-head.svg`
-(`Sources/KinhinRelayKit/RobotHead.swift`). `Resources/AppIcon.icns` is that head on a cream tile.
+The ring is drawn from paths that match `packages/brand/assets/mark.svg` and `app-icon.svg`
+(`Sources/KinhinRelayKit/RobotHead.swift`). `Resources/AppIcon.icns` is `app-icon.svg` on Apple's
+icon grid. The app is called Kinhin Pro, but its bundle stays `KinhinRelay.app` with the same bundle
+id: updates, the Homebrew cask and crash reports find it by those names.

@@ -39,7 +39,7 @@ final class CrashReports {
   private func offer(_ report: CrashReport, of count: Int) {
     let alert = NSAlert()
     alert.messageText =
-      report.origin == .app ? "Kinhin Relay quit unexpectedly" : "Kinhin Relay's CLI quit unexpectedly"
+      report.origin == .app ? "Kinhin Pro quit unexpectedly" : "Kinhin Pro's CLI quit unexpectedly"
     let times = count > 1 ? " It crashed \(count) times since it last opened; this is the latest." : ""
     alert.informativeText =
       "Send this report to help us fix it? It holds only what's below, with no repos, paths or logs, and goes without your name or email unless you include them.\(times)"

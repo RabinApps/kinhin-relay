@@ -488,9 +488,9 @@ export const lintJob = Effect.fn("lint.job")(function* (
 
   // Each container is billed to us, like the webhook path in startLintChecks.
   const allowed = containerRunnerAllowed(env.CONTAINER_RUNNER_ORGS, target.repo.split("/")[0]);
-  const notAllowed = refused("Kinhin Relay doesn't run lint containers for this org yet.");
+  const notAllowed = refused("Kinhin Pro doesn't run lint containers for this org yet.");
 
-  const noApp = refused(`Install the Kinhin Relay Checks App on ${target.repo} to run lint there.`);
+  const noApp = refused(`Install the Kinhin Pro Checks App on ${target.repo} to run lint there.`);
 
   // Without the Checks App, a job's own token still reads the commit.
   const installation = attempt(() => checksAppInstallationId(env, target.repo)).pipe(
