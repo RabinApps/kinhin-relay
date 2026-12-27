@@ -7,6 +7,7 @@ import { appJwt, importAppPrivateKey } from "../github/github-app.ts";
 import { signInstallState, verifyInstallState } from "../github/github.ts";
 import { hasDeployedGitHubApp, saveStoredGitHubApp } from "../github/stored-app.ts";
 import { log } from "../log.ts";
+import { emailSignInAvailable } from "../auth/email-sign-in.ts";
 
 // The first-run page of a deploy with no GitHub App (apps/web/src/routes/login.tsx).
 //
@@ -122,7 +123,11 @@ async function useDeployWebhookSecret(appId: number, pem: string, secret: string
 }
 
 export const setupRoutes = {
-  status: async (c: RequestContext) => ({ needsGitHubApp: !hasDeployedGitHubApp(c.env) }),
+  // What the sign-in page offers, read before anyone is signed in.
+  status: async (c: RequestContext) => ({
+    needsGitHubApp: !hasDeployedGitHubApp(c.env),
+    emailSignIn: await emailSignInAvailable(c.env),
+  }),
 
   githubApp: async (c: RequestContext, { body, url }: RequestInput) => {
     if (hasDeployedGitHubApp(c.env)) throw new AppError("GITHUB_APP_ALREADY_SET_UP");
