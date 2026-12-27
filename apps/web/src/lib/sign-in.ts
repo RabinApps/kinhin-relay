@@ -22,6 +22,9 @@ export function describeSignInError(code: string | undefined): string | null {
     case "github_busy":
       // GitHub rate-limited the sign-in (apps/api/src/github/github-busy.ts), even after a retry.
       return "GitHub is busy right now. Wait a minute and try again.";
+    case "account_not_linked":
+      // apps/api/src/auth/email-sign-in.ts says when the two may be joined.
+      return "The email address on your GitHub account already has an account here, and GitHub hasn't verified that it's yours. Verify it on GitHub and try again, or sign in the way you did before.";
     case "access_denied":
       return "Sign-in was cancelled on GitHub.";
     case "email_not_found":
@@ -39,6 +42,45 @@ export function describeSignInError(code: string | undefined): string | null {
       // invalid_code, state_mismatch, please_restart_the_process and the rest: the hand-off from
       // GitHub didn't complete. Starting over fixes it.
       return "Sign-in didn't finish. Please try again.";
+  }
+}
+
+/** What went wrong asking for an emailed code or using one, in plain words. */
+export function describeCodeError(error: { code?: string; status: number }): string {
+  if (error.status === 429)
+    return "That's a lot of tries. Wait a while before you ask again, or sign in with GitHub.";
+
+  switch (error.code) {
+    case "INVALID_OTP":
+    case "OTP_EXPIRED":
+      return "That code is wrong or has expired. Check it, or send another one.";
+    case "TOO_MANY_ATTEMPTS":
+      return "You entered a wrong code too many times. Send another one.";
+    case "INVALID_EMAIL":
+    case "INVALID_REQUEST":
+      return "Enter a full email address, such as you@example.com.";
+    case "EMAIL_SIGN_IN_UNAVAILABLE":
+      return "You can't sign in with an emailed code here. Sign in with GitHub instead.";
+    default:
+      return "Sign-in didn't finish. Please try again.";
+  }
+}
+
+/**
+ * Where to go after signing in: `next` (the page's `?redirect=`) when it's on this host, else
+ * Runners. Anyone can write that link, so another site's address, however it's spelled, is ignored.
+ */
+export function afterSignIn(next: string | undefined, origin = window.location.origin) {
+  const home = `${origin}/runners`;
+
+  if (!next) return home;
+
+  try {
+    const url = new URL(next, origin);
+
+    return url.origin === origin ? url.href : home;
+  } catch {
+    return home;
   }
 }
 

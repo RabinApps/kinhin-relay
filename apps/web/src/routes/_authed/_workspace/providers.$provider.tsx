@@ -58,6 +58,7 @@ import { rangePhrase, type TimeRange } from "@/lib/time-range";
 import { usePageTitle } from "@/lib/page-title";
 import { useMinute } from "@/lib/use-now";
 import type { JsonObject } from "@kinhin-relay/api-types";
+import { authDisabled } from "@/lib/auth-client";
 
 const rangeParams = rangeSearch(PROVIDER_RANGES, PROVIDER_DEFAULT_RANGE);
 const { rangeOf, toSearch } = rangeParams;
@@ -125,6 +126,9 @@ function ProviderView({ first, unused }: { first: ProviderReport; unused: boolea
   const { report } = usePageReport(providerQuery(provider, range), first);
   const info = providerInfo(provider);
   usePageTitle(info.name);
+  const { current, flags } = Route.useRouteContext();
+  // A workspace made by name has no GitHub account whose minutes to show.
+  const noInstallation = flags.forges && !authDisabled && current.installations.length === 0;
   const catalog = reportCatalog(report);
   // Nothing ran here in the widest range: lead with how to start instead of empty numbers.
   const [notSetUp] = useState(unused && !!info.example);
@@ -235,7 +239,9 @@ function ProviderView({ first, unused }: { first: ProviderReport; unused: boolea
         </div>
       )}
 
-      <SectionBoundary>{provider === "github" && <IncludedMinutes />}</SectionBoundary>
+      <SectionBoundary>
+        {provider === "github" && <IncludedMinutes noInstallation={noInstallation} />}
+      </SectionBoundary>
       <SectionBoundary>
         {isFreeMinutesProvider(provider) && <ProviderFreeMinutes provider={provider} />}
       </SectionBoundary>

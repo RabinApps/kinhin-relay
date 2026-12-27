@@ -1,6 +1,7 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Brand } from "@/components/brand";
+import { EmailSignIn } from "@/components/email-sign-in";
 import { GitHubAppSetup } from "@/components/github-app-setup";
 import { LegalNotice } from "@/components/legal-notice";
 import { LocalSignIn } from "@/components/local-sign-in";
@@ -8,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { authDisabled, getSession, signIn } from "@/lib/auth-client";
 import { usePageTitle } from "@/lib/page-title";
-import { needsGitHubApp } from "@/lib/setup";
+import { signInSetup } from "@/lib/setup";
 import {
   AUTO_RETRY_DELAY_MS,
   canAutoRetry,
@@ -32,7 +33,8 @@ export const Route = createFileRoute("/login")({
     }
   },
   // A relay deployed without a GitHub App creates one before anyone can sign in.
-  loader: async () => ({ setup: authDisabled ? false : await needsGitHubApp() }),
+  loader: async () =>
+    authDisabled ? { needsGitHubApp: false, emailSignIn: false } : await signInSetup(),
   component: LoginPage,
 });
 
@@ -43,9 +45,9 @@ function connectingAgent() {
 }
 
 function LoginPage() {
-  const { setup } = Route.useLoaderData();
+  const { needsGitHubApp, emailSignIn } = Route.useLoaderData();
 
-  return setup ? <SetupPage /> : <SignInPage />;
+  return needsGitHubApp ? <SetupPage /> : <SignInPage emailSignIn={emailSignIn} />;
 }
 
 function SetupPage() {
@@ -66,7 +68,7 @@ function SetupPage() {
   );
 }
 
-function SignInPage() {
+function SignInPage({ emailSignIn }: { emailSignIn: boolean }) {
   usePageTitle("Sign in");
   const { redirect: next, error: errorCode } = Route.useSearch();
   const [retrying, setRetrying] = useState(() => canAutoRetry(errorCode));
@@ -131,6 +133,7 @@ function SignInPage() {
               </p>
             )}
             {error && <p className="text-sm text-destructive">{error}</p>}
+            {emailSignIn && <EmailSignIn next={next} />}
             {import.meta.env.DEV && <LocalSignIn next={next ?? "/runners"} />}
             <LegalNotice action="signing in" />
           </CardContent>

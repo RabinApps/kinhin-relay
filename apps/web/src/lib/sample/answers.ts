@@ -209,6 +209,23 @@ const ANSWERS: [RegExp, Answer][] = [
   // The site's screenshots leave out build-01, a one-slot GitHub runner.
   [/^\/machines$/, () => ({ machines: siteMachines(), others: [] })],
   [/^\/machines\/mine$/, () => ({ machines: SAMPLE_MACHINES })],
+  [/^\/workspaces\/options$/, () => ({ create: true })],
+  [
+    /^\/workspaces\/current\/team$/,
+    () => ({
+      sources: {},
+      invites: [
+        {
+          id: "invite-1",
+          email: "sam@example.com",
+          role: "member",
+          invitedBy: "Ada",
+          expiresAt: new Date(Date.now() + 6 * DAY_MS).toISOString(),
+        },
+      ],
+      canInvite: true,
+    }),
+  ],
   [/^\/workspaces\/current\/setup$/, () => ({ runners: SAMPLE_MACHINES.length > 0, routed: true })],
   [
     /^\/runs$/,

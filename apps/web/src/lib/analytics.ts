@@ -54,6 +54,8 @@ export function scrubUrl(href: string): string {
     if (!SAFE_PARAMS.has(key)) url.searchParams.set(key, "");
   }
 
+  // An invite link's token (routes/_authed/invite.$token.tsx).
+  url.pathname = url.pathname.replace(/^\/invite\/.*/, "/invite");
   url.hash = "";
 
   return url.toString();
