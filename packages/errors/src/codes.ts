@@ -192,6 +192,20 @@ export const ERRORS = {
     status: 409,
     message: "That rate already has a price from that day. Remove it first to correct it.",
   },
+  // Gitea, Forgejo and GitLab connections. FORGE_REFUSED carries the reason as its message.
+  FORGE_REFUSED: {
+    status: 400,
+    message: "The server didn't accept that connection. Check the address, scope and token.",
+  },
+  FORGE_UNREACHABLE: {
+    status: 502,
+    message: "The server didn't answer as expected. Check the address, then try again.",
+  },
+  FORGE_ALREADY_CONNECTED: {
+    status: 409,
+    message: "This workspace is already connected to that. Replace its token instead.",
+  },
+  FORGE_NOT_CONNECTED: { status: 404, message: "That server isn't connected." },
   TOKEN_STORAGE_UNAVAILABLE: {
     status: 503,
     message: "Saving provider tokens isn't set up on this server yet.",

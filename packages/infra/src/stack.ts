@@ -363,6 +363,7 @@ export const kinhinRelay = Effect.gen(function* () {
       GITHUB_CHECKS_APP_ID: config.githubChecksAppId,
       GITHUB_SPEND_APP_ID: config.githubSpendAppId,
       DEAD_LETTER_ALERT_THRESHOLD: "10",
+      KINHIN_RELAY_PRIVATE_FORGES: String(config.privateForges),
       ...localSignIn(dev),
       ...present("BOAT_OAUTH_CLIENT_ID", config.boatOauthClientId, same),
       ...present("GROUNDBOX_OAUTH_CLIENT_ID", config.groundboxOauthClientId, same),

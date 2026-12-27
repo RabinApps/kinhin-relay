@@ -25,9 +25,7 @@ export function serverAddress(input: string, { allowPrivate = false } = {}): str
     throw new ForgeProblem("Leave the user name and password out of the server's address.");
 
   if (!allowPrivate && isPrivateHost(url.hostname))
-    throw new ForgeProblem(
-      "Relay can't reach a private address. Use one that's reachable from the internet.",
-    );
+    throw new ForgeProblem("That's a private address. Use one that's reachable from the internet.");
 
   return `${url.origin}${url.pathname.replace(/\/+$/, "")}`;
 }

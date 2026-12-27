@@ -13,6 +13,7 @@ import { AdminProvidersLive } from "./admin-providers.ts";
 import { AdminAiLive, AdminLive, AdminPricesLive, AdminStripeLive } from "./admin.ts";
 import { StripeLive, UnsubscribeLive } from "./public.ts";
 import { ProviderAccountLive, ProvidersLive } from "./providers.ts";
+import { ForgesLive } from "./forges.ts";
 
 import { EnrollLive, MachineTokenLive, MachinesLive } from "./machines.ts";
 import { EvaluationsLive, MachineEvaluationsLive } from "./evaluations.ts";
@@ -61,6 +62,7 @@ const ApiLayer = Layer.mergeAll(HttpApiBuilder.layer(KinhinRelayApi), AuthRoutes
     MachineTokenLive,
     ProvidersLive,
     ProviderAccountLive,
+    ForgesLive,
     StripeLive,
     UnsubscribeLive,
     AdminAiLive,
