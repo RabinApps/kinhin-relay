@@ -1,5 +1,7 @@
 // One row per kind of Activity event: jobs, checks, retries, routing failures and settings changes.
 import { Link } from "@tanstack/react-router";
+import { isOneOf } from "@kinhin-relay/api-types";
+import { FORGE_IDS, FORGES } from "@/lib/forges";
 import { RUNNER_LABELS, stepText } from "@kinhin-relay/runner-order";
 import {
   Archive,
@@ -26,6 +28,7 @@ import {
   UserMinus,
   Zap,
   TriangleAlert,
+  Server,
   Store,
 } from "lucide-react";
 import { type ReactNode, useState } from "react";
@@ -199,6 +202,16 @@ function settingsSentence(item: ActivityItem) {
         : "changed the telemetry endpoint's headers";
     }
 
+    case "settings.forge_connection": {
+      const { change, forge, server, scope } = item.data;
+      const name = isOneOf(FORGE_IDS, forge) ? FORGES[forge].name : forge;
+      const where = `${scope || "the whole server"} on ${server} (${name})`;
+
+      if (change === "token_replaced") return `replaced the access token for ${where}`;
+
+      return `${change} ${where}`;
+    }
+
     default:
       return "";
   }
@@ -245,6 +258,7 @@ const EVENT_ICONS = {
   "settings.log_bucket": Archive,
   "settings.log_destination": Archive,
   "settings.provider_listing": Store,
+  "settings.forge_connection": Server,
 } as const;
 
 const ICON = "size-3.5 shrink-0";

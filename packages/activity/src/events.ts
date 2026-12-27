@@ -480,6 +480,19 @@ export const ActivityEvent = z.discriminatedUnion("type", [
       change: z.enum(["listing", "price_file", "price_file_removed", "hidden"]),
     }),
   }),
+  // An owner or admin connected a Gitea, Forgejo or GitLab server, replaced its token or
+  // disconnected it (Settings → Git servers). `scope` is the repository or organization, empty for
+  // the whole server.
+  z.object({
+    type: z.literal("settings.forge_connection"),
+    data: z.object({
+      ...changeData,
+      change: z.enum(["connected", "token_replaced", "disconnected"]),
+      forge: z.string(),
+      server: z.string(),
+      scope: z.string(),
+    }),
+  }),
   // Someone left the workspace (`left`): their GitHub sign-in can no longer see its installation
   // (#317). Actor: them. Older rows may also be an owner or admin removing them (`left: false`).
   z.object({

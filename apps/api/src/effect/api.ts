@@ -1308,6 +1308,43 @@ export class AdminProvidersGroup extends HttpApiGroup.make("adminProviders")
       .middleware(AccessMiddleware),
   ) {}
 
+/** Settings → Git servers: the workspace's Gitea, Forgejo and GitLab connections (the "forges" flag). */
+export class ForgesGroup extends HttpApiGroup.make("forges")
+  .add(
+    HttpApiEndpoint.get("connections", "/api/forges/connections", { success: Json })
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.post("connect", "/api/forges/connections", { success: Json })
+      .middleware(ManagerMiddleware)
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.post("check", "/api/forges/connections/:id/check", { success: Json })
+      .middleware(ManagerMiddleware)
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.put("replaceToken", "/api/forges/connections/:id/token", { success: Json })
+      .middleware(ManagerMiddleware)
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.delete("disconnect", "/api/forges/connections/:id", { success: Json })
+      .middleware(ManagerMiddleware)
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  ) {}
+
 export class KinhinRelayApi extends HttpApi.make("kinhin-relay")
   .add(HealthGroup)
   .add(StatusGroup)
@@ -1333,6 +1370,7 @@ export class KinhinRelayApi extends HttpApi.make("kinhin-relay")
   .add(MachineTokenGroup)
   .add(ProvidersGroup)
   .add(ProviderAccountGroup)
+  .add(ForgesGroup)
   .add(StripeGroup)
   .add(UnsubscribeGroup)
   .add(AdminAiGroup)

@@ -3,6 +3,7 @@ import type { RequestInput } from "../effect/request.ts";
 import { z } from "zod";
 import { recentJobs } from "../reports/job-times.ts";
 import { workflowJobSteps } from "../github/actions-api.ts";
+import { isForgeId } from "../forges/refs.ts";
 import { appInstallationToken } from "../github/github-app.ts";
 import { jobSource, listRuns, liveJobs, runJobs } from "../reports/runs.ts";
 import { runFilterOptions } from "../reports/run-filters.ts";
@@ -13,7 +14,13 @@ import { requireWindow } from "../reports/report-window.ts";
 import { JOB_TIMING_RETENTION_DAYS } from "../time.ts";
 import { AppError } from "@kinhin-relay/errors";
 
-const Id = z.coerce.number().int().positive();
+// GitHub's ids are positive. Another forge's are negative (src/forges/refs.ts): its jobs are listed
+// here too, but their steps and logs aren't on GitHub to read.
+const Id = z.coerce
+  .number()
+  .int()
+  .refine((id) => id !== 0);
+
 const FILTER_WINDOW = { maxDays: JOB_TIMING_RETENTION_DAYS, defaultDays: 14 };
 const RunParams = z.object({ repositoryId: Id, runId: Id, runAttempt: Id });
 
@@ -55,6 +62,8 @@ export const runRoutes = {
     const jobId = Id.safeParse(params.jobId);
 
     if (!jobId.success) throw new AppError("INVALID_REQUEST");
+
+    if (isForgeId(jobId.data)) return { steps: null };
     const source = await jobSource(c.var.db, c.var.workspace.id, jobId.data);
 
     if (!source) throw new AppError("NOT_FOUND");
@@ -66,6 +75,8 @@ export const runRoutes = {
     const jobId = Id.safeParse(params.jobId);
 
     if (!jobId.success) throw new AppError("INVALID_REQUEST");
+
+    if (isForgeId(jobId.data)) throw new AppError("NOT_FOUND");
 
     const failure = await jobFailure(
       c.var.db,
@@ -90,6 +101,8 @@ export const runRoutes = {
     const parsed = RunParams.safeParse(params);
 
     if (!parsed.success) throw new AppError("INVALID_REQUEST");
+
+    if (isForgeId(parsed.data.repositoryId)) return { jobs: [], more: 0 };
 
     return await runFailures(c.var.db, c.env, c.var.workspace.id, c.var.user!.id, parsed.data);
   },
