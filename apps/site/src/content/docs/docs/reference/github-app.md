@@ -1,9 +1,9 @@
 ---
 title: GitHub App
-description: What the Kinhin Relay GitHub App can do, and why it asks for each permission.
+description: What the Kinhin Pro GitHub App can do, and why it asks for each permission.
 ---
 
-Kinhin Relay reaches GitHub through one GitHub App, [Kinhin Relay](https://github.com/apps/kinhin-relay). It signs you in, receives workflow events, and registers the one-job runners that answer relays and run jobs on your machines. Install it on each organization or personal account you want to route.
+Kinhin Pro reaches GitHub through one GitHub App, [Kinhin Pro](https://github.com/apps/kinhin-relay). It signs you in, receives workflow events, and registers the one-job runners that answer relays and run jobs on your machines. Install it on each organization or personal account you want to route.
 
 ## Your own relay
 
@@ -54,15 +54,15 @@ The App can't read your code, beyond `kinhin-relay.yml`, and doesn't receive rep
 
 ## Runner groups
 
-If your org's runner group settings block Kinhin Relay's runners, it posts a failed `Kinhin Relay` check on the commit that says what to change. **Route a repo** on the Router page also marks the repos your org's Default runner group leaves out, before you route them.
+If your org's runner group settings block Kinhin Pro's runners, it posts a failed `Kinhin Relay` check on the commit that says what to change. **Route a repo** on the Router page also marks the repos your org's Default runner group leaves out, before you route them.
 
-## Kinhin Relay Checks
+## Kinhin Pro Checks
 
-Lint uses a second, optional App, **Kinhin Relay Checks**, with Contents read, Checks write and Pull requests read. It lints each commit in a sandbox with no internet access, then discards it. Install it only if you want lint.
+Lint uses a second, optional App, **Kinhin Pro Checks**, with Contents read, Checks write and Pull requests read. It lints each commit in a sandbox with no internet access, then discards it. Install it only if you want lint.
 
-## Kinhin Relay Spend
+## Kinhin Pro Spend
 
-An optional App, [Kinhin Relay Spend](https://github.com/apps/kinhin-relay-spend), reads billing on its own. Its only permission is Organization administration (read). You don't need it unless the dashboard asks for it.
+An optional App, [Kinhin Pro Spend](https://github.com/apps/kinhin-relay-spend), reads billing on its own. Its only permission is Organization administration (read). You don't need it unless the dashboard asks for it.
 
 ## When permissions change
 

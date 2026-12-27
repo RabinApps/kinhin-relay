@@ -3,7 +3,7 @@ title: Principles
 description: The rules routing follows.
 ---
 
-Kinhin Relay sits between your workflows and the places they can run. These are the rules it follows.
+Kinhin Pro sits between your workflows and the places they can run. These are the rules it follows.
 
 ## Your workflows don't change
 

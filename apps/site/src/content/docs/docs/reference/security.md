@@ -1,11 +1,11 @@
 ---
 title: Security
-description: What Kinhin Relay can and can't do with your code and machines.
+description: What Kinhin Pro can and can't do with your code and machines.
 ---
 
 ## What runs on your machine
 
-A routed job runs in `actions/runner`, GitHub's official runner. The runner talks to GitHub directly for the job's code, secrets and logs. None of it passes through Kinhin Relay.
+A routed job runs in `actions/runner`, GitHub's official runner. The runner talks to GitHub directly for the job's code, secrets and logs. None of it passes through Kinhin Pro.
 
 ## Isolated jobs
 
@@ -51,9 +51,9 @@ The App can't read your code, apart from `kinhin-relay.yml`. It reads a job's lo
 
 ## Relay jobs
 
-Kinhin Relay answers a relay job the way a runner would, so GitHub hands it that job's `GITHUB_TOKEN`. From relay.yml 1.2.1, which `@v1` follows, the relay job sets `permissions: {}` and `cache-mode: none`: its token has no scopes and can't read or write your Actions cache. Kinhin Relay uses only the job's runtime token, to report the pick and the job's log.
+Kinhin Pro answers a relay job the way a runner would, so GitHub hands it that job's `GITHUB_TOKEN`. From relay.yml 1.2.1, which `@v1` follows, the relay job sets `permissions: {}` and `cache-mode: none`: its token has no scopes and can't read or write your Actions cache. Kinhin Pro uses only the job's runtime token, to report the pick and the job's log.
 
-When a hosted provider never picks up a job routed to it, Kinhin Relay claims that job on the provider's label and fails it with the reason, so the relay can pick again. GitHub sends a claimed job its secrets and token, so Kinhin Relay receives them for that job. It doesn't run the job's steps, and doesn't store the secrets or token.
+When a hosted provider never picks up a job routed to it, Kinhin Pro claims that job on the provider's label and fails it with the reason, so the relay can pick again. GitHub sends a claimed job its secrets and token, so Kinhin Pro receives them for that job. It doesn't run the job's steps, and doesn't store the secrets or token.
 
 ## Report a vulnerability
 
