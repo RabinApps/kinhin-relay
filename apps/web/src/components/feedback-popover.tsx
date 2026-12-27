@@ -72,7 +72,7 @@ export function FeedbackPopover({
         {status === "sent" ? (
           <div className="grid gap-3 text-sm">
             <p className="flex items-center gap-2 font-medium">
-              <CheckIcon aria-hidden className="size-4 text-primary" />
+              <CheckIcon aria-hidden className="size-4 text-pass" />
               Thanks for the feedback
             </p>
             <p className="text-muted-foreground">

@@ -164,7 +164,7 @@ function Connect({
           </li>
           {!onConfirm && (
             <li className="flex items-center gap-3 text-muted-foreground">
-              <LoaderCircleIcon aria-hidden className="size-5 animate-spin text-run" />
+              <LoaderCircleIcon aria-hidden className="size-5 animate-spin text-brand-text" />
               Looking for the app on your organization
             </li>
           )}
@@ -301,7 +301,7 @@ function Choose({
       )}
       {active && active.length > 0 && (
         <div className="flex flex-wrap items-center gap-3 rounded-xl border bg-card px-4 py-3 text-sm">
-          <LoaderCircleIcon aria-hidden className="size-4 animate-spin text-run" />
+          <LoaderCircleIcon aria-hidden className="size-4 animate-spin text-brand-text" />
           <span className="flex-1">
             {active[0]!.repository} · {active[0]!.workflow ?? workflowFile(active[0]!.workflowPath)}{" "}
             is being evaluated on {name}.
@@ -396,7 +396,7 @@ function Choose({
                 )}
                 {w.relayed === false && (
                   <span title="Its jobs don't go through a relay yet">
-                    <TriangleAlertIcon aria-label="Not routed" className="size-4 text-run" />
+                    <TriangleAlertIcon aria-label="Not routed" className="size-4 text-warn" />
                   </span>
                 )}
               </button>
@@ -406,8 +406,8 @@ function Choose({
       </Field>
 
       {note && (
-        <div className="flex gap-2 rounded-xl border border-run/40 bg-run/5 px-4 py-3 text-sm">
-          <TriangleAlertIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-run" />
+        <div className="flex gap-2 rounded-xl border border-warn/40 bg-warn-soft px-4 py-3 text-sm">
+          <TriangleAlertIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-warn" />
           <div className="grid gap-1">{note}</div>
         </div>
       )}
@@ -455,7 +455,7 @@ function Plan({ provider, workflow }: { provider: string; workflow: EvaluationWo
     <div className="grid gap-3 rounded-xl border bg-card p-4 text-sm">
       {workflow.medianMs !== null && (
         <div className="flex gap-2">
-          <ClockIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-run" />
+          <ClockIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-brand-text" />
           <span>
             <span className="font-medium">
               Takes about {about(workflow.medianMs * EVALUATION_RUNS)}
@@ -500,11 +500,11 @@ function RouteFirst({ provider, workflow }: { provider: string; workflow: Evalua
   const { copied: copiedCommand, copy: copyCommand } = useCopy(command);
 
   return (
-    <div className="grid gap-3 rounded-xl border border-run-edge bg-run/10 p-4 text-sm">
+    <div className="grid gap-3 rounded-xl border border-warn-edge bg-warn-soft p-4 text-sm">
       <div className="flex items-start gap-2">
-        <TriangleAlertIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-run" />
+        <TriangleAlertIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-warn" />
         <div className="grid gap-1">
-          <span className="font-medium">{title}'s jobs don't go through Kinhin Relay yet</span>
+          <span className="font-medium">{title}'s jobs don't go through Kinhin Pro yet</span>
           <span className="text-muted-foreground">
             An evaluation steers each job through its relay. To try it without changing{" "}
             {workflow.repository}'s default branch, run this command in a checkout of the repo. It

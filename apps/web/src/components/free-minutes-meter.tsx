@@ -47,7 +47,7 @@ export function FreeMinutesMeter({
             {count(Math.min(used, quota))} / {count(quota)}
           </span>
           <span className="text-muted-foreground"> this month</span>
-          <span className={cn("ml-1.5 font-mono tabular-nums", full && "text-run")}>
+          <span className={cn("ml-1.5 font-mono tabular-nums", full && "text-warn")}>
             {full ? "100" : Math.floor((used / quota) * 100)}%
           </span>
         </span>
@@ -95,7 +95,7 @@ export function ProviderFreeMinutes({ provider }: { provider: FreeMinutesProvide
         <FreeMinutesMeter provider={provider} minutes={minutes} />
       ) : (
         <p className="text-sm text-muted-foreground">
-          <Link to="/settings/providers" className="text-go hover:text-go-hover">
+          <Link to="/settings/providers" className="text-brand-text hover:text-brand-hover">
             Connect {label}
           </Link>{" "}
           to see how many of its free minutes you've used this month.

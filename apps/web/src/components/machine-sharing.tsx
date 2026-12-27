@@ -113,17 +113,17 @@ export function SharingDialog({
                 onClick={() => setChoice(option.value)}
                 className={cn(
                   "flex gap-3 rounded-lg border px-3 py-3 text-left text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
-                  on ? "border-go/60 bg-go/5" : "hover:bg-accent/60",
+                  on ? "border-brand/60 bg-brand-soft" : "hover:bg-accent/60",
                 )}
               >
                 <span
                   aria-hidden
                   className={cn(
                     "mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border",
-                    on ? "border-go" : "border-input",
+                    on ? "border-brand" : "border-input",
                   )}
                 >
-                  {on && <span className="size-2 rounded-full bg-go" />}
+                  {on && <span className="size-2 rounded-full bg-brand" />}
                 </span>
                 <span className="grid gap-0.5">
                   <span className="flex items-center gap-1.5 font-medium">

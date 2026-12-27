@@ -61,7 +61,7 @@ export function AiSwitchCard({
         <label className="flex cursor-pointer gap-3">
           <input
             type="checkbox"
-            className="mt-0.5 size-4 accent-[var(--color-go)]"
+            className="mt-0.5 size-4 accent-[var(--color-brand)]"
             checked={offAt === null}
             disabled={!manager || pending}
             onChange={(e) => toggle(e.target.checked)}
@@ -78,7 +78,7 @@ export function AiSwitchCard({
               (ZDR).{" "}
               <a
                 href={`${DOCS_URL}/dashboard/ai`}
-                className="inline-flex items-center gap-0.5 text-go hover:text-go-hover"
+                className="inline-flex items-center gap-0.5 text-brand-text hover:text-brand-hover"
               >
                 What AI reads
                 <ArrowUpRightIcon aria-hidden className="size-3" />

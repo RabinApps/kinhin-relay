@@ -30,7 +30,7 @@ function AgentSettingsPage() {
   return (
     <section>
       <PageHeader className="max-w-3xl" title="Agents">
-        Connect an AI agent to Kinhin Relay's MCP server to ask about your runners, runs and usage.
+        Connect an AI agent to Kinhin Pro's MCP server to ask about your runners, runs and usage.
         Agents read the workspaces you pick when you connect them. They change settings only where
         you allow it.{" "}
         <a
@@ -91,7 +91,7 @@ const CLIENTS: { name: string; steps: (url: string) => ReactNode }[] = [
     steps: (url) => (
       <>
         <Step>
-          Add this to ~/.cursor/mcp.json, then choose Connect next to Kinhin Relay in Cursor's MCP
+          Add this to ~/.cursor/mcp.json, then choose Connect next to kinhin-relay in Cursor's MCP
           settings.
         </Step>
         <CopyCommand
@@ -260,7 +260,7 @@ function AllowChanges({ agent }: { agent: ConnectedAgent }) {
     <label className="flex cursor-pointer gap-3 text-sm has-disabled:cursor-default">
       <input
         type="checkbox"
-        className="mt-0.5 size-4 accent-[var(--color-go)]"
+        className="mt-0.5 size-4 accent-[var(--color-brand)]"
         checked={enabled}
         disabled={pending}
         onChange={(e) => void toggle(e.target.checked)}

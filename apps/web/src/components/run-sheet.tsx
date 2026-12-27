@@ -128,7 +128,7 @@ function RanCell({ job, now }: { job: RunJob; now: number }) {
       {elapsed(ran)}
       {under && (
         <span
-          className={cn("block text-xs text-muted-foreground", slow && "text-run")}
+          className={cn("block text-xs text-muted-foreground", slow && "text-warn")}
           title={
             job.typical
               ? `Usually takes ${elapsed(job.typical.medianMs)} on this runner, from its last ${job.typical.samples} successful runs`
@@ -418,7 +418,7 @@ function RunView({
                     <td
                       className={cn(
                         "py-2 pr-4 text-right whitespace-nowrap",
-                        isLongWait(wait) && "font-semibold text-run",
+                        isLongWait(wait) && "font-semibold text-warn",
                       )}
                     >
                       {elapsed(wait)}
@@ -545,7 +545,7 @@ function JobView({
           ],
           [
             "Waited",
-            <span key="waited" className={cn(isLongWait(wait) && "font-semibold text-run")}>
+            <span key="waited" className={cn(isLongWait(wait) && "font-semibold text-warn")}>
               {elapsed(wait)}
             </span>,
           ],

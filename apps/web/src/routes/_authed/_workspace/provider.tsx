@@ -64,7 +64,7 @@ function ProviderPage() {
         <Link
           to="/providers/$provider"
           params={{ provider: provider.id }}
-          className="inline-flex items-center gap-0.5 text-go hover:text-go-hover"
+          className="inline-flex items-center gap-0.5 text-brand-text hover:text-brand-hover"
         >
           See the provider page
           <ArrowRightIcon aria-hidden className="size-3" />
@@ -202,7 +202,7 @@ function ListingSection({ account, manager, onChange }: SectionProps) {
             </Field>
             <a
               href={`${DOCS_URL}/providers/publish-prices`}
-              className="inline-flex items-center gap-0.5 text-go hover:text-go-hover"
+              className="inline-flex items-center gap-0.5 text-brand-text hover:text-brand-hover"
             >
               How to publish a price file
               <ArrowUpRightIcon aria-hidden className="size-3" />
@@ -245,7 +245,7 @@ function CheckStatus({ account: { check } }: { account: ProviderAccount }) {
     </p>
   ) : (
     <p className="flex items-center gap-1.5 text-muted-foreground">
-      <CircleCheckIcon aria-hidden className="size-4 shrink-0 text-go" />
+      <CircleCheckIcon aria-hidden className="size-4 shrink-0 text-pass" />
       Read the price file {when}.
     </p>
   );

@@ -31,7 +31,7 @@ export function ExportStatus({
         <p className="text-muted-foreground">{off}</p>
       ) : (
         <p className="flex items-center gap-1 text-muted-foreground">
-          <CheckIcon aria-hidden className="size-4 text-go" />
+          <CheckIcon aria-hidden className="size-4 text-pass" />
           {on} {lastSentAt ? `${sent} ${timeAgo(lastSentAt)}.` : waiting}
         </p>
       )}

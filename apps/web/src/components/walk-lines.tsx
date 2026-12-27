@@ -1,3 +1,4 @@
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 import { orderName, type RouteWalk, walkLines } from "@/lib/route-walk";
 
 const LINE_STATES = {
@@ -14,7 +15,7 @@ export function WalkLines({ walk, runner }: { walk: RouteWalk; runner: string | 
 
   return (
     <ul
-      aria-label={`How Kinhin Relay walked ${order}`}
+      aria-label={`How ${PRODUCT_NAME} walked ${order}`}
       className="mt-1 grid gap-0.5 font-mono text-xs text-muted-foreground"
     >
       {/* The workspace's order needs no saying; a repo's own does. */}
@@ -34,7 +35,7 @@ export function WalkLines({ walk, runner }: { walk: RouteWalk; runner: string | 
             {line.position ?? "–"} {line.key}
             {line.runners && ` (${line.runners})`}
           </span>{" "}
-          <span className={line.state === "ran" ? "text-go" : undefined}>
+          <span className={line.state === "ran" ? "text-brand-text" : undefined}>
             {LINE_STATES[line.state]}
           </span>
           {line.text && (line.state === "ran" ? ` ${line.text}` : ` · ${line.text}`)}

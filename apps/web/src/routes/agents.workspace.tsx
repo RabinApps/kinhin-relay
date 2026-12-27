@@ -79,7 +79,7 @@ function PickWorkspaces({
         <CardHeader>
           <CardTitle>No workspace yet</CardTitle>
           <CardDescription>
-            An agent reads your workspaces, and installing the Kinhin Relay GitHub App on an account
+            An agent reads your workspaces, and installing the Kinhin Pro GitHub App on an account
             or org makes one. Install it, then connect the agent again.
           </CardDescription>
         </CardHeader>
@@ -119,7 +119,7 @@ function PickWorkspaces({
               >
                 <input
                   type="checkbox"
-                  className="size-4 accent-[var(--color-go)]"
+                  className="size-4 accent-[var(--color-brand)]"
                   checked={picked.has(workspace.id)}
                   onChange={() => toggle(workspace.id)}
                 />

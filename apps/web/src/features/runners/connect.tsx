@@ -79,7 +79,12 @@ export function ConnectLanding({
           viewBox="0 0 110 190"
           className="hidden h-[190px] w-[110px] shrink-0 sm:block"
         >
-          <path d="M0 95 C55 95 55 38 110 38" fill="none" className="stroke-go" strokeWidth="2" />
+          <path
+            d="M0 95 C55 95 55 38 110 38"
+            fill="none"
+            className="stroke-brand"
+            strokeWidth="2"
+          />
           <path
             d="M0 95 C55 95 55 152 110 152"
             fill="none"
@@ -97,7 +102,7 @@ export function ConnectLanding({
           <div className="relative">
             <span
               aria-hidden
-              className="absolute top-[-16px] bottom-1/2 left-[-20px] w-5 rounded-bl-lg border-b-2 border-l-2 border-go sm:hidden"
+              className="absolute top-[-16px] bottom-1/2 left-[-20px] w-5 rounded-bl-lg border-b-2 border-l-2 border-brand sm:hidden"
             />
             <RouteEnd
               on
@@ -206,7 +211,7 @@ export function ConnectCard({ onDismiss }: { onDismiss: () => void }) {
           href={`${DOCS_URL}/get-started/quickstart`}
           target="_blank"
           rel="noreferrer"
-          className="-mx-1 rounded-sm px-1 font-semibold text-go outline-none hover:text-go-hover focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          className="-mx-1 rounded-sm px-1 font-semibold text-brand-text outline-none hover:text-brand-hover focus-visible:ring-[3px] focus-visible:ring-ring/50"
         >
           See the quickstart
         </a>
@@ -232,7 +237,7 @@ function RouteEnd({
       <span
         className={cn(
           "flex size-11 shrink-0 items-center justify-center rounded-[10px] border",
-          on ? "border-go-edge bg-go-soft text-go" : "bg-card text-ink-2",
+          on ? "border-brand-edge bg-brand-soft text-brand-text" : "bg-card text-ink-2",
         )}
       >
         {icon}

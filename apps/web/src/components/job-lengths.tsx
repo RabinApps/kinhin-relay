@@ -38,7 +38,7 @@ export function JobLengths({ report }: { report: UsageReport }) {
     const from = lengths[i - 1]?.under ?? 0;
     const label = bucketLabel(from, under);
     const short = under !== null && under <= shortJobSeconds;
-    const color = short ? "var(--rr-run)" : "var(--rr-idle)";
+    const color = short ? "var(--brand-warn)" : "var(--brand-idle)";
 
     return {
       label,

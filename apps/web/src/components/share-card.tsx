@@ -2,6 +2,7 @@
 // tall, thin cards for a carousel, one number each. Drawn at a fixed size in the dashboard's own
 // styles (light or dark, as the dashboard is) and captured as PNGs by lib/chart-image.ts.
 import type { ReactNode } from "react";
+import { BrandRing } from "@/components/brand";
 import { ProviderMark, providerStyle } from "@/components/providers";
 import { seriesColor } from "@/components/stacked-bars";
 import { WorkspaceMark } from "@/components/workspace-menu";
@@ -88,7 +89,7 @@ function Heading({
 function Mark({ className }: { className?: string }) {
   return (
     <span className={cn("inline-flex shrink-0 items-center gap-2 font-semibold", className)}>
-      <img src="/runner-head.svg" alt="" className="size-6" />
+      <BrandRing className="size-6" />
       relay.kinhin.dev
     </span>
   );
@@ -351,7 +352,7 @@ function Headline({
   );
 }
 
-/** Each day's minutes as a calendar, Sunday first, darker green for busier days. */
+/** Each day's minutes as a calendar, Sunday first, stronger blue for busier days. */
 function Calendar({ data }: { data: CardData }) {
   const most = Math.max(1, ...data.daily.map((day) => day.minutes));
   const first = data.daily[0] ? new Date(`${data.daily[0].day}T12:00`).getDay() : 0;

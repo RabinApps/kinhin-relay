@@ -31,7 +31,7 @@ const PLATFORM_COLORS: Record<CatalogRow["platform"], string> = {
   arm: "var(--job-lint)",
   windows: "var(--job-build)",
   "windows-arm": "var(--job-other)",
-  macos: "var(--rr-ink-2)",
+  macos: "var(--brand-ink-2)",
   gpu: "var(--job-deploy)",
 };
 

@@ -90,8 +90,7 @@ export function destination(
   )
     return "api";
 
-  if (DASHBOARD_PAGES.has(first) || first === DASHBOARD_ASSETS || pathname === "/runner-head.svg")
-    return "dashboard";
+  if (DASHBOARD_PAGES.has(first) || first === DASHBOARD_ASSETS) return "dashboard";
 
   if (VITE_DEV_PATHS.has(first)) return "dashboard";
 

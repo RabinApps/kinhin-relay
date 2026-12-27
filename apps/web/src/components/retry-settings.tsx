@@ -65,7 +65,7 @@ export function RetrySettingsCard({
       <label className={cn("flex gap-3", editable && "cursor-pointer")}>
         <input
           type="checkbox"
-          className="mt-0.5 size-4 accent-[var(--color-go)]"
+          className="mt-0.5 size-4 accent-[var(--color-brand)]"
           checked={settings.enabled}
           disabled={disabled}
           onChange={(event) => void save({ ...settings, enabled: event.target.checked })}

@@ -170,7 +170,7 @@ export function RouterJobs({
           </div>
         ))}
       <p className="-mx-4 border-t px-4 py-2.5 text-xs text-muted-foreground">
-        Jobs show here once they run with the Kinhin Relay GitHub App installed.
+        Jobs show here once they run with the Kinhin Pro GitHub App installed.
       </p>
     </section>
   );
@@ -394,7 +394,7 @@ function Choice({
   return (
     <DropdownMenuItem disabled={disabled} onSelect={onSelect} className="text-[13px]">
       {children}
-      {checked && <CheckIcon aria-label="Selected" className="ml-auto text-go" />}
+      {checked && <CheckIcon aria-label="Selected" className="ml-auto text-brand-text" />}
     </DropdownMenuItem>
   );
 }

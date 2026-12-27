@@ -214,14 +214,14 @@ function AnalyticsCard({ offAt: loaded }: { offAt: Date | null }) {
         <label className="flex cursor-pointer gap-3">
           <input
             type="checkbox"
-            className="mt-0.5 size-4 accent-[var(--color-go)]"
+            className="mt-0.5 size-4 accent-[var(--color-brand)]"
             checked={on}
             disabled={pending}
             onChange={(e) => toggle(e.target.checked)}
           />
           <span className="grid gap-0.5">
             <span className="font-medium">
-              Share how you use Kinhin Relay
+              Share how you use Kinhin Pro
               {!on && loaded && (
                 <span className="font-normal text-muted-foreground">
                   {` · Off since ${formatDate(loaded)}`}
@@ -232,7 +232,7 @@ function AnalyticsCard({ offAt: loaded }: { offAt: Date | null }) {
               Page views and product events, by account ID. Never repo, runner or people names.{" "}
               <a
                 href={LEGAL_LINKS.privacy.href}
-                className="inline-flex items-center gap-0.5 text-go hover:text-go-hover"
+                className="inline-flex items-center gap-0.5 text-brand-text hover:text-brand-hover"
               >
                 Privacy Policy
                 <ArrowUpRightIcon aria-hidden className="size-3" />

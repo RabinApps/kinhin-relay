@@ -112,16 +112,16 @@ export function WorkspaceMenu({
     <DropdownMenu>
       <DropdownMenuTrigger
         className={cn(
-          "flex w-full min-w-0 items-center gap-2.5 rounded-lg border border-transparent px-2 py-1.5 text-left outline-none transition-colors hover:bg-sidebar-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 data-[state=open]:border-border data-[state=open]:bg-sidebar-accent sm:w-auto sm:max-w-full",
+          "flex w-full min-w-0 items-center gap-2.5 rounded-lg border bg-sidebar-accent px-2 py-1.5 text-left outline-none transition-colors hover:bg-secondary focus-visible:ring-[3px] focus-visible:ring-ring/50 data-[state=open]:bg-secondary",
           compact && "justify-center px-1",
         )}
         aria-label={compact ? `${workspace.name} menu` : undefined}
         disabled={switching}
       >
         <WorkspaceMark name={workspace.name} logo={workspace.logo} className="size-8 text-sm" />
-        <span className={cn("grid min-w-0 flex-1 leading-tight", compact && "hidden")}>
-          <span className="truncate text-[15px] font-semibold">{workspace.name}</span>
-          <span className="truncate text-xs text-muted-foreground">
+        <span className={cn("grid min-w-0 flex-1 gap-0.5 leading-tight", compact && "hidden")}>
+          <span className="truncate text-sm font-medium">{workspace.name}</span>
+          <span className="truncate font-mono text-[11.5px] text-muted-foreground">
             {user?.name ?? "Dev (auth disabled)"}
           </span>
         </span>
@@ -173,7 +173,7 @@ const devWorkspaces = [
 
 /**
  * The user's workspaces, one per GitHub account the App is installed on, plus "Add an
- * organization", which installs the App somewhere new. Orgs in an enterprise Kinhin Relay reads sit
+ * organization", which installs the App somewhere new. Orgs in an enterprise Kinhin Pro reads sit
  * under the enterprise's name. With one workspace there is nothing to switch to, so only "Add an
  * organization" shows.
  */
@@ -195,7 +195,7 @@ function WorkspaceList({
       <WorkspaceMark name={workspace.name} logo={workspace.logo} className="size-5 text-[11px]" />
       <span className="truncate">{workspace.name}</span>
       {workspace.id === current && (
-        <CheckIcon aria-label="Current workspace" className="ml-auto text-go" />
+        <CheckIcon aria-label="Current workspace" className="ml-auto text-brand-text" />
       )}
     </DropdownMenuItem>
   );
@@ -256,7 +256,7 @@ function EnterpriseMark({ avatar }: { avatar: string }) {
 
 /**
  * The workspace's logo: its GitHub account's avatar (#316), or a square with the first letter, in
- * Signal Green, when there's no avatar or it fails to load.
+ * brand blue, when there's no avatar or it fails to load.
  */
 export function WorkspaceMark({
   name,
@@ -288,7 +288,7 @@ export function WorkspaceMark({
     <span
       aria-hidden
       className={cn(
-        "grid shrink-0 place-items-center rounded-md border border-go-edge bg-go-soft font-bold text-go",
+        "grid shrink-0 place-items-center rounded-md border border-brand-edge bg-brand-soft font-bold text-brand-text",
         className,
       )}
     >

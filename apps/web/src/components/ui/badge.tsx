@@ -16,13 +16,12 @@ const badgeVariants = cva(
           "border-border text-foreground [a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
         ghost: "[a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
         link: "text-primary underline-offset-4 [a&]:hover:underline",
-        // kinhin-relay signals (apps/site/DESIGN.md): green = your machine /
-        // passed / live route, amber = minutes being spent / running.
-        go: "border-go-edge bg-go-soft text-foreground",
-        run: "border-run-edge bg-run/15 text-foreground",
+        // What the color means is in packages/brand/README.md.
+        pass: "border-pass-edge bg-pass-soft text-foreground",
+        warn: "border-warn-edge bg-warn-soft text-foreground",
         idle: "border-border text-muted-foreground",
-        // A paused machine: amber like a run, but dashed and unfilled, since nothing is running.
-        paused: "border-dashed border-run-edge text-run",
+        // A paused machine: like a warning, but dashed and unfilled, since someone chose it.
+        paused: "border-dashed border-warn-edge text-warn",
       },
     },
     defaultVariants: {

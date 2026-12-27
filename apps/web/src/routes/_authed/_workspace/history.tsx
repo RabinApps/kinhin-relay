@@ -317,7 +317,7 @@ function WorkflowRuns({ loaded }: { loaded: RunsReport }) {
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All runs</SelectItem>
-            <SelectItem value="routed">Routed by Kinhin Relay</SelectItem>
+            <SelectItem value="routed">Routed by Kinhin Pro</SelectItem>
           </SelectContent>
         </Select>
         <Select value={sort} onValueChange={onChoice(RUN_SORTS, setSort)}>
@@ -464,15 +464,11 @@ const RunRow = memo(function RunRow({
               <Tooltip>
                 <TooltipTrigger asChild>
                   <span className="shrink-0 text-muted-foreground">
-                    <RouteIcon
-                      role="img"
-                      aria-label="Routed by Kinhin Relay"
-                      className="size-3.5"
-                    />
+                    <RouteIcon role="img" aria-label="Routed by Kinhin Pro" className="size-3.5" />
                   </span>
                 </TooltipTrigger>
                 <TooltipContent className="grid max-w-64 gap-0.5 py-2">
-                  <span className="font-medium">Routed by Kinhin Relay</span>
+                  <span className="font-medium">Routed by Kinhin Pro</span>
                   <span className="opacity-80">
                     Your Router picked the runner for this run's jobs.
                   </span>
@@ -690,7 +686,7 @@ function WallTime({ run, bar = true }: { run: Run; bar?: boolean }) {
           <span
             className={cn(
               "absolute inset-y-0 left-0 rounded-full",
-              ms > run.usualMs ? "bg-run" : "bg-muted-foreground/60",
+              ms > run.usualMs ? "bg-warn" : "bg-muted-foreground/60",
             )}
             style={{ width: `${Math.min(ms / (2 * run.usualMs), 1) * 100}%` }}
           />
@@ -706,7 +702,7 @@ function Legend({ days, truncated }: { days: number; truncated: boolean }) {
     <div className="grid gap-2 text-xs text-muted-foreground">
       <p className="inline-flex items-center gap-1.5">
         <RouteIcon aria-hidden className="size-3.5" />
-        Routed by Kinhin Relay
+        Routed by Kinhin Pro
       </p>
       <p className="max-w-[62ch]">
         The bar under each time compares the run with its workflow's usual time, the p90 of its

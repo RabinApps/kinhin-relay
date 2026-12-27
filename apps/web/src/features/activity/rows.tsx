@@ -88,7 +88,7 @@ function sentence(item: ActivityItem) {
     case "machine.workspace_removed":
       return "was taken out of this workspace";
     case "machine.revoked":
-      return item.data.source === "github" ? "was removed from Kinhin Relay" : "was revoked";
+      return item.data.source === "github" ? "was removed from Kinhin Pro" : "was revoked";
     case "job.routed":
       return "routed a job";
     case "job.unroutable":
@@ -403,7 +403,7 @@ function StarterCell({ starters }: { starters: ActivityStarters }) {
 }
 
 const REASON_TONES = {
-  fallback: "text-run decoration-run/50",
+  fallback: "text-warn decoration-warn/50",
   info: "text-foreground/75 decoration-muted-foreground/60",
   failure: "text-destructive decoration-destructive/50",
 } as const;
@@ -487,7 +487,7 @@ export function EventRow({ item, now }: { item: ActivityItem; now: number }) {
           <Icon
             aria-hidden
             className={
-              item.type === "member.joined" ? `${ICON} text-go` : `${ICON} text-muted-foreground`
+              item.type === "member.joined" ? `${ICON} text-pass` : `${ICON} text-muted-foreground`
             }
           />
         }
@@ -505,7 +505,7 @@ export function EventRow({ item, now }: { item: ActivityItem; now: number }) {
       icon={
         <Icon
           aria-hidden
-          className={online ? `${ICON} text-go` : `${ICON} text-muted-foreground`}
+          className={online ? `${ICON} text-pass` : `${ICON} text-muted-foreground`}
         />
       }
       at={item.occurredAt}
@@ -624,7 +624,7 @@ export function SavingsLink({ savings }: { savings: FreeCheckSavings }) {
       className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
       title={`One billed minute per check or lint run${savings.savedCost > 0 ? `, ${money(savings.savedCost)}` : ""}. See usage.`}
     >
-      <Zap aria-hidden className="size-3.5 text-go" />
+      <Zap aria-hidden className="size-3.5 text-brand-text" />
       <span>
         Optimized checks saved {minutes(savings.checks)}{" "}
         {savings.checks === 1 ? "minute" : "minutes"} in {savings.days} days
@@ -671,7 +671,7 @@ export function CheckRow({
             className="flex items-center gap-1.5 text-foreground/75"
             title="Ran with no Actions runner, so GitHub billed no Actions minute"
           >
-            <Zap aria-hidden className="size-3.5 shrink-0 text-go" />
+            <Zap aria-hidden className="size-3.5 shrink-0 text-brand-text" />
             No runner
           </span>
         ),
@@ -711,9 +711,9 @@ export function CheckRow({
 }
 
 // A run whose relay failed fast because nothing in the runner order could take it, told as the jobs
-// that couldn't run: "Kinhin Relay dev / build and test couldn't run no idle machine with macOS ·
+// that couldn't run: "Kinhin Pro dev / build and test couldn't run no idle machine with macOS ·
 // repo". The relay itself isn't named: it's how routing works, not a job anyone thinks about. Until
-// GitHub reports the jobs skipped, it's the run: "Kinhin Relay dev couldn't run".
+// GitHub reports the jobs skipped, it's the run: "Kinhin Pro dev couldn't run".
 export function UnroutableRow({
   item,
   now,
@@ -768,7 +768,7 @@ const RETRY_REASONS = {
 
 const RETRY_RUNNERS = { any: "", same: " on the same runner", other: " on a different runner" };
 
-// A job the Router re-ran because its runner failed it: "Kinhin Relay dev / test was retried
+// A job the Router re-ran because its runner failed it: "Kinhin Pro dev / test was retried
 // because atticus-mbp went offline · repo".
 export function RetryRow({
   item,

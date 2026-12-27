@@ -152,12 +152,12 @@ export function OtherMachinesDialog({
                   key={machine.id}
                   className={cn(
                     "flex cursor-pointer gap-3 rounded-lg border px-3 py-3 text-sm hover:bg-accent/40",
-                    checked && "border-go-edge bg-go-soft",
+                    checked && "border-brand-edge bg-brand-soft",
                   )}
                 >
                   <input
                     type="checkbox"
-                    className="mt-0.5 size-4 accent-[var(--color-go)]"
+                    className="mt-0.5 size-4 accent-[var(--color-brand)]"
                     checked={checked}
                     onChange={() => toggle(machine.id)}
                   />

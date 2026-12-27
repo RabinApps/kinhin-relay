@@ -184,7 +184,7 @@ function BoatChecklist({ readiness, editable }: { readiness: BoatReadiness; edit
                 ? "Boat stopped accepting the connection. Connect it again."
                 : account
                   ? null
-                  : "Sign in or sign up on Boat. Kinhin Relay only reads your plan, limits and CI setup."
+                  : "Sign in or sign up on Boat. Kinhin Pro only reads your plan, limits and CI setup."
             }
             action={
               account ? null : connectButton(readiness.rejected ? "Reconnect Boat" : "Connect Boat")
@@ -228,12 +228,12 @@ function BoatChecklist({ readiness, editable }: { readiness: BoatReadiness; edit
           <div className="flex items-center gap-2 border-t pt-4 text-sm text-muted-foreground">
             {readiness.unreachable ? (
               <>
-                <TriangleAlertIcon aria-hidden className="size-4 text-run" />
+                <TriangleAlertIcon aria-hidden className="size-4 text-warn" />
                 Couldn't reach Boat just now. Trying again.
               </>
             ) : (
               <>
-                <LoaderCircleIcon aria-hidden className="size-4 animate-spin text-run" />
+                <LoaderCircleIcon aria-hidden className="size-4 animate-spin text-brand-text" />
                 Checking Boat every few seconds
               </>
             )}
@@ -262,7 +262,7 @@ function Step({
       <span
         className={cn(
           "flex size-5 shrink-0 items-center justify-center rounded-full border text-xs",
-          state === "done" && "border-go-edge bg-go-soft text-go",
+          state === "done" && "border-pass-edge bg-pass-soft text-pass",
           state === "waiting" && "text-muted-foreground",
         )}
       >

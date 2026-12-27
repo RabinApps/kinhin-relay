@@ -78,7 +78,7 @@ function TelemetrySettingsPage() {
         Send traces and job logs to an OpenTelemetry endpoint, and keep job logs in your own bucket.{" "}
         <a
           href={`${DOCS_URL}/dashboard/telemetry`}
-          className="inline-flex items-center gap-0.5 text-go hover:text-go-hover"
+          className="inline-flex items-center gap-0.5 text-brand-text hover:text-brand-hover"
         >
           What gets sent
           <ArrowUpRightIcon aria-hidden className="size-3" />

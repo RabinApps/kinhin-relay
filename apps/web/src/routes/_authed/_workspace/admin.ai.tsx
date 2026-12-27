@@ -45,7 +45,7 @@ const REASONS: Record<Extract<AiResult, { ok: false }>["reason"], string> = {
   failed: "The model call failed. Workers Logs has the error.",
 };
 
-const checkbox = "size-4 accent-[var(--color-go)]";
+const checkbox = "size-4 accent-[var(--color-brand)]";
 
 function AiPage() {
   const data = Route.useLoaderData();

@@ -123,7 +123,7 @@ function Delta({ pct, better, worse }: { pct: number | null; better: string; wor
   if (pct === 0) return <span className="text-muted-foreground">Same</span>;
 
   return (
-    <span className={pct < 0 ? "text-go" : "text-muted-foreground"}>
+    <span className={pct < 0 ? "text-pass" : "text-muted-foreground"}>
       {Math.abs(pct)}% {pct < 0 ? better : worse}
     </span>
   );
@@ -305,7 +305,7 @@ export function Results({
             <h3 className="font-semibold">By job</h3>
             <span className="flex items-center gap-4 text-xs text-muted-foreground">
               <span className="flex items-center gap-1.5">
-                <span className="inline-block size-2.5 rounded-[3px] bg-run/60" />
+                <span className="inline-block size-2.5 rounded-[3px] bg-warn/60" />
                 Waiting for a runner
               </span>
               <span className="flex items-center gap-1.5">
@@ -588,7 +588,7 @@ function Progress({
     <div className="grid gap-3 rounded-xl border bg-card px-4 py-3 text-sm">
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
         <div className="flex min-w-64 flex-1 items-start gap-2">
-          <ClockIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-run" />
+          <ClockIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-brand-text" />
           <div className="grid gap-0.5">
             <span className="font-medium">
               {left !== null ? `About ${about(left)} left` : "Working out the time left"}
@@ -628,7 +628,7 @@ function Progress({
               a.status === "done"
                 ? providerStyle(report.provider).bar
                 : a.attempt === finished + 1
-                  ? "animate-pulse bg-run/60"
+                  ? "animate-pulse bg-brand/60"
                   : "bg-raised-2",
             )}
           />
@@ -646,7 +646,7 @@ function LiveRun({ report, attempt }: { report: EvaluationReport; attempt: Attem
     <div className="rounded-xl border bg-card">
       <div className="flex flex-wrap items-baseline justify-between gap-2 px-4 pt-3 pb-2">
         <h3 className="flex items-center gap-2 font-semibold">
-          <LoaderCircleIcon aria-hidden className="size-4 animate-spin text-run" />
+          <LoaderCircleIcon aria-hidden className="size-4 animate-spin text-brand-text" />
           Run {attempt.attempt} now
           <span className="font-normal text-muted-foreground">
             {attempt.attempt === 1 ? "Cold cache" : "Warm"}
@@ -678,7 +678,7 @@ function LiveRun({ report, attempt }: { report: EvaluationReport; attempt: Attem
                 <CheckIcon aria-hidden className="size-3.5 text-muted-foreground" />
               )}
               {job.status === "running" && (
-                <LoaderCircleIcon aria-hidden className="size-3.5 animate-spin text-run" />
+                <LoaderCircleIcon aria-hidden className="size-3.5 animate-spin text-brand-text" />
               )}
               {job.status === "queued" && (
                 <CircleDashedIcon aria-hidden className="size-3.5 text-muted-foreground" />
@@ -730,7 +730,7 @@ function SplitCell({
         </span>
       </span>
       <span className="flex h-2 w-full overflow-hidden rounded-full bg-raised-2">
-        <span className="h-full bg-run/60" style={{ width: `${(split.waitMs / max) * 100}%` }} />
+        <span className="h-full bg-warn/60" style={{ width: `${(split.waitMs / max) * 100}%` }} />
         <span
           className={cn("h-full", barClass)}
           style={{ width: `${(split.runMs / max) * 100}%` }}
@@ -818,12 +818,14 @@ function RunsChart({ report, current }: { report: EvaluationReport; current: num
               <span
                 className={cn(
                   "flex w-full max-w-14 items-start justify-center rounded-t-md border-2 border-b-0 border-dashed pt-2",
-                  a.attempt === current ? "border-run/60 bg-run/10" : "border-ink-2/40 bg-raised",
+                  a.attempt === current
+                    ? "border-brand/60 bg-brand-soft"
+                    : "border-ink-2/40 bg-raised",
                 )}
                 style={{ height: `${((heights[a.attempt - 1] ?? 0) / max) * 100}%` }}
               >
                 {a.attempt === current && (
-                  <LoaderCircleIcon aria-hidden className="size-4 animate-spin text-run" />
+                  <LoaderCircleIcon aria-hidden className="size-4 animate-spin text-brand-text" />
                 )}
               </span>
             ) : (

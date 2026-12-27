@@ -49,7 +49,7 @@ export function UnroutableCard({
         className={cn(ROW, "text-left outline-none hover:bg-muted/60 focus-visible:bg-muted/60")}
       >
         <span aria-hidden className="flex size-5 shrink-0 items-center justify-center">
-          <span className="size-1.5 rounded-full bg-[var(--rr-del)]" />
+          <span className="size-1.5 rounded-full bg-[var(--brand-fail)]" />
         </span>
         <span className="min-w-0 flex-1 truncate">{plural(report.failed, "job")}</span>
         <ChevronDownIcon
@@ -70,7 +70,7 @@ export function UnroutableCard({
           <Link
             to="/activity"
             search={{ type: "job", result: "failed", days: UNROUTABLE_DAYS }}
-            className="text-sm text-go hover:text-go-hover"
+            className="text-sm text-brand-text hover:text-brand-hover"
           >
             See failed jobs in Activity
           </Link>

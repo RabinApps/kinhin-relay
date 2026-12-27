@@ -408,7 +408,7 @@ function SkipUnhealthyToggle({
     >
       <input
         type="checkbox"
-        className="mt-0.5 size-4 accent-[var(--color-go)]"
+        className="mt-0.5 size-4 accent-[var(--color-brand)]"
         checked={health.enabled}
         disabled={!editable || saving}
         onChange={(event) => void toggle(event.target.checked)}

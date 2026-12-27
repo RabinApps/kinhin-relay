@@ -196,7 +196,7 @@ function RunnerView({
 
 /**
  * A self-hosted runner's labels, as GitHub lists them: the ones a job's `runs-on` or `machine:`
- * matches, then the one Kinhin Relay added to route jobs to a runner added from GitHub.
+ * matches, then the one Kinhin Pro added to route jobs to a runner added from GitHub.
  */
 function Labels({ machine }: { machine: Machine }) {
   const labels = [
@@ -295,7 +295,7 @@ function Uptime({
             title={`${formatDateTime(start)} to ${
               end >= now - 60_000 ? "now" : formatDateTime(end)
             }`}
-            className="absolute inset-y-0 min-w-px bg-go"
+            className="absolute inset-y-0 min-w-px bg-brand"
             style={{
               left: `${((start - from) / span) * 100}%`,
               width: `${((end - start) / span) * 100}%`,
@@ -360,7 +360,7 @@ function Throughput({ report, phrase }: { report: RunnerReport; phrase: string }
                     />
                   )}
                   <span
-                    className={cn("block bg-go/70", bar.jobs === 0 && "h-px bg-border")}
+                    className={cn("block bg-brand/70", bar.jobs === 0 && "h-px bg-border")}
                     style={bar.jobs ? { height: `${(ok / most) * 100}%` } : undefined}
                   />
                 </div>
@@ -458,7 +458,7 @@ function RecentJobRow({
 }) {
   const wait = job.queuedAt === null ? null : job.startedAt - job.queuedAt;
   const run = job.completedAt - job.startedAt;
-  const longWait = isLongWait(wait) && "font-semibold text-run";
+  const longWait = isLongWait(wait) && "font-semibold text-warn";
 
   return (
     <tr

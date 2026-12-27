@@ -45,7 +45,7 @@ export function RunnersNow({
       <div className="grid gap-2">
         <Card
           className={cn(
-            "grid grid-cols-2 gap-0 divide-line-soft overflow-hidden py-0 transition-colors sm:grid-cols-4 sm:divide-x",
+            "grid grid-cols-2 gap-0 overflow-hidden py-0 transition-colors sm:grid-cols-4 sm:divide-x",
             stale && "text-muted-foreground",
           )}
         >
@@ -55,8 +55,8 @@ export function RunnersNow({
             detail={`${counts.running} of ${counts.total} ${counts.total === 1 ? "runner" : "runners"} busy`}
           >
             <div aria-hidden className="mt-2 flex h-1 overflow-hidden rounded-full bg-well">
-              <span className="bg-run" style={{ width: share(counts.running, counts.total) }} />
-              <span className="bg-go" style={{ width: share(counts.idle, counts.total) }} />
+              <span className="bg-brand" style={{ width: share(counts.running, counts.total) }} />
+              <span className="bg-pass" style={{ width: share(counts.idle, counts.total) }} />
             </div>
           </Tile>
           <Tile
@@ -120,7 +120,7 @@ export function RunnersNow({
                     <span
                       className={cn(
                         "flex min-w-0 items-center gap-1",
-                        reason.problem && "text-run",
+                        reason.problem && "text-warn",
                       )}
                     >
                       {reason.problem && (
@@ -244,10 +244,12 @@ function Tile({
   children?: ReactNode;
 }) {
   return (
-    <div className="min-w-0 px-4 py-3 [&:nth-child(-n+2)]:border-b sm:[&:nth-child(-n+2)]:border-b-0">
+    <div className="min-w-0 px-[18px] pt-[15px] pb-[18px] max-sm:odd:border-r [&:nth-child(-n+2)]:border-b sm:[&:nth-child(-n+2)]:border-b-0">
       <div className="text-sm text-muted-foreground">{label}</div>
-      <div className="mt-1 text-2xl font-semibold tabular-nums">{value}</div>
-      <div className="mt-0.5 truncate text-xs text-muted-foreground">{detail}</div>
+      <div className="mt-0.5 text-[28px] leading-9 font-bold tracking-[-0.03em] tabular-nums">
+        {value}
+      </div>
+      <div className="mt-1 truncate text-[13px] text-muted-foreground">{detail}</div>
       {children}
     </div>
   );
@@ -266,11 +268,11 @@ function JobList({
 }) {
   return (
     <section aria-label={title} className="grid content-start gap-3">
-      <h2 className="flex items-baseline gap-2 text-sm font-semibold">
+      <h2 className="flex items-baseline gap-2 text-[15.5px] font-medium">
         {title}
         <span className="font-normal text-muted-foreground tabular-nums">{count}</span>
       </h2>
-      <Card className="gap-0 divide-y divide-line-soft overflow-hidden py-0">
+      <Card className="gap-0 divide-y overflow-hidden py-0">
         {count ? children : <p className="px-4 py-3 text-sm text-muted-foreground">{empty}</p>}
       </Card>
     </section>
@@ -281,19 +283,19 @@ function JobList({
 // the job in History's run panel.
 function JobRow({ job, from, detail }: { job: LiveJob; from: number | null; detail: ReactNode }) {
   return (
-    <div className="flex min-w-0 items-center gap-3 px-4 py-2.5">
+    <div className="flex min-w-0 items-center gap-3 px-[18px] py-[11px]">
       <StatusIcon status={job.startedAt === null ? "queued" : "in_progress"} conclusion={null} />
       <div className="grid min-w-0 flex-1 gap-0.5">
         <RunLink
           run={job}
           job={job.id}
-          className="truncate text-sm hover:underline hover:underline-offset-2"
+          className="truncate text-[14.5px] font-semibold hover:underline hover:underline-offset-2"
         >
-          <span className="text-muted-foreground">{job.workflow ?? "Workflow"} / </span>
+          <span className="font-normal text-muted-foreground">{job.workflow ?? "Workflow"} / </span>
           {job.name}
         </RunLink>
         {/* Wraps on phones, so the runner and the wait reason read in full. */}
-        <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground sm:flex-nowrap">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-[13px] text-muted-foreground sm:flex-nowrap">
           {detail}
         </div>
       </div>
@@ -301,7 +303,7 @@ function JobRow({ job, from, detail }: { job: LiveJob; from: number | null; deta
         (job.startedAt !== null && job.typical ? (
           <Running job={job} startedAt={job.startedAt} />
         ) : (
-          <span className="shrink-0 text-sm text-muted-foreground tabular-nums">
+          <span className="shrink-0 font-mono text-[13px] tabular-nums">
             <Clock from={from} />
           </span>
         ))}
@@ -319,10 +321,10 @@ function Running({ job, startedAt }: { job: LiveJob; startedAt: number }) {
 
   return (
     <span className="grid shrink-0 justify-items-end gap-0.5 tabular-nums">
-      <span className={cn("text-sm text-muted-foreground", slow && "text-run")}>{clock(ran)}</span>
+      <span className={cn("font-mono text-[13px]", slow && "text-warn")}>{clock(ran)}</span>
       {text && (
         <span
-          className={cn("text-xs text-muted-foreground", slow && "text-run")}
+          className={cn("text-[13px] text-muted-foreground", slow && "text-warn")}
           title={`Usually takes ${clock(progress.typical.medianMs)} on this runner, from its last ${progress.typical.samples} successful runs`}
         >
           {text}

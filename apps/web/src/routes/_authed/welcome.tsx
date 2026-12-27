@@ -26,7 +26,7 @@ interface GitHubSearch {
 // Signed in, but no workspace yet (#320). Installing the GitHub App on an account or org is what
 // makes a workspace (#316), so this page points there. An install on an org by someone who isn't
 // its owner waits for an owner to approve it, and this is where they wait. The page leads with what
-// Kinhin Relay does for a job, so the install has a reason; a machine they've already connected
+// Kinhin Pro does for a job, so the install has a reason; a machine they've already connected
 // (#318) stands in for "your laptop".
 export const Route = createFileRoute("/_authed/welcome")({
   validateSearch: (search: JsonObject): GitHubSearch => ({
@@ -67,7 +67,7 @@ function WelcomePage() {
             <p className="text-balance text-muted-foreground">
               {requested
                 ? githubOutcomes.requested.message
-                : "Install the GitHub App and Kinhin Relay picks a runner for every job."}
+                : "Install the GitHub App and Kinhin Pro picks a runner for every job."}
             </p>
           </div>
 
@@ -108,13 +108,13 @@ function WelcomePage() {
   );
 }
 
-// One job's route, as Kinhin Relay would pick it: the person's own machine (named, if they've
+// One job's route, as Kinhin Pro would pick it: the person's own machine (named, if they've
 // connected one), with GitHub-hosted and Blacksmith behind it.
 function RoutePreview({ machine }: { machine?: Machine }) {
   return (
     <Card className="gap-0 overflow-hidden py-0" aria-label="Example: where a job runs">
       <div className="flex items-center gap-2 border-b px-4 py-3 font-mono text-xs text-muted-foreground">
-        <span aria-hidden className="size-1.5 rounded-full bg-run" />
+        <span aria-hidden className="size-1.5 rounded-full bg-brand" />
         ci / test · PR #482
       </div>
       <ol className="grid gap-2 p-3">
@@ -159,14 +159,14 @@ function Lane({
     <li
       className={cn(
         "flex items-center gap-3 rounded-lg border px-3 py-2.5 text-sm",
-        active ? "border-go-edge bg-go-soft" : "opacity-60",
+        active ? "border-brand-edge bg-brand-soft" : "opacity-60",
       )}
     >
       <span
         aria-hidden
         className={cn(
           "grid size-7 shrink-0 place-items-center rounded-md bg-well",
-          active && "text-go",
+          active && "text-brand-text",
         )}
       >
         {icon}
@@ -178,7 +178,7 @@ function Lane({
       <span
         className={cn(
           "shrink-0 text-xs font-semibold",
-          active ? "text-go" : "text-muted-foreground",
+          active ? "text-brand-text" : "text-muted-foreground",
         )}
       >
         {tag}

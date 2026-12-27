@@ -18,9 +18,11 @@ export function StatTile({
   noteTitle?: string;
 }) {
   return (
-    <Card className="gap-0 px-4 py-3">
+    <Card className="gap-0 px-[18px] py-[15px]">
       <div className="text-sm text-muted-foreground">{label}</div>
-      <div className="mt-1 text-2xl font-bold tabular-nums">{value}</div>
+      <div className="mt-0.5 text-[28px] leading-9 font-bold tracking-[-0.03em] tabular-nums">
+        {value}
+      </div>
       {detail && <div className="mt-0.5 text-sm text-muted-foreground">{detail}</div>}
       {note && (
         <div className="text-sm text-muted-foreground" title={noteTitle}>

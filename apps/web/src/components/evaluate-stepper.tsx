@@ -33,7 +33,7 @@ export function EvaluateStepper({ at, provider }: { at: number; provider: string
             <span
               className={cn(
                 "flex size-5 items-center justify-center rounded-full border text-xs tabular-nums",
-                i < at && "border-go-edge bg-go-soft text-go",
+                i < at && "border-pass-edge bg-pass-soft text-pass",
                 i === at && "border-foreground bg-foreground text-background",
               )}
             >

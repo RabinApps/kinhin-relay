@@ -86,7 +86,9 @@ function outcome(e: RecentEvaluation) {
 
 function StateIcon({ state }: { state: RecentEvaluation["state"] }) {
   if (ACTIVE_STATES.includes(state))
-    return <LoaderCircleIcon aria-label="Running" className="size-4 animate-spin text-run" />;
+    return (
+      <LoaderCircleIcon aria-label="Running" className="size-4 animate-spin text-brand-text" />
+    );
 
   if (state === "failed")
     return <TriangleAlertIcon aria-label="Failed" className="size-4 text-destructive" />;
@@ -94,7 +96,7 @@ function StateIcon({ state }: { state: RecentEvaluation["state"] }) {
   if (state === "cancelled")
     return <CircleSlashIcon aria-label="Stopped" className="size-4 text-muted-foreground" />;
 
-  return <CheckIcon aria-label="Done" className="size-4 text-go" />;
+  return <CheckIcon aria-label="Done" className="size-4 text-pass" />;
 }
 
 export function RecentEvaluations({

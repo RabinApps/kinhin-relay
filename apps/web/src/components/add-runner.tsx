@@ -119,7 +119,7 @@ type Loaded =
 
 /**
  * Picks self-hosted runners already registered in the workspace's connected org, or on its private
- * repos, and adds them. Kinhin Relay puts one label on each runner on GitHub; nothing changes on the
+ * repos, and adds them. Kinhin Pro puts one label on each runner on GitHub; nothing changes on the
  * machine.
  */
 export function GithubRunnersDialog({
@@ -451,7 +451,7 @@ function RunnerOption({
         <span>
           <span className="font-mono text-foreground">{runner.name}</span> already added
         </span>
-        <CheckIcon aria-hidden className="size-4 text-go" />
+        <CheckIcon aria-hidden className="size-4 text-pass" />
       </div>
     );
   const blocked = runner.blocked === "workflows";
@@ -461,12 +461,12 @@ function RunnerOption({
       className={cn(
         "flex gap-3 rounded-lg border px-3 py-3 text-sm",
         blocked ? "border-dashed text-muted-foreground" : "cursor-pointer hover:bg-accent/40",
-        checked && "border-go-edge bg-go-soft",
+        checked && "border-brand-edge bg-brand-soft",
       )}
     >
       <input
         type="checkbox"
-        className="mt-0.5 size-4 accent-[var(--color-go)]"
+        className="mt-0.5 size-4 accent-[var(--color-brand)]"
         checked={checked}
         disabled={blocked}
         onChange={onToggle}
@@ -478,8 +478,8 @@ function RunnerOption({
         </span>
         {runner.labels.length > 0 && <RunnerLabels labels={runner.labels} />}
         {blocked ? (
-          <span className="text-xs text-run">
-            Its group only allows selected workflows, so Kinhin Relay can't route to it yet.
+          <span className="text-xs text-warn">
+            Its group only allows selected workflows, so Kinhin Pro can't route to it yet.
           </span>
         ) : (
           runner.access && <span className="text-xs text-muted-foreground">{runner.access}</span>

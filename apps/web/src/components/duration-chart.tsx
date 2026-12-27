@@ -81,9 +81,9 @@ export type ChartPoint = {
 
 // `z` is the drawing order: failures last, so they sit on top where dots crowd.
 const RESULT: Record<Result, { label: string; adjective: string; color: string; z: number }> = {
-  success: { label: "Succeeded", adjective: "successful", color: "var(--rr-go)", z: 1 },
-  failed: { label: "Failed", adjective: "failed", color: "var(--rr-del)", z: 2 },
-  cancelled: { label: "Cancelled", adjective: "cancelled", color: "var(--rr-mute)", z: 0 },
+  success: { label: "Succeeded", adjective: "successful", color: "var(--brand-pass)", z: 1 },
+  failed: { label: "Failed", adjective: "failed", color: "var(--brand-fail)", z: 2 },
+  cancelled: { label: "Cancelled", adjective: "cancelled", color: "var(--brand-mute)", z: 0 },
 };
 
 /** Legend order, and bottom to top in a stacked bar. */
@@ -459,7 +459,7 @@ function ResultLegend({
   onPick?: (result: Result) => void;
 }) {
   return (
-    <ul className="flex flex-wrap gap-x-5 gap-y-1">
+    <ul className="flex flex-wrap gap-x-5 gap-y-1 sm:flex-nowrap">
       {RESULTS.map((result) => {
         const off = active ? active !== result : trend && result === "cancelled";
         const label = RESULT[result].label;
@@ -479,7 +479,7 @@ function ResultLegend({
             key={result}
             className={cn(
               "inline-flex items-center gap-1.5",
-              off && "opacity-60 [&_span]:text-muted-foreground",
+              off && "[&_span]:text-muted-foreground [&_svg]:opacity-60",
             )}
           >
             {onPick ? (
@@ -640,10 +640,10 @@ function yScale(max: number, step: number, exact = false) {
   return { top, ticks: Array.from({ length: Math.round(top / step) + 1 }, (_, i) => i * step) };
 }
 
-const BAND = { fill: "var(--rr-go)", fillOpacity: 0.2 };
+const BAND = { fill: "var(--brand-pass)", fillOpacity: 0.2 };
 
 const LINE = {
-  stroke: "var(--rr-go)",
+  stroke: "var(--brand-pass)",
   strokeWidth: 1.75,
   fill: "none",
   strokeLinejoin: "round",
@@ -894,7 +894,7 @@ function TrendHover({ rows }: { rows: TrendRow[] }) {
     <ZIndexLayer zIndex={1200}>
       <g pointerEvents="none">
         {row.point.result !== "success" && row.near !== undefined && (
-          <circle cx={hx} cy={Number(y(row.near.median))} r={3} fill="var(--rr-go)" />
+          <circle cx={hx} cy={Number(y(row.near.median))} r={3} fill="var(--brand-pass)" />
         )}
         <circle
           cx={hx}

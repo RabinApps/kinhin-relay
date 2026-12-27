@@ -32,7 +32,7 @@ import { usePageTitle } from "@/lib/page-title";
 import { type JsonObject, jsonText } from "@kinhin-relay/api-types";
 
 // Where `kinhin-relay connect` sends the browser: /device?user_code=ABCDEFGH&name=<hostname>.
-// It doubles as onboarding for someone who has never used Kinhin Relay, so the CLI's one link
+// It doubles as onboarding for someone who has never used Kinhin Pro, so the CLI's one link
 // walks them through every step and back here each time:
 //
 // 1. Connect GitHub, one click (#221). Signed out, the GitHub step is "Continue with GitHub": one
@@ -172,7 +172,7 @@ function DevicePage() {
   return (
     <main className="grid min-h-screen place-items-center p-4">
       <div className="flex w-full max-w-sm flex-col items-center gap-6">
-        <Link to="/" aria-label="kinhin-relay home" className="rounded-md">
+        <Link to="/" aria-label="Kinhin Pro home" className="rounded-md">
           <Brand />
         </Link>
         {loaded.kind === "enter" && <EnterCode />}
@@ -309,7 +309,7 @@ function Steps({ current }: { current: Step }) {
               <span
                 className={cn(
                   "grid size-5 place-items-center rounded-full border font-mono text-[11px]",
-                  done && "border-go-edge bg-go-soft text-foreground",
+                  done && "border-pass-edge bg-pass-soft text-foreground",
                   active && "border-foreground",
                 )}
               >
@@ -399,7 +399,7 @@ function SignInStep() {
     <Card className="w-full">
       <CardHeader>
         <CardTitle>Connect GitHub</CardTitle>
-        <CardDescription>Sign up and install the Kinhin Relay GitHub App.</CardDescription>
+        <CardDescription>Sign up and install the Kinhin Pro GitHub App.</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         <Button asChild size="lg" className="w-full font-bold">
@@ -437,7 +437,7 @@ function ConnectGitHubStep({ outcome }: { outcome?: GitHubOutcome }) {
       <CardHeader>
         <CardTitle>Connect GitHub</CardTitle>
         <CardDescription>
-          Install the Kinhin Relay GitHub App on the org or personal account whose jobs this machine
+          Install the Kinhin Pro GitHub App on the org or personal account whose jobs this machine
           should run. GitHub sends you back here afterwards.
         </CardDescription>
       </CardHeader>
@@ -445,7 +445,7 @@ function ConnectGitHubStep({ outcome }: { outcome?: GitHubOutcome }) {
         {outcome && outcome !== "connected" && outcome !== "updated" && (
           <p
             role="status"
-            className="rounded-md border border-run-edge bg-run/15 px-3 py-2 text-sm"
+            className="rounded-md border border-warn-edge bg-warn-soft px-3 py-2 text-sm"
           >
             {githubOutcomes[outcome].message}
           </p>
@@ -551,7 +551,7 @@ function ApproveStep({
           {outcome === "connected" && (
             <p
               role="status"
-              className="rounded-md border border-go-edge bg-go-soft px-3 py-2 text-sm"
+              className="rounded-md border border-pass-edge bg-pass-soft px-3 py-2 text-sm"
             >
               GitHub account connected.
             </p>
@@ -559,7 +559,7 @@ function ApproveStep({
           {awaitingInstall && (
             <p
               role="status"
-              className="rounded-md border border-run-edge bg-run/15 px-3 py-2 text-sm"
+              className="rounded-md border border-warn-edge bg-warn-soft px-3 py-2 text-sm"
             >
               Waiting on an org owner to accept the GitHub App install. You can approve now; jobs
               start reaching this machine once they do.
@@ -646,7 +646,7 @@ function WorkspacePicker({
           >
             <input
               type="checkbox"
-              className="size-4 accent-[var(--color-go)]"
+              className="size-4 accent-[var(--color-brand)]"
               checked={picked.has(workspace.id)}
               onChange={() => onToggle(workspace.id)}
             />

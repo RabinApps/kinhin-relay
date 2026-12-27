@@ -194,7 +194,7 @@ const columns = column.columns([
       info: <p>How long the job waited from queued until a runner picked it up.</p>,
     },
     cell: ({ row: { original: job } }) => (
-      <span className={cn(isLongWait(job.waitMs) && "font-semibold text-run")}>
+      <span className={cn(isLongWait(job.waitMs) && "font-semibold text-warn")}>
         {elapsed(job.waitMs)}
       </span>
     ),
@@ -333,7 +333,7 @@ function ConclusionText({ conclusion }: { conclusion: string | null }) {
       className={cn(
         "capitalize",
         conclusion === "success"
-          ? "text-go"
+          ? "text-pass"
           : isFailure(conclusion)
             ? "text-destructive"
             : "text-muted-foreground",

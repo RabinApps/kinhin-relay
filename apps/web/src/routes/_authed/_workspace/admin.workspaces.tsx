@@ -79,7 +79,7 @@ function WorkspacesPage() {
           <label className="flex w-fit cursor-pointer items-center gap-2">
             <input
               type="checkbox"
-              className="size-4 accent-[var(--color-go)]"
+              className="size-4 accent-[var(--color-brand)]"
               checked={showInternal}
               onChange={(event) => setShowInternal(event.target.checked)}
             />
@@ -282,12 +282,12 @@ const STICKINESS_ORDER: Record<StickinessState, number> = {
 
 const STICKINESS: Record<
   StickinessState,
-  { label: string; variant: "go" | "outline" | "run" | "idle" }
+  { label: string; variant: "pass" | "outline" | "warn" | "idle" }
 > = {
   trying: { label: "Trying", variant: "outline" },
-  adopted: { label: "Adopted", variant: "go" },
+  adopted: { label: "Adopted", variant: "pass" },
   trial_abandoned: { label: "Abandoned", variant: "idle" },
-  removed: { label: "Removed", variant: "run" },
+  removed: { label: "Removed", variant: "warn" },
 };
 
 /** The state's label, with why in a tooltip. */
@@ -354,9 +354,9 @@ function SetupDots({ steps }: { steps: SetupStep[] }) {
                   className={cn(
                     "size-2.5 rounded-full border",
                     step.at
-                      ? "border-go bg-go"
+                      ? "border-pass bg-pass"
                       : step.stuck
-                        ? "border-run bg-run"
+                        ? "border-warn bg-warn"
                         : "border-muted-foreground/50",
                   )}
                 />

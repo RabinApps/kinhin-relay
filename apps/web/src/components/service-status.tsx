@@ -20,10 +20,10 @@ const LABELS: Record<ServiceState, string> = {
 };
 
 const DOT: Record<ServiceState, string> = {
-  operational: "bg-go",
-  degraded: "bg-run",
+  operational: "bg-pass",
+  degraded: "bg-warn",
   downtime: "bg-destructive",
-  maintenance: "bg-run",
+  maintenance: "bg-warn",
 };
 
 /** How often an open dashboard asks again. The API caches Better Stack's answer for a minute. */
@@ -35,7 +35,7 @@ function upstreamLabel({ name, state }: UpstreamStatus) {
 }
 
 /**
- * Kinhin Relay's own status from GET /api/status (status.kinhin.dev, read by the API), and the
+ * Kinhin Pro's own status from GET /api/status (status.kinhin.dev, read by the API), and the
  * worst upstream service with trouble. Until the first answer, and when the status page can't be
  * read, it reads as operational: a missing status never puts a banner up.
  */
@@ -70,7 +70,7 @@ export function StatusDot({ state, className }: { state: ServiceState; className
 }
 
 /**
- * The sidebar's status row: a dot and the short state, linking to the status page. Kinhin Relay's
+ * The sidebar's status row: a dot and the short state, linking to the status page. Kinhin Pro's
  * own trouble comes first; while it's operational, an upstream outage shows as degraded.
  */
 export function StatusLink({ className }: { className?: string }) {
@@ -96,7 +96,7 @@ export function StatusLink({ className }: { className?: string }) {
 
 /**
  * A thin bar over every page while something is wrong, with the incident's title. While
- * Kinhin Relay is operational and an upstream service isn't, the bar names that service instead.
+ * Kinhin Pro is operational and an upstream service isn't, the bar names that service instead.
  */
 export function StatusBanner() {
   const { state, incident, upstream } = useServiceStatus();
@@ -107,7 +107,7 @@ export function StatusBanner() {
     return (
       <a
         href={STATUS_URL}
-        className="flex items-center gap-2.5 border-b border-run/30 bg-run/10 px-4 py-2 text-[13px] transition-colors hover:bg-run/15 sm:px-8"
+        className="flex items-center gap-2.5 border-b border-warn/30 bg-warn-soft px-4 py-2 text-[13px] transition-colors hover:bg-warn-soft sm:px-8"
       >
         <StatusDot state="degraded" />
         <span className="min-w-0 flex-1 truncate">
@@ -132,7 +132,7 @@ export function StatusBanner() {
         "flex items-center gap-2.5 border-b px-4 py-2 text-[13px] transition-colors sm:px-8",
         state === "downtime"
           ? "border-destructive/30 bg-destructive/10 hover:bg-destructive/15"
-          : "border-run/30 bg-run/10 hover:bg-run/15",
+          : "border-warn/30 bg-warn-soft hover:bg-warn-soft",
       )}
     >
       <StatusDot state={state} />

@@ -59,8 +59,8 @@ function GitHubSettingsPage() {
   return (
     <section>
       <PageHeader className="max-w-3xl" title="GitHub">
-        {workspace.name} is the Kinhin Relay GitHub App installed on this account. Its repos' jobs
-        are what this workspace routes.
+        {workspace.name} is the Kinhin Pro GitHub App installed on this account. Its repos' jobs are
+        what this workspace routes.
       </PageHeader>
       <div className="grid max-w-3xl gap-4">
         {github && <GitHubNotice outcome={github} />}
@@ -74,7 +74,7 @@ function GitHubSettingsPage() {
           <CardHeader className="px-4">
             <CardTitle className="text-sm">Installation</CardTitle>
             <CardDescription>
-              Choose which repos Kinhin Relay sees, or uninstall it, on GitHub. Uninstalling deletes
+              Choose which repos Kinhin Pro sees, or uninstall it, on GitHub. Uninstalling deletes
               this workspace.
             </CardDescription>
           </CardHeader>
@@ -116,7 +116,7 @@ function GitHubNotice({ outcome }: { outcome: GitHubOutcome }) {
       role="status"
       className={cn(
         "flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl border px-4 py-3 text-sm",
-        tone === "go" ? "border-go-edge bg-go-soft" : "border-run-edge bg-run/15",
+        tone === "pass" ? "border-pass-edge bg-pass-soft" : "border-warn-edge bg-warn-soft",
       )}
     >
       <p className="min-w-0 flex-1 basis-60">{message}</p>
@@ -164,9 +164,9 @@ function ConnectedOrg({
         </OrgName>
         <div className="flex items-center gap-2">
           {suspendedAt ? (
-            <Badge variant="run">Suspended</Badge>
+            <Badge variant="warn">Suspended</Badge>
           ) : (
-            <Badge variant="go">Active</Badge>
+            <Badge variant="pass">Active</Badge>
           )}
           <Button asChild variant="outline" size="xs">
             <a
@@ -321,7 +321,7 @@ function RepoChecksRow({ repo, lintAvailable }: { repo: RepoChecks; lintAvailabl
       </div>
       {repo.error ? (
         <p className="flex gap-1.5 text-muted-foreground">
-          <TriangleAlert aria-hidden className="mt-0.5 size-3.5 shrink-0 text-run" />
+          <TriangleAlert aria-hidden className="mt-0.5 size-3.5 shrink-0 text-warn" />
           <span>
             The file is invalid, so the PR title check fails with this reason: {repo.error}
           </span>
@@ -332,7 +332,7 @@ function RepoChecksRow({ repo, lintAvailable }: { repo: RepoChecks; lintAvailabl
         <ul className="flex flex-wrap gap-x-4 gap-y-1">
           {labels.map((label) => (
             <li key={label} className="flex items-center gap-1.5">
-              <CircleCheck aria-hidden className="size-3.5 text-go" />
+              <CircleCheck aria-hidden className="size-3.5 text-pass" />
               {label}
             </li>
           ))}
@@ -413,7 +413,7 @@ function UsageMeter({ label, bucket }: { label: string; bucket: RateLimitBucket 
         className="h-1.5 overflow-hidden rounded-full bg-raised-2"
       >
         <div
-          className={cn("h-full rounded-full", share >= 0.8 ? "bg-run" : "bg-go")}
+          className={cn("h-full rounded-full", share >= 0.8 ? "bg-warn" : "bg-brand")}
           style={{ width: `${Math.max(share * 100, bucket.used ? 1 : 0)}%` }}
         />
       </div>

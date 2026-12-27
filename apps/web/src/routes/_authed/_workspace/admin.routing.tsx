@@ -25,9 +25,9 @@ export const Route = createFileRoute("/_authed/_workspace/admin/routing")({
 });
 
 const OUTCOMES = [
-  { key: "routed", label: "Got a runner", color: "var(--rr-go)" },
-  { key: "queued", label: "Queued for a machine", color: "var(--rr-run)" },
-  { key: "unroutable", label: "Couldn't route", color: "var(--rr-del)" },
+  { key: "routed", label: "Got a runner", color: "var(--brand-pass)" },
+  { key: "queued", label: "Queued for a machine", color: "var(--brand-warn)" },
+  { key: "unroutable", label: "Couldn't route", color: "var(--brand-fail)" },
 ] as const;
 
 const share = (part: number, whole: number) =>
@@ -368,7 +368,7 @@ function Reasons({ health }: { health: RoutingHealth }) {
                   className="h-2 rounded-full"
                   style={{
                     width: `${(reason.count / max) * 100}%`,
-                    background: reason.kind === "setup" ? "var(--rr-mute)" : "var(--rr-del)",
+                    background: reason.kind === "setup" ? "var(--brand-mute)" : "var(--brand-fail)",
                   }}
                 />
               </div>
@@ -396,9 +396,9 @@ function BacklogChart({ health }: { health: RoutingHealth }) {
       description="Most jobs waiting for a machine at once (bars), and p95 wait to start (dots)."
       legend={
         <div className="flex flex-wrap gap-3">
-          <Swatch color="var(--rr-run)" label="Waiting" />
+          <Swatch color="var(--brand-warn)" label="Waiting" />
           <Swatch color="var(--foreground)" label="p95 wait" />
-          <Swatch color="var(--rr-del)" label="15m" line />
+          <Swatch color="var(--brand-fail)" label="15m" line />
         </div>
       }
     >
@@ -418,7 +418,7 @@ function BacklogChart({ health }: { health: RoutingHealth }) {
               className="pointer-events-none absolute inset-x-0 border-t border-dashed"
               style={{
                 bottom: `${(LONG_WAIT_MS / rightTop) * 100}%`,
-                borderColor: "var(--rr-del)",
+                borderColor: "var(--brand-fail)",
               }}
             />
             {health.buckets.map((bucket, i) => (
@@ -435,8 +435,8 @@ function BacklogChart({ health }: { health: RoutingHealth }) {
                     className="w-full rounded-t-[2px]"
                     style={{
                       height: `${(bucket.peakWaiting / left.top) * 100}%`,
-                      background: "color-mix(in oklab, var(--rr-run) 45%, transparent)",
-                      borderTop: "2px solid var(--rr-run)",
+                      background: "color-mix(in oklab, var(--brand-warn) 45%, transparent)",
+                      borderTop: "2px solid var(--brand-warn)",
                     }}
                   />
                 )}
@@ -457,7 +457,7 @@ function BacklogChart({ health }: { health: RoutingHealth }) {
                   {
                     label: "Most waiting at once",
                     value: exact(hovered.peakWaiting),
-                    color: "var(--rr-run)",
+                    color: "var(--brand-warn)",
                   },
                   {
                     label: "p95 wait",
@@ -513,7 +513,7 @@ function Workspaces({ health }: { health: RoutingHealth }) {
                   <td className="py-2.5 pr-3 text-right">{exact(w.relays)}</td>
                   <td
                     className="py-2.5 pr-3 text-right"
-                    style={w.unroutable > 0 ? { color: "var(--rr-del)" } : undefined}
+                    style={w.unroutable > 0 ? { color: "var(--brand-fail)" } : undefined}
                   >
                     {exact(w.unroutable)}
                   </td>
@@ -522,7 +522,7 @@ function Workspaces({ health }: { health: RoutingHealth }) {
                     className="py-2.5 pr-3 text-right"
                     style={
                       w.p95WaitMs !== null && w.p95WaitMs >= LONG_WAIT_MS
-                        ? { color: "var(--rr-run)", fontWeight: 600 }
+                        ? { color: "var(--brand-warn)", fontWeight: 600 }
                         : undefined
                     }
                   >
