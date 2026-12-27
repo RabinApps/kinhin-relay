@@ -3,6 +3,7 @@
 //! turns them into requests and reads the gateway's frames back into them. The gateway side stays
 //! in TypeScript.
 
+use crate::forge_runner::ForgeRunner;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -74,6 +75,9 @@ pub struct Hello {
     pub isolated: Option<Place>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub vm: Option<VmSize>,
+    /// The other forges whose jobs this machine runs, as capabilities such as `forge:gitea`.
+    #[serde(skip)]
+    pub forges: Vec<&'static str>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -191,6 +195,7 @@ fn connect_payload(hello: &Hello) -> Value {
     if hello.rotates_token {
         capabilities.insert(0, "rotatesToken");
     }
+    capabilities.extend(&hello.forges);
     json!({
         "protocol": PROTOCOL_VERSION,
         "machineId": hello.machine_id,
@@ -241,6 +246,16 @@ pub enum GatewayMessage {
         #[serde(default)]
         isolated: bool,
         /// Read with `RunJob::read`, so a job the CLI can't read never refuses the run.
+        #[serde(default)]
+        job: Option<Value>,
+    },
+    /// Another forge's job: start that forge's own runner for one job.
+    RunForge {
+        #[serde(rename = "routeId")]
+        route_id: String,
+        runner: ForgeRunner,
+        #[serde(default)]
+        isolated: bool,
         #[serde(default)]
         job: Option<Value>,
     },
@@ -338,6 +353,26 @@ fn read_item(item: &Value) -> Option<Result<GatewayMessage, (&'static str, Strin
                 job: item.get("job").cloned(),
             }
         }
+        "run_forge" => {
+            // The reason never quotes the item, which holds the runner's token.
+            let runner = item
+                .get("runner")
+                .and_then(|r| serde_json::from_value(r.clone()).ok());
+            let (Some(route_id), Some(runner)) =
+                (text("routeId").filter(|id| !id.is_empty()), runner)
+            else {
+                return Some(Err((
+                    "invalid_message",
+                    "a run_forge needs routeId and a runner this version can read".into(),
+                )));
+            };
+            GatewayMessage::RunForge {
+                route_id,
+                runner,
+                isolated: text("poolId").as_deref() == Some(VM_POOL),
+                job: item.get("job").cloned(),
+            }
+        }
         "paused" => GatewayMessage::Paused {
             paused: item.get("paused").and_then(Value::as_bool).unwrap_or(false),
             by: text("by"),
@@ -392,6 +427,7 @@ mod tests {
                 cache_gb: 10,
                 docker_cache_gb: 0,
             }),
+            forges: vec!["forge:gitea"],
         }
     }
 
@@ -416,7 +452,7 @@ mod tests {
                         "vm": { "cpus": 4, "memoryGb": 8, "cacheGb": 10, "dockerCacheGb": 0 },
                     },
                 ],
-                "capabilities": ["rotatesToken", "hearsWaiting"],
+                "capabilities": ["rotatesToken", "hearsWaiting", "forge:gitea"],
             })
         );
     }
@@ -491,6 +527,36 @@ mod tests {
             &messages[3],
             GatewayMessage::Waiting { jobs: 1, .. }
         ));
+    }
+
+    #[test]
+    fn reads_another_forges_run_without_showing_its_token() {
+        let mut item = json!({
+            "type": "run_forge", "routeId": "r1", "poolId": "host",
+            "runner": { "forge": "gitea", "server": "https://git.example.com", "id": "7",
+                        "uuid": "u-1", "token": "s3cret-token", "name": "relay-r1", "label": "rr-r1" },
+            "job": { "name": "test", "workflow": null, "repo": "acme/app",
+                     "url": "https://git.example.com/acme/app/actions/runs/1", "runAttempt": 1,
+                     "typicalMs": null },
+        });
+        let messages = parse_gateway(&chunk(json!([item]))).unwrap();
+        assert!(!format!("{messages:?}").contains("s3cret"));
+        let GatewayMessage::RunForge {
+            runner,
+            isolated,
+            job,
+            ..
+        } = &messages[0]
+        else {
+            panic!("a run_forge");
+        };
+        assert_eq!(runner.token, "s3cret-token");
+        assert!(!isolated);
+        assert!(RunJob::read(job.clone()).is_some());
+        item["runner"]["forge"] = "s3cret-token".into();
+        let (code, reason) = parse_gateway(&chunk(json!([item]))).unwrap_err();
+        assert_eq!(code, "invalid_message");
+        assert!(!reason.contains("s3cret"));
     }
 
     #[test]

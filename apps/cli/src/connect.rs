@@ -1,10 +1,11 @@
 //! `kinhin-relay connect`: signs in when needed, gets the runner ready, and keeps the machine
 //! online, and `kinhin-relay login`.
 
-use crate::connection::{self, End, Report, Run, RunJob};
+use crate::connection::{self, End, Report, Run, RunJob, Runner};
 use crate::credentials::{self, Credentials};
 use crate::error::Error;
 use crate::events::{self, Event};
+use crate::forge_runner;
 use crate::install::{self, Installed};
 use crate::job;
 use crate::login;
@@ -258,17 +259,22 @@ async fn connect_machine(args: &Args, slots: u32) -> Result<Option<i32>, Error> 
         slots,
         isolated: None,
         vm: None,
+        forges: forge_runner::capabilities(&std::env::var_os("PATH").unwrap_or_default()),
     };
     let run_job: RunJob = {
         let current = current.clone();
+        let runners = runners.clone();
         Arc::new(move |run: Run, slot: u32, report: Report| {
             let current = current.clone();
+            let runners = runners.clone();
             Box::pin(async move {
                 // This machine has no VMs, so it never runs a job sent for one.
-                let dir = if run.isolated {
-                    None
-                } else {
-                    current.lock().unwrap().host.get(slot as usize - 1).cloned()
+                let dir = match run.runner {
+                    _ if run.isolated => None,
+                    Runner::GitHub { .. } => {
+                        current.lock().unwrap().host.get(slot as usize - 1).cloned()
+                    }
+                    Runner::Forge(_) => Some(runners.join(format!("forge-slot-{slot}"))),
                 };
                 let Some(dir) = dir else {
                     report(JobUpdate {
@@ -288,7 +294,7 @@ async fn connect_machine(args: &Args, slots: u32) -> Result<Option<i32>, Error> 
                     (String::new(), String::new())
                 };
                 current.lock().unwrap().running += 1;
-                job::run(dir, run, slot, prefix, report, note).await;
+                job::run(dir, &runners, run, slot, prefix, report, note).await;
                 current.lock().unwrap().running -= 1;
             })
         })

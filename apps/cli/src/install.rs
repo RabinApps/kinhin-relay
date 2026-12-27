@@ -59,7 +59,7 @@ pub fn is_newer(a: &str, b: &str) -> bool {
     version_key(a) > version_key(b)
 }
 
-fn is_sha256(text: &str) -> bool {
+pub fn is_sha256(text: &str) -> bool {
     text.len() == 64 && text.bytes().all(|b| b.is_ascii_hexdigit())
 }
 
@@ -215,6 +215,45 @@ pub fn ensure(root: &Path, log: &dyn Fn(&str)) -> Result<Installed, Error> {
     })
 }
 
+/// Downloads a file and checks it against its SHA-256. One that doesn't match stays on disk, so
+/// callers download into a temporary place.
+pub fn fetch_checked(url: &str, to: &Path, sha256: &str) -> Result<(), Error> {
+    let io = |e: std::io::Error| Error::new("RUNNER_DOWNLOAD", e.to_string());
+    let response = agent().get(url).call().map_err(unreachable)?;
+    let mut reader = response.into_body().into_reader();
+    let mut file = std::fs::File::create(to).map_err(io)?;
+    let mut hash = Sha256::new();
+    let mut buffer = vec![0; 64 * 1024];
+    loop {
+        let n = reader.read(&mut buffer).map_err(io)?;
+        if n == 0 {
+            break;
+        }
+        hash.update(&buffer[..n]);
+        file.write_all(&buffer[..n]).map_err(io)?;
+    }
+    if format!("{:x}", hash.finalize()) != sha256 {
+        return Err(Error::new(
+            "RUNNER_CHECKSUM",
+            "The runner download failed SHA-256 verification.",
+        ));
+    }
+    Ok(())
+}
+
+/// A small text file, such as a release's checksums.
+pub fn fetch_text(url: &str) -> Result<String, Error> {
+    let mut response = agent().get(url).call().map_err(unreachable)?;
+    response.body_mut().read_to_string().map_err(unreachable)
+}
+
+fn unreachable(e: ureq::Error) -> Error {
+    Error::new(
+        "RUNNER_DOWNLOAD",
+        format!("Runner download failed ({e}). Check network access."),
+    )
+}
+
 /// Downloads, checks and unpacks one runner version into <root>/<version>.
 pub fn install(root: &Path, download: &Download) -> Result<(), Error> {
     let io = |e: std::io::Error| Error::new("RUNNER_DOWNLOAD", e.to_string());
@@ -227,31 +266,7 @@ pub fn install(root: &Path, download: &Download) -> Result<(), Error> {
     std::fs::create_dir(&temp).map_err(io)?;
     let result = (|| {
         let archive = temp.join("runner.tar.gz");
-        let response = agent().get(&download.url).call().map_err(|e| {
-            Error::new(
-                "RUNNER_DOWNLOAD",
-                format!("Runner download failed ({e}). Check network access."),
-            )
-        })?;
-        let mut reader = response.into_body().into_reader();
-        let mut file = std::fs::File::create(&archive).map_err(io)?;
-        let mut hash = Sha256::new();
-        let mut buffer = vec![0; 64 * 1024];
-        loop {
-            let n = reader.read(&mut buffer).map_err(io)?;
-            if n == 0 {
-                break;
-            }
-            hash.update(&buffer[..n]);
-            file.write_all(&buffer[..n]).map_err(io)?;
-        }
-        let digest = format!("{:x}", hash.finalize());
-        if digest != download.sha256 {
-            return Err(Error::new(
-                "RUNNER_CHECKSUM",
-                "The runner archive failed SHA-256 verification.",
-            ));
-        }
+        fetch_checked(&download.url, &archive, &download.sha256)?;
         let unpacked = temp.join("runner");
         create_private_dir(&unpacked).map_err(io)?;
         let status = std::process::Command::new("tar")
