@@ -39,6 +39,7 @@ import {
   WaypointsIcon,
   WebhookIcon,
 } from "lucide-react";
+import type { FlagKey } from "@kinhin-relay/api-types";
 import { lazy, type ReactNode, Suspense, useEffect, useMemo, useState } from "react";
 import { SectionBoundary } from "@/components/error-boundary";
 import { FeedbackPopover } from "@/components/feedback-popover";
@@ -189,6 +190,8 @@ type NavItem = {
   tabs?: readonly Tab<string>[];
   /** The setup step this page is for, marked in the sidebar until it's done. */
   setup?: SetupStep;
+  /** Only listed while this flag is on. */
+  flag?: FlagKey;
 };
 
 const nav = [
@@ -230,6 +233,7 @@ const settingsNav = [
     label: "Connections",
     items: [
       { to: "/settings/github", label: "GitHub", icon: GithubIcon },
+      { to: "/settings/connections", label: "Git servers", icon: ServerIcon, flag: "forges" },
       { to: "/settings/providers", label: "Providers", icon: CloudIcon },
       { to: "/settings/telemetry", label: "Telemetry", icon: RadioTowerIcon },
     ],
@@ -242,7 +246,7 @@ const settingsNav = [
       { to: "/settings/agents", label: "Agents", icon: BotIcon },
     ],
   },
-] as const satisfies { label: string; items: NavItem[] }[];
+] satisfies { label: string; items: NavItem[] }[];
 
 const navLink =
   "rounded-md px-2.5 py-1.5 text-[15px] text-sidebar-foreground transition-colors hover:text-sidebar-accent-foreground";
@@ -494,6 +498,9 @@ function OwnerPending({ current }: { current: CurrentWorkspace }) {
 
 /** Takes the sidebar's place under /settings: the workspace's pages, then the user's own. */
 function SettingsNav({ workspace }: { workspace: { name: string; logo: string | null } }) {
+  const { flags } = Route.useRouteContext();
+  const shown = ({ flag }: NavItem) => !flag || flags[flag];
+
   return (
     <div className="grid gap-5 px-1">
       <Link
@@ -510,7 +517,7 @@ function SettingsNav({ workspace }: { workspace: { name: string; logo: string | 
       <nav aria-label="Settings" className="flex flex-col gap-5">
         {settingsNav.map((group) => (
           <NavGroup key={group.label} label={group.label}>
-            {group.items.map((item) => (
+            {group.items.filter(shown).map((item) => (
               <NavLink key={item.to} item={item} collapsed={false} />
             ))}
           </NavGroup>
