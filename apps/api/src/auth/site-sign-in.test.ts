@@ -165,6 +165,7 @@ describe("POST /api/auth/site/token", () => {
     expect(await verifySiteToken(env, SITE, token)).toEqual({
       userId: user.id,
       sessionId: session!.id,
+      device: false,
     });
   });
 
@@ -353,6 +354,122 @@ test("a site token opens no other route", async () => {
   expect(authorized.headers.get("location")).toMatch(/^\/login\?/);
 });
 
+describe("signing in with a device code", () => {
+  const post = (path: string, body: Json, headers: Record<string, string> = {}, on = env) =>
+    app.request(
+      path,
+      {
+        method: "POST",
+        headers: { "content-type": "application/json", ...headers },
+        body: JSON.stringify(body),
+      },
+      on,
+    );
+
+  async function requestCode(client = "kinhin-pro") {
+    const response = await post("/api/auth/device/code", { client_id: client });
+    expect(response.status, await response.clone().text()).toBe(200);
+
+    return response.json<{ device_code: string; user_code: string }>();
+  }
+
+  // Polls may come only every 5 seconds, so a test that polls twice forgets the last one.
+  async function poll(deviceCode: string, client = "kinhin-pro") {
+    await env.DB.prepare("update device_code set last_polled_at = null").run();
+
+    return post("/api/auth/device/token", {
+      grant_type: "urn:ietf:params:oauth:grant-type:device_code",
+      device_code: deviceCode,
+      client_id: client,
+    });
+  }
+
+  const approve = (userCode: string, cookie: string, path = "/api/access/device/approve") =>
+    post(path, { userCode, name: "mac" }, { cookie, origin: env.BETTER_AUTH_URL });
+
+  async function signInOnDevice() {
+    const person = await testing.signIn(env);
+    const code = await requestCode();
+    expect((await approve(code.user_code, person.cookie)).status).toBe(200);
+    const response = await poll(code.device_code);
+    expect(response.status, await response.clone().text()).toBe(200);
+    const answer = await response.clone().json<{ access_token: string; expires_in: number }>();
+
+    return { ...person, response, token: answer.access_token, expiresIn: answer.expires_in };
+  }
+
+  test("answers a site token once approved, and never the Relay session", async () => {
+    const { user, response, token, expiresIn } = await signInOnDevice();
+    const claims = await verifySiteToken(env, SITE, token);
+    expect(claims).toMatchObject({ userId: user.id, device: true });
+    expect(expiresIn).toBeGreaterThan(24 * 3600);
+    expect(await (await access(token)).json()).toMatchObject({ kind: "user", id: user.id });
+
+    const session = await env.DB.prepare("select token from session where id = ?")
+      .bind(claims!.sessionId)
+      .first<{ token: string }>();
+
+    const answered = JSON.stringify([...response.headers]) + (await response.text());
+    expect(answered).not.toContain(session!.token);
+    expect((await get("/api/me", { authorization: `Bearer ${token}` })).status).toBe(401);
+  });
+
+  test("waits for approval, stops on deny and works once", async () => {
+    const { cookie } = await testing.signIn(env);
+    const code = await requestCode();
+    expect(await (await poll(code.device_code)).json()).toMatchObject({
+      error: "authorization_pending",
+    });
+    await approve(code.user_code, cookie);
+    expect((await poll(code.device_code)).status).toBe(200);
+    await expectInvalidGrant(await poll(code.device_code));
+
+    const denied = await requestCode();
+    expect((await approve(denied.user_code, cookie, "/api/machines/deny")).status).toBe(200);
+    expect(await (await poll(denied.device_code)).json()).toMatchObject({ error: "access_denied" });
+  });
+
+  test("keeps this sign-in and a machine's apart", async () => {
+    const { cookie } = await testing.signIn(env);
+    const site = await requestCode();
+    const machine = await requestCode("kinhin");
+
+    const look = (userCode: string) =>
+      get(`/api/machines/device?user_code=${userCode}`, { cookie });
+
+    expect(await (await look(site.user_code)).json()).toMatchObject({ site: true, agent: null });
+    expect(await (await look(machine.user_code)).json()).toMatchObject({ site: false });
+
+    // Neither can be approved as the other.
+    expect((await approve(site.user_code, cookie, "/api/machines/approve")).status).toBe(400);
+    expect((await approve(machine.user_code, cookie)).status).toBe(400);
+
+    // Nor can an approved one be redeemed as a machine's, which answers a Relay session.
+    expect((await approve(site.user_code, cookie)).status).toBe(200);
+    await expectInvalidGrant(await poll(site.device_code, "kinhin"));
+  });
+
+  test("needs someone signed in to approve", async () => {
+    const code = await requestCode();
+    expect((await approve(code.user_code, "")).status).toBe(401);
+  });
+
+  test("signs out only what a device code signed in", async () => {
+    const signOut = (token: string) =>
+      post("/api/auth/site/sign-out", {}, { authorization: `Bearer ${token}` });
+
+    const device = await signInOnDevice();
+    expect((await signOut(device.token)).status).toBe(200);
+    expect((await access(device.token)).status).toBe(401);
+    // Their dashboard session is another one, and stays.
+    expect((await get("/api/me", { cookie: device.cookie })).status).toBe(200);
+
+    const site = await signInToSite();
+    expect((await signOut(site.token)).status).toBe(401);
+    expect((await access(site.token)).status).toBe(200);
+  });
+});
+
 test("without KINHIN_PRO_URL none of it exists", async () => {
   const off = { ...env, KINHIN_PRO_URL: undefined };
   const { cookie } = await testing.signIn(env);
@@ -360,4 +477,19 @@ test("without KINHIN_PRO_URL none of it exists", async () => {
   expect((await get(await authorizePath(), { cookie }, off)).status).toBe(404);
   expect((await trade({ code: "x" }, off)).status).toBe(404);
   expect((await access("rrm_x", off)).status).toBe(404);
+
+  const post = (path: string, body: Json) =>
+    app.request(
+      path,
+      {
+        method: "POST",
+        headers: { "content-type": "application/json", cookie, origin: env.BETTER_AUTH_URL },
+        body: JSON.stringify(body),
+      },
+      off,
+    );
+
+  expect((await post("/api/auth/device/code", { client_id: "kinhin-pro" })).status).toBe(400);
+  expect((await post("/api/access/device/approve", { userCode: "ABCDEFGH" })).status).toBe(404);
+  expect((await post("/api/auth/site/sign-out", {})).status).toBe(404);
 });

@@ -1131,9 +1131,13 @@ export class ForgeHooksGroup extends HttpApiGroup.make("forgeHooks").add(
 ) {}
 
 /** GET /api/access: who a companion site's caller is, from their bearer token (docs/site-sign-in.md). */
-export class SiteAccessGroup extends HttpApiGroup.make("siteAccess").add(
-  HttpApiEndpoint.get("get", "/api/access", { success: Json }),
-) {}
+export class SiteAccessGroup extends HttpApiGroup.make("siteAccess")
+  .add(HttpApiEndpoint.get("get", "/api/access", { success: Json }))
+  .add(
+    HttpApiEndpoint.post("postDeviceApprove", "/api/access/device/approve", { success: Json })
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  ) {}
 
 export class UnsubscribeGroup extends HttpApiGroup.make("unsubscribe")
   .add(HttpApiEndpoint.get("byToken", "/api/unsubscribe/:token", { success: Json }))
