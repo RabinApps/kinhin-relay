@@ -27,6 +27,7 @@ import {
   type SocketItem,
 } from "./contract/socket.ts";
 import {
+  FORGE_IDS,
   HelloMessage,
   JobMessage,
   PROTOCOL_VERSION,
@@ -190,6 +191,7 @@ function connect({ id, payload }: RequestFrame): ClientFrame {
     slots: Math.min(Math.max(slots, 1), 1_000),
     isolated: vm ? { os: vm.os, arch: vm.arch } : undefined,
     vm: (vm ?? main).vm,
+    forges: FORGE_IDS.filter((forge) => capabilities.includes(CAPABILITIES[forge])),
   });
 
   if (!hello.success) return refused(undefined, id, "invalid_message", hello.error.message);
@@ -293,6 +295,17 @@ function itemFor(wire: Wire, message: GatewayMessage): SocketItem | null {
         routeId: message.routeId,
         poolId: message.isolated && wire.vmPool ? wire.vmPool : wire.hostPool,
         jitConfig: message.jitConfig,
+      };
+
+      return message.job ? { ...run, job: message.job } : run;
+    }
+
+    case "run_forge": {
+      const run = {
+        type: "run_forge" as const,
+        routeId: message.routeId,
+        poolId: message.isolated && wire.vmPool ? wire.vmPool : wire.hostPool,
+        runner: message.runner,
       };
 
       return message.job ? { ...run, job: message.job } : run;

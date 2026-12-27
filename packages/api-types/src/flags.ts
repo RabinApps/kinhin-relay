@@ -8,6 +8,9 @@ export const FLAG_KEYS = [
   // Pull request checks (kinhin-relay.yml `checks`: lint, PR title, PR description): kept but not launched. Off, the
   // dashboard shows them as coming soon.
   "pr-checks",
+  // Gitea, Forgejo and GitLab: connecting a server, workspaces made by a person, invites, and
+  // signing in with an emailed code. Off, the dashboard and API offer GitHub only.
+  "forges",
 ] as const satisfies readonly string[];
 
 export type FlagKey = (typeof FLAG_KEYS)[number];

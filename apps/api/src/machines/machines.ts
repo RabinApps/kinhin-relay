@@ -8,7 +8,7 @@ import { appInstallationToken } from "../github/github-app.ts";
 import { removeRunnerLabel, type RunnerScope } from "../github/runners-api.ts";
 import { addedRunnerScope, matchLabels } from "../github/github-runners.ts";
 import { parseStoredLabels } from "../db/labels.ts";
-import { type Device, isNewerVersion } from "@kinhin-relay/machine-protocol";
+import { type Device, type ForgeId, isNewerVersion } from "@kinhin-relay/machine-protocol";
 // The CLI on main is the one npm has: the Release workflow publishes it when its version lands.
 import cliPackage from "../../../cli/package.json" with { type: "json" };
 import { type RunnerRelease, runnerUpdate } from "./runner-releases.ts";
@@ -552,6 +552,7 @@ export function helloColumns(
     device?: Device;
     // The client a protocol 2 socket named in its Connect. A protocol 1 CLI says cliVersion.
     client?: { name: string; version: string };
+    forges?: ForgeId[];
   },
   now: Date,
 ) {
@@ -569,6 +570,7 @@ export function helloColumns(
     clientName: hello.client?.name ?? null,
     clientVersion: hello.client?.version ?? null,
     runnerVersion: hello.runnerVersion ?? null,
+    forges: hello.forges?.length ? hello.forges : null,
   };
 
   if (!hello.device) return columns;
@@ -617,7 +619,11 @@ export function helloChanged(
   const stored = new Map(Object.entries(row));
 
   return Object.entries(columns).some(
-    ([key, value]) => key !== "deviceReportedAt" && stored.get(key) !== value,
+    ([key, value]) =>
+      key !== "deviceReportedAt" &&
+      (key === "forges"
+        ? JSON.stringify(stored.get(key) ?? null) !== JSON.stringify(value)
+        : stored.get(key) !== value),
   );
 }
 
