@@ -39,6 +39,7 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       KINHIN_RELAY_DOMAIN: ${{ vars.KINHIN_RELAY_DOMAIN }}
+      KINHIN_RELAY_PRODUCT_NAME: ${{ vars.KINHIN_RELAY_PRODUCT_NAME }}
       # The main GitHub App. GitHub refuses secret and variable names that start with GITHUB_, so
       # the App settings take a RELAY_ prefix here and the stack reads them without it.
       GITHUB_APP_ID: ${{ vars.RELAY_GITHUB_APP_ID }}
