@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "Kinhin Relay machine API",
+    "title": "Kinhin Pro machine API",
     "version": "1.0.0",
     "description": "What a machine client calls: sign-in, the machine's own settings and jobs, and the machine socket at /api/machines/connect.",
     "x-clients": {

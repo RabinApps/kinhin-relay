@@ -26,9 +26,9 @@ export const serverCard = (mcpUrl: string) => ({
   $schema: "https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json",
   name: SERVER_NAME,
   version: SERVER_VERSION,
-  title: "Kinhin Relay",
+  title: "Kinhin Pro",
   description:
-    "Read and change your Kinhin Relay workspace: runners, workflow runs, routing and CI usage.",
+    "Read and change your Kinhin Pro workspace: runners, workflow runs, routing and CI usage.",
   websiteUrl: "https://relay.kinhin.dev/docs/reference/mcp",
   repository: {
     url: "https://github.com/RabinApps/kinhin-relay",

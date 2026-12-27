@@ -1,6 +1,6 @@
 # @kinhin-relay/lint-runner
 
-The container that runs lint for the Kinhin Relay Checks App, and the protocol the API uses to talk to it.
+The container that runs lint for the Kinhin Pro Checks App, and the protocol the API uses to talk to it.
 
 The API's `LintRunner` Durable Object starts this container (a Cloudflare Container, `standard-1`) with no internet access, POSTs the commit's tarball to `/lint` with the tools and paths in the query string, and gets one `LintResult` per tool back. It then turns each result into a `Lint / <tool>` check run with up to 50 annotations. See [`apps/api`](../../apps/api#lint) for how a repo turns lint on.
 

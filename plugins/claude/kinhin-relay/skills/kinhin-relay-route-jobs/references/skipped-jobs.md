@@ -14,7 +14,7 @@
 
 **runs-on is a list of labels**, such as `[self-hosted, m1, macmini]`, or **a runner group**. The relay answers with one label, so routing replaces the list or group with two things in the relay:
 
-- `machine`: what kind of machine may take the job, such as `macOS, ARM64`. Any of the user's connected machines that matches can take it; Kinhin Relay machines don't have custom labels like `macmini`. For a specific Mac to take the job, run `kinhin-relay connect` on it.
+- `machine`: what kind of machine may take the job, such as `macOS, ARM64`. Any of the user's connected machines that matches can take it; Kinhin Pro machines don't have custom labels like `macmini`. For a specific Mac to take the job, run `kinhin-relay connect` on it.
 - One hosted label for when no machine is free, such as `github: macos-latest`.
 
 So route it by hand only when another matching machine, or that hosted label, can do the job. Leave it alone when the job needs that exact runner, such as one with attached hardware or a signing identity only it has. See [Routing a job by hand](#routing-a-job-by-hand) below.
@@ -31,8 +31,8 @@ Say why and move on. If the user really wants a matrix job routed, they can spli
 ## Leave alone
 
 - **Windows jobs**: machines don't take Windows jobs yet.
-- **already runs on a self-hosted runner**, or **already runs on Kinhin Relay**.
-- **isn't a GitHub-hosted or hosted provider label**: Kinhin Relay doesn't know where to fall back to.
+- **already runs on a self-hosted runner**, or **already runs on Kinhin Pro**.
+- **isn't a GitHub-hosted or hosted provider label**: Kinhin Pro doesn't know where to fall back to.
 
 ## Routing a job by hand
 

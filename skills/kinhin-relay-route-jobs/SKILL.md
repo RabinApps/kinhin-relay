@@ -1,12 +1,12 @@
 ---
 name: kinhin-relay-route-jobs
-description: Move a repo's GitHub Actions jobs onto Kinhin Relay, so they run on the user's own machines or a hosted runner provider with GitHub-hosted runners as the fallback. Use when the user wants to route jobs, change `runs-on` to Kinhin Relay, add a relay job, cut GitHub Actions minutes by running CI on their own computer, open a PR that routes a repo's jobs, understand why `kinhin-relay init` skipped a job, route a skipped job by hand, or undo routing. Covers `kinhin-relay init`, the relay workflow, and the PR that ships it.
+description: Move a repo's GitHub Actions jobs onto Kinhin Pro, so they run on the user's own machines or a hosted runner provider with GitHub-hosted runners as the fallback. Use when the user wants to route jobs, change `runs-on` to Kinhin Pro, add a relay job, cut GitHub Actions minutes by running CI on their own computer, open a PR that routes a repo's jobs, understand why `kinhin-relay init` skipped a job, route a skipped job by hand, or undo routing. Covers `kinhin-relay init`, the relay workflow, and the PR that ships it.
 license: Apache-2.0
 ---
 
-# Route jobs through Kinhin Relay
+# Route jobs through Kinhin Pro
 
-Routing a job is one change: a relay job in front of it, and a `runs-on` that points at the relay's answer. The relay asks Kinhin Relay where the job should run and finishes in about a second without a runner. It says what the job needs (its OS, and its arch and CPUs when they aren't standard), read from the job's old label, so any of the user's machines or providers on the Router page can take it.
+Routing a job is one change: a relay job in front of it, and a `runs-on` that points at the relay's answer. The relay asks Kinhin Pro where the job should run and finishes in about a second without a runner. It says what the job needs (its OS, and its arch and CPUs when they aren't standard), read from the job's old label, so any of the user's machines or providers on the Router page can take it.
 
 `kinhin-relay init` makes that change. It decides which jobs are safe to route and writes the YAML, keeping comments and formatting. Use it instead of writing relay YAML from memory, and only hand-edit a job `init` skipped when the user asks.
 
@@ -31,14 +31,14 @@ This changes nothing. It returns the repo, its `visibility`, the `relay` version
 - `visibility` `"unknown"`: ask the user, or run `gh repo view --json visibility`. Only private repos route to machines.
 - `{ "error": ... }`: tell the user. Usually the folder isn't a git checkout.
 - Anything in `errors` is a workflow file the CLI couldn't parse. Mention it.
-- `signedIn` `false`: nobody has signed in to Kinhin Relay on this computer. The relays only run once the user has an account and the Kinhin Relay GitHub App is installed on the repo's owner; before that, each relay job waits for a runner and the job after it never starts. Unless the user already uses Kinhin Relay elsewhere, have them run `kinhin-relay login` in their own terminal (it opens the browser to sign up and install the App) before the changes are pushed.
+- `signedIn` `false`: nobody has signed in to Kinhin Pro on this computer. The relays only run once the user has an account and the Kinhin Pro GitHub App is installed on the repo's owner; before that, each relay job waits for a runner and the job after it never starts. Unless the user already uses Kinhin Pro elsewhere, have them run `kinhin-relay login` in their own terminal (it opens the browser to sign up and install the App) before the changes are pushed.
 
 ## 2. Go over the jobs
 
 Group them by `verdict`, in plain words:
 
 - **ready**: can be routed. Say what it will ask for, from `shape`: `os`, plus `arch` when it isn't the usual one and `cpus` when the old `label` was bigger than a standard 2 CPU runner. A macOS job only goes to Macs and to providers with macOS runners. Read out each warning, such as a job that needs Docker.
-- **routed**: already goes through Kinhin Relay.
+- **routed**: already goes through Kinhin Pro.
 - **skipped**: left alone, with its `reason`. For each, say whether it can be routed anyway, using [references/skipped-jobs.md](references/skipped-jobs.md). Deploy jobs, and jobs pinned to a label list such as `[self-hosted, m1, macmini]` or a runner group, often can.
 
 Suggest every ready job, minus any whose warnings the user would rather not deal with.
@@ -101,9 +101,9 @@ Never merge the PR.
 ```sh
 git switch -c kinhin-relay/route-jobs
 git add .github/workflows .github/kinhin-relay.yml
-git commit -m "ci: route jobs through Kinhin Relay"
+git commit -m "ci: route jobs through Kinhin Pro"
 git push -u origin kinhin-relay/route-jobs
-gh pr create --title "ci: route jobs through Kinhin Relay" --body-file <body.md>
+gh pr create --title "ci: route jobs through Kinhin Pro" --body-file <body.md>
 ```
 
 Follow the repo's own branch, commit and PR template conventions where it has them. If `kinhin-relay/route-jobs` already exists, add `-2`. If the push is refused because the token can't change workflows, have the user run `gh auth refresh -h github.com -s workflow`. Without `gh`, give the user the compare link that `git push` prints.
@@ -111,7 +111,7 @@ Follow the repo's own branch, commit and PR template conventions where it has th
 The PR body lists what changed and what didn't, from the `--apply` and `--plan` output:
 
 ```md
-Routes these jobs through Kinhin Relay. Each runs on a connected machine when one is free, and otherwise on the next runner in the workspace's runner order that fits.
+Routes these jobs through Kinhin Pro. Each runs on a connected machine when one is free, and otherwise on the next runner in the workspace's runner order that fits.
 
 | Job             | Asks for       | Was           | Check first                               |
 | --------------- | -------------- | ------------- | ----------------------------------------- |
