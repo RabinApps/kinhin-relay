@@ -1,7 +1,7 @@
 {
   "name": "kinhin-relay",
   "version": "0.28.0",
-  "description": "Run GitHub Actions jobs on your machine through the Kinhin Relay gateway.",
+  "description": "Run GitHub Actions jobs on your machine through the Kinhin Pro gateway.",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",

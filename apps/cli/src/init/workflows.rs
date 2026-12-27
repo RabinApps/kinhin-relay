@@ -408,7 +408,7 @@ fn judge(
             },
         )
     } else if lower == "kinhin-relay" {
-        return skip("already runs on Kinhin Relay");
+        return skip("already runs on Kinhin Pro");
     } else if lower == "self-hosted" {
         return skip("already runs on a self-hosted runner");
     } else {
@@ -1100,10 +1100,7 @@ mod tests {
                 "secrets.DEPLOY_TOKEN",
             ),
             ("    runs-on: windows-latest\n", "Windows"),
-            (
-                "    runs-on: kinhin-relay\n",
-                "already runs on Kinhin Relay",
-            ),
+            ("    runs-on: kinhin-relay\n", "already runs on Kinhin Pro"),
             ("    runs-on: self-hosted\n", "self-hosted"),
             (
                 "    runs-on: my-big-runner\n",
