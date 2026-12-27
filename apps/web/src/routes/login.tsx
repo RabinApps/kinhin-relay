@@ -56,6 +56,7 @@ function LoginPage() {
 
 function SetupPage() {
   usePageTitle("Set up");
+  const { redirect: requested } = Route.useSearch();
 
   return (
     <main className="grid min-h-screen place-items-center p-4">
@@ -64,7 +65,7 @@ function SetupPage() {
         <GitHubAppSetup />
         {import.meta.env.DEV && (
           <div className="w-full">
-            <LocalSignIn next="/runners" />
+            <LocalSignIn next={afterSignIn(requested)} />
           </div>
         )}
       </div>
