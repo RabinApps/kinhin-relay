@@ -167,15 +167,15 @@ export const MachineMessage = z.discriminatedUnion("type", [
 
 // gateway → machine
 
-// The job a `run` message hands the machine, as GitHub names it.
+// The job a `run` or `run_forge` message hands the machine, as its forge names it.
 export const RunJob = z.object({
   // The job's name, such as "test" or "build (macos, 18)".
   name: z.string().min(1),
-  // The workflow's name. Null when GitHub didn't send one.
+  // The workflow's name. Null when the forge didn't send one.
   workflow: z.string().min(1).nullable(),
   // owner/name.
   repo: z.string().min(1),
-  // The job's page on GitHub.
+  // The job's page on its forge.
   url: z.string().url(),
   runAttempt: z.number().int().positive(),
   // How long this job usually runs on this machine: the median of its recent successful runs

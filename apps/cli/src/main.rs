@@ -8,6 +8,8 @@ mod credentials;
 mod device;
 mod error;
 mod events;
+mod forge_install;
+mod forge_runner;
 mod history;
 mod init;
 mod install;
@@ -132,7 +134,7 @@ const COMMANDS: &[Command] = &[
 fn usage() -> String {
     let width = COMMANDS.iter().map(|c| c.0.len()).max().unwrap_or(0);
     let mut out = format!(
-        "Run GitHub Actions jobs on your machine through the Kinhin Relay gateway. (kinhin-relay {VERSION})\n\nUsage: kinhin-relay <command> [options]\n\nCommands:\n"
+        "Run your CI jobs on your own machine through the Kinhin Relay gateway. (kinhin-relay {VERSION})\n\nUsage: kinhin-relay <command> [options]\n\nCommands:\n"
     );
     for (name, about, _, _) in COMMANDS {
         out.push_str(&format!("  {name:<width$}  {about}\n"));
