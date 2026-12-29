@@ -2,6 +2,8 @@
 // onAPIError). These helpers turn that code into words and keep the page's own query (redirect,
 // an agent's signed request) so trying again picks up where the first try left off.
 
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
+
 const ERROR_PARAMS = ["error", "error_description"];
 
 /** Where a failed sign-in started from this page should come back to: here, minus the error. */
@@ -26,8 +28,8 @@ export function describeSignInError(code: string | undefined): string | null {
       return "Sign-in was cancelled on GitHub.";
     case "email_not_found":
     case "unable_to_get_user_info":
-      return "GitHub didn't share your account details. Try again, or check the Kinhin Pro app's access in your GitHub settings.";
-    // An agent's sign-in request that Kinhin Pro can't accept (agent-auth.ts): trying again from
+      return `GitHub didn't share your account details. Try again, or check the ${PRODUCT_NAME} app's access in your GitHub settings.`;
+    // An agent's sign-in request that Kinhin Relay can't accept (agent-auth.ts): trying again from
     // here won't help, the agent has to start over.
     case "invalid_client":
     case "invalid_redirect":

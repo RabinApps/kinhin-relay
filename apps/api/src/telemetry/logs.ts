@@ -378,7 +378,7 @@ export function testLogs(
   now = Date.now(),
 ) {
   const request = logsRequest({ "service.name": row.serviceName, "kinhin-relay.test": true }, [
-    { timeUnixNano: nanos(now), severity: "info", body: "Kinhin Pro test log", step: null },
+    { timeUnixNano: nanos(now), severity: "info", body: "Kinhin Relay test log", step: null },
   ]);
 
   return postOtlp(otlpUrl(row.endpoint, "logs"), headers, JSON.stringify(request), fetcher);

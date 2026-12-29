@@ -2,7 +2,9 @@
 
 The product name, colors, fonts and logo that the dashboard ([`apps/web`](../../apps/web)), the site ([`apps/site`](../../apps/site)) and the emails ([`packages/email`](../email)) share.
 
-- **`PRODUCT_NAME`** and **`COLORS`** (`src/index.ts`): for code that can't read CSS, such as emails, share images and canvas charts.
+- **`PRODUCT_NAME`** (`src/index.ts`): the name people read. It is "Kinhin Relay" unless a deploy sets `KINHIN_RELAY_PRODUCT_NAME`, which the builds write into the code (`src/define.ts`).
+- **`LOCKUP`**: the same name as the logo shows it, with the last words in a badge.
+- **`COLORS`**: for code that can't read CSS, such as emails, share images and canvas charts.
 - **`tokens.css`**: the same colors as `--brand-*` variables, for both themes.
 - **`fonts.css`**: Geist and Geist Mono.
 - **`assets/`**: `mark.svg` is the ring. `app-icon.svg` is the ring on a dark tile, which the favicons and the Mac app icon are drawn from.

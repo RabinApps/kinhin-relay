@@ -1,6 +1,6 @@
 {
   "name": "kinhin-relay",
-  "interface": { "displayName": "Kinhin Pro" },
+  "interface": { "displayName": "Kinhin Relay" },
   "plugins": [
     {
       "name": "kinhin-relay",

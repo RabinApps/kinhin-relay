@@ -1,7 +1,7 @@
-import { PRODUCT_NAME } from "@kinhin-relay/brand";
 import { platformOf } from "@kinhin-relay/providers";
 import { relayJobFor } from "@kinhin-relay/runner-order";
 import type { RouterSetup, SetupJob, SetupWorkflow } from "./router-setup.ts";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 /** A repo for the "Route a repo" sheet, with the workflows it has left to route. */
 export type RepoToRoute = {
@@ -38,7 +38,7 @@ export const SKILLS_INSTALL = "npx skills add RabinApps/kinhin-relay";
 // Ends both prompts: the skill for the details, and a nudge to install it so the next repo needs no prompt.
 const DETAILS = `Details: ${ROUTE_SKILL_URL}\n\nIf the ${PRODUCT_NAME} skills aren't installed, suggest \`${SKILLS_INSTALL}\` for next time.`;
 const BRANCH = "kinhin-relay/route-jobs";
-const PR_TITLE = "ci: route jobs through Kinhin Pro";
+const PR_TITLE = `ci: route jobs through ${PRODUCT_NAME}`;
 
 // Jobs that ship something start unchecked: `init` skips most of them, and they're the ones a
 // person wants to look at before moving.

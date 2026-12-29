@@ -4,7 +4,7 @@
 // where both run.
 import { readFileSync } from "node:fs";
 import { Resvg } from "@resvg/resvg-js";
-import { COLORS } from "@kinhin-relay/brand";
+import { COLORS, LOCKUP } from "@kinhin-relay/brand";
 import satori from "satori";
 
 const read = (path) => readFileSync(path);
@@ -123,7 +123,7 @@ function lane(c, { n, id, name, note, state }) {
   );
 }
 
-/** The lockup: the ring, "kinhin" and the PRO badge, with an optional word after it. */
+/** The lockup: the ring, then the product name with its last words in a badge, with an optional word after it. */
 const brand = (c, size = 32, suffix) =>
   h(
     "div",
@@ -143,23 +143,24 @@ const brand = (c, size = 32, suffix) =>
         fontWeight: 700,
         letterSpacing: "-0.03em",
       },
-      "kinhin",
+      LOCKUP.word,
     ),
-    h(
-      "div",
-      {
-        alignItems: "center",
-        height: Math.round(size * 1.1),
-        marginLeft: size * 0.5,
-        padding: `0 ${size * 0.45}px`,
-        borderRadius: 999,
-        border: `1px solid ${c.accentEdge}`,
-        background: c.accentSoft,
-        ...mono(size * 0.58, c.accentText, 500),
-        letterSpacing: "0.08em",
-      },
-      "PRO",
-    ),
+    LOCKUP.badge &&
+      h(
+        "div",
+        {
+          alignItems: "center",
+          height: Math.round(size * 1.1),
+          marginLeft: size * 0.5,
+          padding: `0 ${size * 0.45}px`,
+          borderRadius: 999,
+          border: `1px solid ${c.accentEdge}`,
+          background: c.accentSoft,
+          ...mono(size * 0.58, c.accentText, 500),
+          letterSpacing: "0.08em",
+        },
+        LOCKUP.badge,
+      ),
     suffix ? h("div", { marginLeft: 16, ...mono(size * 0.62, c.mute) }, suffix) : [],
   );
 

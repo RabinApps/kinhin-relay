@@ -1,6 +1,6 @@
 ---
 title: Runner labels
-description: Every runs-on label Kinhin Pro uses or answers, and what it means.
+description: Every runs-on label Kinhin Relay uses or answers, and what it means.
 ---
 
 ## Labels you write

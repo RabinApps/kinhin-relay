@@ -38,6 +38,7 @@ import { CallFailed, call } from "./call.ts";
 import { timed, Unanswered, waitForServer } from "./container-server.ts";
 import { forget, stored } from "./durable-storage.ts";
 import { WorkerEnv } from "./worker-env.ts";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 // ½ vCPU, 4 GiB, like the container runners: the smallest size the durable_object scheduling
 // policy offers that fits Node and the linters.
@@ -488,9 +489,11 @@ export const lintJob = Effect.fn("lint.job")(function* (
 
   // Each container is billed to us, like the webhook path in startLintChecks.
   const allowed = containerRunnerAllowed(env.CONTAINER_RUNNER_ORGS, target.repo.split("/")[0]);
-  const notAllowed = refused("Kinhin Pro doesn't run lint containers for this org yet.");
+  const notAllowed = refused(`${PRODUCT_NAME} doesn't run lint containers for this org yet.`);
 
-  const noApp = refused(`Install the Kinhin Pro Checks App on ${target.repo} to run lint there.`);
+  const noApp = refused(
+    `Install the ${PRODUCT_NAME} Checks App on ${target.repo} to run lint there.`,
+  );
 
   // Without the Checks App, a job's own token still reads the commit.
   const installation = attempt(() => checksAppInstallationId(env, target.repo)).pipe(

@@ -1,9 +1,9 @@
 ---
 title: MCP server
-description: Let AI agents read your workspace's runners, runs and usage, and change its routing. Comes with Kinhin Pro's skills.
+description: Let AI agents read your workspace's runners, runs and usage, and change its routing. Comes with Kinhin Relay's skills.
 ---
 
-The MCP server lets your agent answer questions about your CI without you opening the dashboard. Where you allow it, the agent can also change your routing, such as the runner order or a job's size. It comes with Kinhin Pro's [skills](#skills), which tell your agent which tool answers which question.
+The MCP server lets your agent answer questions about your CI without you opening the dashboard. Where you allow it, the agent can also change your routing, such as the runner order or a job's size. It comes with Kinhin Relay's [skills](#skills), which tell your agent which tool answers which question.
 
 ```text
 https://relay.kinhin.dev/mcp
@@ -23,11 +23,11 @@ Or install the [plugin](/docs/get-started/agents#claude-code-and-codex-plugin), 
 
 ### Claude
 
-In Claude, open **Settings → Connectors** and choose **Add custom connector**. Name it Kinhin Pro, paste the URL above, then choose **Connect**.
+In Claude, open **Settings → Connectors** and choose **Add custom connector**. Name it Kinhin Relay, paste the URL above, then choose **Connect**.
 
 ### Cursor
 
-Add this to `~/.cursor/mcp.json`, then choose **Connect** next to Kinhin Pro in Cursor's MCP settings.
+Add this to `~/.cursor/mcp.json`, then choose **Connect** next to Kinhin Relay in Cursor's MCP settings.
 
 ```json
 { "mcpServers": { "kinhin-relay": { "url": "https://relay.kinhin.dev/mcp" } } }
@@ -53,13 +53,13 @@ The first time the agent uses it, your browser opens. Sign in with GitHub, pick 
 
 An agent can only read until you turn on **Allow changes** for it under **Settings → Agents**, in each workspace. Then it can change the runner order, job sizes, automatic retries, AI and skipping of stalled hosted runners, pause or resume runners, make your own machines personal or shared, and turn your own emails on or off. It still acts as you: it can't change what you can't change in the dashboard.
 
-Every workspace change shows in **Activity** with your name and the agent's, such as "Ada set the default size for auto jobs to 4 vCPU through Claude". Agents ask before they change something, and each change answers the previous value, so you can ask the agent to undo it. In clients that support it, Kinhin Pro also asks you directly before every change. Turning Allow changes off takes effect at once. Agents can't delete anything or touch members, installs, credentials or billing.
+Every workspace change shows in **Activity** with your name and the agent's, such as "Ada set the default size for auto jobs to 4 vCPU through Claude". Agents ask before they change something, and each change answers the previous value, so you can ask the agent to undo it. In clients that support it, Kinhin Relay also asks you directly before every change. Turning Allow changes off takes effect at once. Agents can't delete anything or touch members, installs, credentials or billing.
 
 Emails are yours alone, so an agent only changes your own, and they don't show in Activity. It changes an email about a workspace one workspace at a time, only in workspaces you gave it with Allow changes on. It can't flip the switch for every workspace at once, since that would reach workspaces it can't see.
 
 ## Skills
 
-The server ships Kinhin Pro's skills over MCP. Agents that support skills over MCP, such as Claude and Claude Code, load them from the server, so there's nothing to install. Each one is a resource at `skill://<name>/SKILL.md`:
+The server ships Kinhin Relay's skills over MCP. Agents that support skills over MCP, such as Claude and Claude Code, load them from the server, so there's nothing to install. Each one is a resource at `skill://<name>/SKILL.md`:
 
 | Skill                      | What it covers                                                        |
 | -------------------------- | --------------------------------------------------------------------- |
@@ -114,25 +114,25 @@ The server also offers ready-made questions as MCP prompts. In Claude Code they'
 
 ## Tools
 
-| Tool                  | What it reads                                                          |
-| --------------------- | ---------------------------------------------------------------------- |
-| `list_workspaces`     | The workspaces this connection can read                                |
-| `get_workspace`       | One workspace, your role and its GitHub installation                   |
-| `list_runners`        | Runners, their status, labels, pause state and current job             |
-| `get_runner_order`    | The providers jobs are tried on, in order                              |
-| `list_workflows`      | Recent workflows and which ones are routed                             |
-| `list_runs`           | Workflow runs, by repo, workflow, person, branch, trigger or agent     |
-| `get_run_jobs`        | One run's jobs and where each ran                                      |
-| `get_run_failures`    | Why a run's jobs failed, with the end of each log (read from GitHub)   |
-| `list_activity`       | The activity log, including where each job was routed and why          |
-| `get_usage`           | Short jobs, round-up cost, check savings, Actions minutes, PR minutes  |
-| `get_job_times`       | Typical job durations per runner                                       |
-| `get_signals`         | What's making CI slow, costly or busier than it needs to be            |
-| `get_breakdown`       | Runs, minutes, cost and failures by workflow, person, agent and more   |
-| `get_providers`       | How each provider performed, and where the Router sent jobs            |
-| `get_router_settings` | Auto jobs' sizes, the default size, retries, AI and stalled runners    |
-| `get_notifications`   | Which emails you get, and in which workspaces                          |
-| `send_feedback`       | Reports a bug, confusing result or missing tool to the Kinhin Pro team |
+| Tool                  | What it reads                                                            |
+| --------------------- | ------------------------------------------------------------------------ |
+| `list_workspaces`     | The workspaces this connection can read                                  |
+| `get_workspace`       | One workspace, your role and its GitHub installation                     |
+| `list_runners`        | Runners, their status, labels, pause state and current job               |
+| `get_runner_order`    | The providers jobs are tried on, in order                                |
+| `list_workflows`      | Recent workflows and which ones are routed                               |
+| `list_runs`           | Workflow runs, by repo, workflow, person, branch, trigger or agent       |
+| `get_run_jobs`        | One run's jobs and where each ran                                        |
+| `get_run_failures`    | Why a run's jobs failed, with the end of each log (read from GitHub)     |
+| `list_activity`       | The activity log, including where each job was routed and why            |
+| `get_usage`           | Short jobs, round-up cost, check savings, Actions minutes, PR minutes    |
+| `get_job_times`       | Typical job durations per runner                                         |
+| `get_signals`         | What's making CI slow, costly or busier than it needs to be              |
+| `get_breakdown`       | Runs, minutes, cost and failures by workflow, person, agent and more     |
+| `get_providers`       | How each provider performed, and where the Router sent jobs              |
+| `get_router_settings` | Auto jobs' sizes, the default size, retries, AI and stalled runners      |
+| `get_notifications`   | Which emails you get, and in which workspaces                            |
+| `send_feedback`       | Reports a bug, confusing result or missing tool to the Kinhin Relay team |
 
 These change settings, with Allow changes on:
 

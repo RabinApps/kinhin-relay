@@ -8,6 +8,7 @@
  */
 import MacAppPreview from "../components/MacAppPreview.astro";
 import LandingPage from "../layouts/LandingPage.astro";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 const BREW = "brew install --cask rabinapps/tap/kinhin-relay";
 const NPX = "npx kinhin-relay connect";
@@ -15,7 +16,7 @@ const NPX = "npx kinhin-relay connect";
 
 <LandingPage
   title="Download"
-  description="Download Kinhin Pro for Mac, or run the CLI on Linux, to turn your computer into a GitHub Actions runner."
+  description="Download Kinhin Relay for Mac, or run the CLI on Linux, to turn your computer into a GitHub Actions runner."
   path="/download"
 >
   <section class="wrap hero dl-hero">
@@ -28,7 +29,7 @@ const NPX = "npx kinhin-relay connect";
 
   <section class="wrap dl" data-dl data-platform="mac" aria-label="Downloads">
     <p class="dl-note" data-note="windows">
-      Kinhin Pro doesn't run on Windows yet. Use it on a Mac or Linux computer.
+      {PRODUCT_NAME} doesn't run on Windows yet. Use it on a Mac or Linux computer.
     </p>
     <p class="dl-note" data-note="mobile">
       Open this page on the Mac or Linux computer you want to run jobs on.
@@ -36,7 +37,7 @@ const NPX = "npx kinhin-relay connect";
 
     <article class="dl-card dl-mac">
       <p class="dl-for">For this computer</p>
-      <h2>Kinhin Pro for Mac</h2>
+      <h2>Kinhin Relay for Mac</h2>
       <p>Turn it on and your Mac takes jobs. For Apple silicon, macOS 14 or newer.</p>
       <a class="btn-primary btn-lg" href="/mac/download">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14" /></svg>
@@ -63,7 +64,7 @@ const NPX = "npx kinhin-relay connect";
   </section>
 
   <section class="wrap dl-preview" aria-labelledby="dl-preview-title">
-    <h2 id="dl-preview-title">Kinhin Pro for Mac</h2>
+    <h2 id="dl-preview-title">Kinhin Relay for Mac</h2>
     <p>See what's running, how long it has left and what ran this week.</p>
     <MacAppPreview />
   </section>

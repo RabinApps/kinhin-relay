@@ -6,6 +6,7 @@
 // on the run. So the pick checks the group first and, when it would never get the job, says why.
 
 import type { GroupAccess, groupBlocksRepo } from "../github/github-runners.ts";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 type Block = NonNullable<ReturnType<typeof groupBlocksRepo>>;
 
@@ -19,16 +20,17 @@ export function blockedReason(block: Block, access: GroupAccess, repo: string) {
     not_selected: [`${repo} isn't in ${group}`, `add ${repo} to Repository access`],
   }[block];
 
-  return `${cause}, so GitHub never offers ${repo}'s relay job to Kinhin Pro. An org owner can ${fix} under Settings → Actions → Runner groups → ${access.groupName}.`;
+  return `${cause}, so GitHub never offers ${repo}'s relay job to ${PRODUCT_NAME}. An org owner can ${fix} under Settings → Actions → Runner groups → ${access.groupName}.`;
 }
 
 /** The failed check run that puts the reason on the commit, next to the stuck run. */
 export function pickAccessCheckRun(headSha: string, runUrl: string, reason: string) {
   return {
+    // The check name the docs quote as code (reference/troubleshooting.md), so it stays the same.
     name: "Kinhin Relay",
     headSha,
     conclusion: "failure" as const,
-    title: "Kinhin Pro can't pick a runner for this repository",
+    title: `${PRODUCT_NAME} can't pick a runner for this repository`,
     summary: `The relay job in [this run](${runUrl}) will stay queued: ${reason}\n\nOnce the repository is allowed, cancel the run and re-run it. GitHub can take up to half an hour to apply a runner group change.`,
   };
 }

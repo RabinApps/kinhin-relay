@@ -1,16 +1,16 @@
 ---
 name: kinhin-relay-ci-insights
-description: Answer questions about a Kinhin Pro workspace's CI with the Kinhin Pro MCP server. Use when the user asks whether their runners or machines are online, what's running now, why a job ran on GitHub instead of their machine (or anywhere unexpected), where a run's jobs ran, how long jobs take on each runner, what's making CI slow or costly, which workflows aren't routed yet, what short jobs or GitHub Actions minutes cost, how often a workflow runs, who or which coding agent uses the most CI minutes, which pull requests cost the most, how each provider performs, what Kinhin Pro saved, or what the runner order is. Also use to change the runner order, job sizes, retries or AI, or pause a runner, and to report a Kinhin Pro bug or missing feature.
+description: Answer questions about a Kinhin Relay workspace's CI with the Kinhin Relay MCP server. Use when the user asks whether their runners or machines are online, what's running now, why a job ran on GitHub instead of their machine (or anywhere unexpected), where a run's jobs ran, how long jobs take on each runner, what's making CI slow or costly, which workflows aren't routed yet, what short jobs or GitHub Actions minutes cost, how often a workflow runs, who or which coding agent uses the most CI minutes, which pull requests cost the most, how each provider performs, what Kinhin Relay saved, or what the runner order is. Also use to change the runner order, job sizes, retries or AI, or pause a runner, and to report a Kinhin Relay bug or missing feature.
 license: Apache-2.0
 ---
 
-# Kinhin Pro CI insights
+# Kinhin Relay CI insights
 
-The Kinhin Pro MCP server reads a workspace's runners, runs, routing decisions and usage. It also changes routing settings in workspaces where the person turned on **Allow changes** for the agent in Settings › Agents (`canWrite` in `list_workspaces`).
+The Kinhin Relay MCP server reads a workspace's runners, runs, routing decisions and usage. It also changes routing settings in workspaces where the person turned on **Allow changes** for the agent in Settings › Agents (`canWrite` in `list_workspaces`).
 
 ## Connect it
 
-If no Kinhin Pro MCP tools are available, help the user add the remote server `https://relay.kinhin.dev/mcp` (streamable HTTP, OAuth sign-in in the browser, no key). In Claude Code: `claude mcp add --transport http kinhin-relay https://relay.kinhin.dev/mcp`, then `/mcp` to sign in. Steps for other agents: https://relay.kinhin.dev/docs/reference/mcp.md
+If no Kinhin Relay MCP tools are available, help the user add the remote server `https://relay.kinhin.dev/mcp` (streamable HTTP, OAuth sign-in in the browser, no key). In Claude Code: `claude mcp add --transport http kinhin-relay https://relay.kinhin.dev/mcp`, then `/mcp` to sign in. Steps for other agents: https://relay.kinhin.dev/docs/reference/mcp.md
 
 ## Tools
 
@@ -70,7 +70,7 @@ Every tool takes an optional `workspace` (id or name), needed only when the conn
 
 **"A job failed on my machine. Should I re-run it?"** Use `get_run_jobs` to see where the job ran, and `list_activity` with `machine` to check whether the machine went offline during the run. In GitHub, **Re-run failed jobs** sends the job back to the same machine if it's free, and **Re-run all jobs** routes it again from the top of the runner order, so use that one to move it to another provider. Details: https://relay.kinhin.dev/docs/concepts/routing.md#re-running-a-job
 
-**"Make this job faster" / "Send these jobs to another provider."** For an auto job (one whose relay lets Kinhin Pro pick the runner), `get_router_settings`, then `set_job_size` with a bigger size or a `first` provider. For every job, `get_runner_order`, then `set_runner_order` with its `version`. For one repo's jobs only, pass `repository` to both: the repo gets its own order, and `use_workspace_order` undoes that. Say what you'll change before you do it, and give the previous value from the answer so the person can ask you to undo it.
+**"Make this job faster" / "Send these jobs to another provider."** For an auto job (one whose relay lets Kinhin Relay pick the runner), `get_router_settings`, then `set_job_size` with a bigger size or a `first` provider. For every job, `get_runner_order`, then `set_runner_order` with its `version`. For one repo's jobs only, pass `repository` to both: the repo gets its own order, and `use_workspace_order` undoes that. Say what you'll change before you do it, and give the previous value from the answer so the person can ask you to undo it.
 
 **"Stop the weekly digest" / "Don't email me about offline runners."** `get_notifications`, then `set_notification` with the `type`. Emails about a workspace change one workspace at a time: pass `workspace`, and call it once per workspace the person means. They only ever change the person's own emails. To check what the Router does with hosted runners that stop picking up jobs, `get_router_settings` (`skipStalled`); `set_skip_stalled` turns it on or off.
 

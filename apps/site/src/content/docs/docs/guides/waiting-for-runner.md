@@ -5,7 +5,7 @@ sidebar:
   label: Waiting for a runner
 head:
   - tag: title
-    content: '"Waiting for a runner to pick up this job" | Kinhin Pro'
+    content: '"Waiting for a runner to pick up this job" | Kinhin Relay'
 ---
 
 "Waiting for a runner to pick up this job" means GitHub has queued the job and no runner has taken it. GitHub doesn't say why, and cancels the job after 24 hours.
@@ -19,7 +19,7 @@ head:
 
 The steps below stop the next job from waiting the same way.
 
-## 1. Route the job through Kinhin Pro
+## 1. Route the job through Kinhin Relay
 
 Add the runners you already have from the **Runners** page, or run `npx kinhin-relay connect` on a Mac or Linux computer. Then give the job a relay, which picks its runner:
 
@@ -55,7 +55,7 @@ The reason you can fix comes first. It shows in:
 - A failed **Kinhin Relay: couldn't route** check on the pull request. It turns green once a re-run routes.
 - The **Activity** page. **Show why** on a job lists each step that was skipped and why, such as labels that didn't match.
 
-If a runner group blocks Kinhin Pro's runners, a failed `Kinhin Relay` check on the commit says what to change.
+If a runner group blocks Kinhin Relay's runners, a failed `Kinhin Relay` check on the commit says what to change.
 
 [Troubleshooting](/docs/reference/troubleshooting) lists each reason and its fix.
 

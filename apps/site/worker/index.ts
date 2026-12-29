@@ -27,8 +27,8 @@ declare class HTMLRewriter {
 }
 
 /**
- * Share images for the landing page, by `utm_content` value. Each image is 1200×630 and lives in
- * public/og/. Any other value (or none) keeps the default public/og-image.png.
+ * Share images for the landing page, by `utm_content` value. Each image is 1200×630, drawn
+ * by src/pages/og/. Any other value (or none) keeps the default /og-image.png.
  */
 const SHARE_IMAGES = new Map<string, { path: string; alt: string }>([
   [

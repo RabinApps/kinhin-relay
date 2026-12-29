@@ -35,7 +35,7 @@ public struct CrashReport: Equatable, Sendable {
   public static let frameLimit = 40
 
   /// Reads a `.ips` crash report. Nil for anything else, such as a hang, or a crash of a process
-  /// that isn't Kinhin Pro for Mac's: the standalone `kinhin-relay` CLI writes reports by the same
+  /// that isn't Kinhin Relay for Mac's: the standalone `kinhin-relay` CLI writes reports by the same
   /// name, and those aren't the app's to send.
   public init?(ips data: Data) {
     guard let text = String(data: data, encoding: .utf8),
@@ -98,7 +98,7 @@ public struct CrashReport: Equatable, Sendable {
 
   /// The first line, which the report's email takes as its subject.
   public var summary: String {
-    let app = "Kinhin Pro for Mac\(appVersion.map { " \($0)" } ?? "")"
+    let app = "Kinhin Relay for Mac\(appVersion.map { " \($0)" } ?? "")"
     let what = origin == .app ? "\(app) crashed" : "\(app): the bundled CLI crashed"
     return exception.map { "\(what): \($0)" } ?? what
   }
@@ -171,7 +171,7 @@ public struct CrashReport: Equatable, Sendable {
 }
 
 extension CrashReport {
-  /// The newest report of Kinhin Pro for Mac's crashes in `folder` written after `since`, and how
+  /// The newest report of Kinhin Relay for Mac's crashes in `folder` written after `since`, and how
   /// many report files there are since then. Only the newest that reads is parsed.
   public static func latest(in folder: URL, since: Date) -> (report: CrashReport, count: Int)? {
     let keys: [URLResourceKey] = [.contentModificationDateKey]

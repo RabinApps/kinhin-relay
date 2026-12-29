@@ -1,6 +1,6 @@
 # @kinhin-relay/runner-order
 
-A workspace's runner order: the ordered list of providers Kinhin Pro may route its jobs to. The API's `Router` walks it top to bottom and sends a job to the first provider that the job's relay names and that can take it now. A provider missing from the order is never used, and a job nothing fits fails fast with the reason.
+A workspace's runner order: the ordered list of providers Kinhin Relay may route its jobs to. The API's `Router` walks it top to bottom and sends a job to the first provider that the job's relay names and that can take it now. A provider missing from the order is never used, and a job nothing fits fails fast with the reason.
 
 Used by [`apps/api`](../../apps/api), [`apps/web`](../../apps/web) (the Runners page) and [`packages/activity`](../activity).
 

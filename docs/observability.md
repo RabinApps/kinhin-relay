@@ -109,7 +109,7 @@ Only `service_name` (and the level) are stream labels. Ids stay in the line, so 
 
 ## Grafana Cloud
 
-The API exports its logs and traces to Kinhin Pro's Grafana Cloud stack over OTLP, alongside Workers Observability, which keeps its own copy (`persist: true`). Logs land in Loki, and traces in Tempo.
+The API exports its logs and traces to Kinhin Relay's Grafana Cloud stack over OTLP, alongside Workers Observability, which keeps its own copy (`persist: true`). Logs land in Loki, and traces in Tempo.
 
 ### Export
 

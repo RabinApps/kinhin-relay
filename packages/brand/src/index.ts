@@ -1,11 +1,25 @@
+import { DEFAULT_PRODUCT_NAME, lockup } from "./define.ts";
+
+// The product name people read in the dashboard, emails, check runs, the site and the docs. A deploy
+// sets it with KINHIN_RELAY_PRODUCT_NAME, which the bundlers write into the code at build time in
+// place of globalThis.KINHIN_RELAY_PRODUCT_NAME (./define.ts). Tests get the default.
+declare global {
+  var KINHIN_RELAY_PRODUCT_NAME: string | undefined;
+}
+
+/** The product name, such as "Kinhin Relay". */
+export const PRODUCT_NAME: string = globalThis.KINHIN_RELAY_PRODUCT_NAME ?? DEFAULT_PRODUCT_NAME;
+
 /**
- * The product name and colors, for code that can't read tokens.css: emails, share images and
- * canvas charts. The values match tokens.css, so change a color in both.
+ * The name as the logo shows it: the first word in lowercase beside the ring, and the rest in a badge.
+ * "Kinhin Relay" is "kinhin" with RELAY in the badge. A one-word name has an empty badge.
  */
+export const LOCKUP = lockup(PRODUCT_NAME);
 
-/** What people read. Package names, commands, labels and URLs keep `kinhin-relay`. */
-export const PRODUCT_NAME = "Kinhin Pro";
-
+/**
+ * The colors, for code that can't read tokens.css: emails, share images and canvas charts. The values
+ * match tokens.css, so change a color in both.
+ */
 export type BrandColors = {
   /** Page background. */
   bg: string;

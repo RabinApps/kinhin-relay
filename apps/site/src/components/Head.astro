@@ -18,11 +18,12 @@ import sans from "../../../../packages/brand/node_modules/@fontsource-variable/g
 import mono from "../../../../packages/brand/node_modules/@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2?url";
 import { markdownPath } from "../lib/agent-docs";
 import Analytics from "./Analytics.astro";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 const { entry } = Astro.locals.starlightRoute;
 const isDoc = entry.id.startsWith("docs/");
 const image = new URL(isDoc ? `/og/${entry.id}.png` : "/og-image.png", Astro.site).href;
-const imageAlt = isDoc ? entry.data.title : "Kinhin Pro: one router for every CI runner";
+const imageAlt = isDoc ? entry.data.title : `${PRODUCT_NAME}: one router for every CI runner`;
 const markdown = isDoc ? markdownPath(entry) : undefined;
 ---
 

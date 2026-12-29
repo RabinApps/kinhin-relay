@@ -7,9 +7,9 @@
   <key>CFBundleIdentifier</key>
   <string>dev.kinhin.relay.mac</string>
   <key>CFBundleName</key>
-  <string>Kinhin Pro</string>
+  <string>Kinhin Relay</string>
   <key>CFBundleDisplayName</key>
-  <string>Kinhin Pro</string>
+  <string>Kinhin Relay</string>
   <key>CFBundleIconFile</key>
   <string>AppIcon</string>
   <key>CFBundlePackageType</key>

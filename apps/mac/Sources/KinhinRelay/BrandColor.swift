@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 extension Color {
-  /// Kinhin Pro's blue for progress and running jobs: `accent` in `packages/brand/src/index.ts`, for
+  /// Kinhin Relay's blue for progress and running jobs: `accent` in `packages/brand/src/index.ts`, for
   /// the light and the dark appearance.
   static let brand = Color(
     nsColor: NSColor(name: nil) { appearance in

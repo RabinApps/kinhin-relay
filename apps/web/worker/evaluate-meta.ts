@@ -5,8 +5,8 @@
  * index.html before serving it. The image is drawn by the site at build time
  * (apps/site/src/pages/og/evaluate/[id].png.ts).
  */
-import { PRODUCT_NAME } from "@kinhin-relay/brand";
 import { AUTO_SIZES, isProviderId, labelForSize, PROVIDERS } from "@kinhin-relay/providers";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 const SITE = "https://relay.kinhin.dev";
 const PATH = /^\/evaluate\/([a-z0-9-]+)\/?$/;

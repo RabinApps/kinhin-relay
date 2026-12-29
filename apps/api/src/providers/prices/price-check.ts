@@ -25,6 +25,7 @@ import { forgetPriceBook, readPriceBook } from "./prices.ts";
 import { loadCatalog } from "../catalog/provider-catalog.ts";
 import { errorMessage } from "../../errors.ts";
 import { log } from "../../log.ts";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 const FETCH_TIMEOUT_MS = 15_000;
 
@@ -51,7 +52,7 @@ const same = (a: number, b: number) => Math.abs(a - b) < 1e-9;
 
 async function read(source: PriceSource, fetcher: typeof fetch): Promise<FoundPrice[]> {
   const response = await fetcher(source.url, {
-    headers: { "user-agent": "Kinhin Relay price check (+https://relay.kinhin.dev)" },
+    headers: { "user-agent": `${PRODUCT_NAME} price check (+https://relay.kinhin.dev)` },
     signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
   });
 

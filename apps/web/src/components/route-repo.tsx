@@ -33,6 +33,7 @@ import type { RunnerGroupBlock, RunnerGroupCheck } from "@/lib/router-setup";
 import { cn, exact } from "@/lib/utils";
 import { RAIL_HEADING, RAIL_LINE } from "@/components/rail-text";
 import { PublicRepoMark } from "@/components/public-repo";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 const INIT_COMMAND = "npx kinhin-relay init";
 const AUTO_DOCS = `${DOCS_URL}/reference/relay-inputs#auto-sizes`;
@@ -280,7 +281,7 @@ function RouteRepoSteps({
               rel="noreferrer"
               className="text-brand-text hover:text-brand-hover"
             >
-              Give Kinhin Pro access
+              Give {PRODUCT_NAME} access
             </a>
           </p>
         )}
@@ -494,7 +495,7 @@ function RouteStep({
         Paste the prompt into your coding agent. It opens a PR; merge it and the repo is routed.
       </p>
       <p className="text-[13px] text-muted-foreground">
-        Give your agent the Kinhin Pro skills and it can route repos without a prompt.{" "}
+        Give your agent the {PRODUCT_NAME} skills and it can route repos without a prompt.{" "}
         <CopyText link label="Copy install command" text={SKILLS_INSTALL} />
       </p>
       {saved && <p className="text-[13px] text-muted-foreground">{saved}</p>}

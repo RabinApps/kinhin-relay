@@ -36,6 +36,7 @@ import {
   timeZones,
 } from "@/lib/time-zone";
 import { useMinute } from "@/lib/use-now";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 export const Route = createFileRoute("/_authed/_workspace/settings/account")({
   component: AccountSettingsPage,
@@ -221,7 +222,7 @@ function AnalyticsCard({ offAt: loaded }: { offAt: Date | null }) {
           />
           <span className="grid gap-0.5">
             <span className="font-medium">
-              Share how you use Kinhin Pro
+              Share how you use {PRODUCT_NAME}
               {!on && loaded && (
                 <span className="font-normal text-muted-foreground">
                   {` · Off since ${formatDate(loaded)}`}

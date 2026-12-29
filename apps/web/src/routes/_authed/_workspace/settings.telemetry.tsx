@@ -210,8 +210,8 @@ function ExportForm({
               ok: true,
               text:
                 next.logs === "off"
-                  ? "Sent a test trace named “RUN Kinhin Pro test”."
-                  : "Sent a test trace named “RUN Kinhin Pro test” and a log line “Kinhin Pro test log”.",
+                  ? "Sent a test trace named “RUN Kinhin Relay test”."
+                  : "Sent a test trace named “RUN Kinhin Relay test” and a log line “Kinhin Relay test log”.",
             }
           : { ok: false, text: `The endpoint refused it: ${sent.error}` },
       );

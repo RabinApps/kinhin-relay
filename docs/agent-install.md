@@ -1,11 +1,11 @@
-# Set up Kinhin Pro with an agent
+# Set up Kinhin Relay with an agent
 
-You are a coding agent setting up Kinhin Pro for the user. Kinhin Pro runs a private repo's
+You are a coding agent setting up Kinhin Relay for the user. Kinhin Relay runs a private repo's
 GitHub Actions jobs on the user's own computer when it is online and free. Otherwise the jobs
 run on their usual runners. Setup has three parts: sign this computer in, route the repo's jobs
-through Kinhin Pro, then put the computer online.
+through Kinhin Relay, then put the computer online.
 
-Kinhin Pro's agent skills have the full steps. If they aren't installed, suggest the user installs
+Kinhin Relay's agent skills have the full steps. If they aren't installed, suggest the user installs
 them for next time:
 
 ```sh

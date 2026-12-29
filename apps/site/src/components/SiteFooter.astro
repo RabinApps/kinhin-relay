@@ -4,6 +4,7 @@
  * the live status and the copyright line.
  */
 import BrandSymbol from "./BrandSymbol.astro";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 interface Props {
   /** Set on the home page, where the brand scrolls to the top instead of navigating. */
@@ -25,7 +26,7 @@ const links = [
 
 <footer class="site-footer">
   <div class="footer-in">
-    <a class="brand brand-sm" href={home ? "#top" : "/"} aria-label="Kinhin Pro home">
+    <a class="brand brand-sm" href={home ? "#top" : "/"} aria-label={`${PRODUCT_NAME} home`}>
       <BrandSymbol />
     </a>
     <a class="footer-status" href="https://status.kinhin.dev" data-state="operational">
@@ -45,7 +46,7 @@ const links = [
         }
       </ul>
     </nav>
-    <p>Kinhin Pro is made by the team behind kinhin. Copyright © 2026 Rabin Apps, LLC</p>
+    <p>{PRODUCT_NAME} is made by the team behind kinhin. Copyright © 2026 Rabin Apps, LLC</p>
   </div>
 </footer>
 
@@ -64,7 +65,7 @@ const links = [
 
   const link = document.querySelector<HTMLElement>(".footer-status");
 
-  // Kinhin Pro's own trouble comes first. While it's operational, an upstream service with trouble
+  // Kinhin Relay's own trouble comes first. While it's operational, an upstream service with trouble
   // (a third-party row on the status page, such as GitHub Actions) shows as degraded, by name.
   const show = (state: string, upstream?: Upstream) => {
     if (!link || !LABELS.has(state)) return;

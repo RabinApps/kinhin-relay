@@ -50,6 +50,7 @@ import {
 import { minutes, money, type FreeCheckSavings } from "@/lib/usage";
 import { failureText, jobNames, walkSummary } from "@/lib/route-walk";
 import { formatDateTime } from "@/lib/time-zone";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 const usd = (amount: number) =>
   amount.toLocaleString("en-US", { style: "currency", currency: "USD" });
@@ -88,7 +89,7 @@ function sentence(item: ActivityItem) {
     case "machine.workspace_removed":
       return "was taken out of this workspace";
     case "machine.revoked":
-      return item.data.source === "github" ? "was removed from Kinhin Pro" : "was revoked";
+      return item.data.source === "github" ? `was removed from ${PRODUCT_NAME}` : "was revoked";
     case "job.routed":
       return "routed a job";
     case "job.unroutable":
@@ -711,9 +712,9 @@ export function CheckRow({
 }
 
 // A run whose relay failed fast because nothing in the runner order could take it, told as the jobs
-// that couldn't run: "Kinhin Pro dev / build and test couldn't run no idle machine with macOS ·
+// that couldn't run: "Kinhin Relay dev / build and test couldn't run no idle machine with macOS ·
 // repo". The relay itself isn't named: it's how routing works, not a job anyone thinks about. Until
-// GitHub reports the jobs skipped, it's the run: "Kinhin Pro dev couldn't run".
+// GitHub reports the jobs skipped, it's the run: "Kinhin Relay dev couldn't run".
 export function UnroutableRow({
   item,
   now,
@@ -768,7 +769,7 @@ const RETRY_REASONS = {
 
 const RETRY_RUNNERS = { any: "", same: " on the same runner", other: " on a different runner" };
 
-// A job the Router re-ran because its runner failed it: "Kinhin Pro dev / test was retried
+// A job the Router re-ran because its runner failed it: "Kinhin Relay dev / test was retried
 // because atticus-mbp went offline · repo".
 export function RetryRow({
   item,

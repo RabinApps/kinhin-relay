@@ -6,6 +6,7 @@ import Analytics from "../components/Analytics.astro";
 import ThemeProvider from "../components/ThemeProvider.astro";
 import "../style.css";
 import "../legal.css";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 const site = Astro.site!.origin;
 ---
@@ -17,10 +18,10 @@ const site = Astro.site!.origin;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <ThemeProvider />
     <Analytics />
-    <title>Terms of Service · Kinhin Pro</title>
+    <title>Terms of Service · {PRODUCT_NAME}</title>
     <meta
       name="description"
-      content="The terms for using the hosted Kinhin Pro service, run by Rabin Apps, LLC."
+      content={`The terms for using the hosted ${PRODUCT_NAME} service, run by Rabin Apps, LLC.`}
     />
     <meta name="theme-color" content="#f6f7fb" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#05060a" media="(prefers-color-scheme: dark)" />
@@ -39,10 +40,9 @@ const site = Astro.site!.origin;
       <p class="updated">Last updated December 27, 2026</p>
 
       <p class="intro">
-        Kinhin Pro is an open source project, and Rabin Apps, LLC runs its hosted service. These
-        terms cover that service: the dashboard at relay.kinhin.dev, its API and
-        webhooks, the Kinhin Pro GitHub Apps, Kinhin Pro's hosted runners, and the
-        <code>kinhin-relay</code> CLI when it talks to that service. "Kinhin Pro", "we" and "us"
+        {PRODUCT_NAME} is a hosted service that Rabin Apps, LLC runs. These terms cover that service: the dashboard at relay.kinhin.dev, its API and
+        webhooks, the {PRODUCT_NAME} GitHub Apps, {PRODUCT_NAME}'s hosted runners, and the
+        <code>kinhin-relay</code> CLI when it talks to that service. "{PRODUCT_NAME}", "we" and "us"
         mean Rabin Apps, LLC. By using the service you agree to these terms and to our
         <a href="/privacy">Privacy Policy</a>. If you use it for an organization, you confirm you're
         allowed to accept these terms for it.
@@ -50,17 +50,17 @@ const site = Astro.site!.origin;
 
       <h2>The code and the service</h2>
       <p>
-        Kinhin Pro's source code is on
+        The service's source code is on
         <a href="https://github.com/RabinApps/kinhin-relay">GitHub</a> under the license in its
         repository. These terms don't limit what that license lets you do with the code. They only
-        cover the hosted service. You're always free to run Kinhin Pro yourself instead.
+        cover the hosted service. You're always free to run the code yourself instead.
       </p>
 
       <h2>Early access</h2>
       <p>
         The service is new and still changing. Features may change or go away, it may be unavailable
         at times, and we may shut it down. Keep a GitHub-hosted fallback in your relay jobs so CI
-        keeps running when Kinhin Pro can't route a job. The service is free during early access.
+        keeps running when {PRODUCT_NAME} can't route a job. The service is free during early access.
         If we ever charge for it, we'll tell you before you're billed anything.
       </p>
 
@@ -81,7 +81,7 @@ const site = Astro.site!.origin;
         <li>
           A self-hosted runner executes whatever a workflow tells it to, as your user, on your
           machine. You decide which repositories and jobs can run on your machines, and you're
-          responsible for who can change those workflows. Kinhin Pro never routes public
+          responsible for who can change those workflows. {PRODUCT_NAME} never routes public
           repositories' jobs to connected machines, but that isn't a substitute for your own care.
         </li>
         <li>You're responsible for having the rights to the code and workflows you run.</li>
@@ -91,7 +91,7 @@ const site = Astro.site!.origin;
       <p>
         Your use of GitHub, Blacksmith and other runner providers is governed by their own terms.
         What they charge, including GitHub Actions minutes used when a job falls back to
-        GitHub-hosted runners, is between you and them. The minutes and savings Kinhin Pro shows
+        GitHub-hosted runners, is between you and them. The minutes and savings {PRODUCT_NAME} shows
         are estimates.
       </p>
 

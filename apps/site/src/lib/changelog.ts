@@ -3,6 +3,8 @@ import { readdir, readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { docsLoader } from "@astrojs/starlight/loaders";
 import type { Loader } from "astro/loaders";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
+import { keepsDefaultName, markdownWithProductName, withProductName } from "./product-name.mjs";
 
 /*
  * /docs/changelog merges three lists by date:
@@ -72,7 +74,7 @@ const PAGES: { id: string; kind?: Kind; label: string; title: string; descriptio
     id: CHANGELOG_ID,
     label: "All",
     title: "Changelog",
-    description: "What's new in Kinhin Pro, the CLI and the Mac app.",
+    description: `What's new in ${PRODUCT_NAME}, the CLI and the Mac app.`,
   },
   {
     id: `${CHANGELOG_ID}/platform`,
@@ -86,14 +88,14 @@ const PAGES: { id: string; kind?: Kind; label: string; title: string; descriptio
     kind: "CLI",
     label: "CLI",
     title: "CLI changelog",
-    description: "What's new in each release of the Kinhin Pro CLI.",
+    description: `What's new in each release of the ${PRODUCT_NAME} CLI.`,
   },
   {
     id: `${CHANGELOG_ID}/mac`,
     kind: "Mac",
     label: "Mac app",
     title: "Mac app changelog",
-    description: "What's new in each release of Kinhin Pro for Mac.",
+    description: "What's new in each release of Kinhin Relay for Mac.",
   },
 ];
 
@@ -285,7 +287,7 @@ async function addPage(
           attrs: {
             rel: "alternate",
             type: "application/rss+xml",
-            title: "Kinhin Pro changelog",
+            title: `${PRODUCT_NAME} changelog`,
             href: FEED_PATH,
           },
         },
@@ -302,13 +304,43 @@ async function addPage(
   });
 }
 
+/**
+ * The loader context, with each page's frontmatter and Markdown body using the deploy's product
+ * name (src/lib/product-name.mjs). Frontmatter is plain YAML data, so a JSON round trip reaches
+ * every string in it.
+ */
+function withProductNames(context: LoaderContext): LoaderContext {
+  const name = JSON.stringify(PRODUCT_NAME).slice(1, -1);
+
+  return {
+    ...context,
+    parseData: (props) =>
+      context.parseData(
+        keepsDefaultName(props.id)
+          ? props
+          : { ...props, data: JSON.parse(withProductName(JSON.stringify(props.data), name)) },
+      ),
+    store: {
+      ...context.store,
+      set: (entry) =>
+        context.store.set(
+          keepsDefaultName(entry.id) || entry.body === undefined
+            ? entry
+            : { ...entry, body: markdownWithProductName(entry.body, PRODUCT_NAME) },
+        ),
+    },
+  };
+}
+
 /** Starlight's docs loader, plus the changelog pages and a page per platform update. */
 export function docsWithChangelog(): Loader {
   const docs = docsLoader();
 
   return {
     name: "docs-with-changelog",
-    async load(context) {
+    async load(original) {
+      const context = withProductNames(original);
+
       await docs.load(context);
 
       const addChangelog = async () => {

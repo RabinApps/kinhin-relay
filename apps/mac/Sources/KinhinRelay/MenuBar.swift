@@ -41,10 +41,10 @@ final class MenuBar: NSObject, NSMenuDelegate {
     menu.addItem(row("Open Dashboard") { NSWorkspace.shared.open(Connection.shared.server) })
     menu.addItem(row("Settings…", key: ",") { MenuBar.openSettings() })
     menu.addItem(.separator())
-    menu.addItem(row("Quit Kinhin Pro", key: "q") { NSApp.terminate(nil) })
+    menu.addItem(row("Quit Kinhin Relay", key: "q") { NSApp.terminate(nil) })
 
     item.menu = menu
-    item.button?.setAccessibilityLabel("Kinhin Pro")
+    item.button?.setAccessibilityLabel("Kinhin Relay")
     watch()
   }
 
@@ -170,7 +170,7 @@ struct MenuHeader: View {
       Image(nsImage: RobotHead.colorImage(side: 34))
         .opacity(connection.isOn ? 1 : 0.6)
       VStack(alignment: .leading, spacing: 1) {
-        Text("Kinhin Pro").font(.headline)
+        Text("Kinhin Relay").font(.headline)
         Text(connection.status)
           .font(.subheadline)
           .foregroundStyle(.secondary)

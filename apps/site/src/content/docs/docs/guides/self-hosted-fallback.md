@@ -5,7 +5,7 @@ sidebar:
   label: Self-hosted fallback
 head:
   - tag: title
-    content: "Fall back to GitHub-hosted runners | Kinhin Pro"
+    content: "Fall back to GitHub-hosted runners | Kinhin Relay"
 ---
 
 GitHub Actions has no fallback for self-hosted runners. A job with `runs-on: self-hosted` waits until one of your runners is free. If the runner is offline, the job waits until GitHub cancels it after 24 hours.
@@ -14,7 +14,7 @@ This guide sends each job to your own runner when one is free, and to a GitHub-h
 
 ## 1. Add your runners
 
-Sign in to the [dashboard](https://relay.kinhin.dev/login) with GitHub and install the Kinhin Pro GitHub App. Then add runners either way:
+Sign in to the [dashboard](https://relay.kinhin.dev/login) with GitHub and install the Kinhin Relay GitHub App. Then add runners either way:
 
 - **Runners you already have.** On the **Runners** page, choose **Add runners from GitHub** and pick them. Nothing changes on the runner's machine.
 - **Any Mac or Linux computer.** Run `npx kinhin-relay connect` on it. It takes jobs while `connect` runs.

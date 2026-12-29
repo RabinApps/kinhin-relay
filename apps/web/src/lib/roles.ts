@@ -28,7 +28,7 @@ export function assignableRoles(actorRole: string): Role[] {
   return actorRole === "owner" ? ["member", "admin", "owner"] : ["member", "admin"];
 }
 
-/** A Kinhin Pro operator (user.role, not a workspace role): sees the sidebar's Admin section. */
+/** A Kinhin Relay operator (user.role, not a workspace role): sees the sidebar's Admin section. */
 export function isOperator(user: { role?: string | null } | null | undefined) {
   return user?.role === "operator";
 }

@@ -322,7 +322,7 @@ private struct JobsListView: View {
 
   @ViewBuilder private var content: some View {
     if !connection.isEnrolled {
-      Message("Turn Kinhin Pro on once to sign this Mac in. Its jobs show here after that.")
+      Message("Turn Kinhin Relay on once to sign this Mac in. Its jobs show here after that.")
     } else if store.page.all.isEmpty {
       switch store.load {
       case .idle, .loading:

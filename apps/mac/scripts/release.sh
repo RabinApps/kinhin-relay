@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Releases Kinhin Pro for Mac from this Mac, at apps/mac/package.json's version (Tegami bumps it),
+# Releases Kinhin Relay for Mac from this Mac, at apps/mac/package.json's version (Tegami bumps it),
 # from a commit on main. Needs, in this Mac's keychain: a Developer ID Application certificate, a
 # notarytool profile named "kinhin-relay" (xcrun notarytool store-credentials) and Sparkle's private
 # key (setup-sparkle.sh's bin/generate_keys). Also gh, signed in.
@@ -62,7 +62,7 @@ staging="$(mktemp -d)"
 ditto "$app" "$staging/KinhinRelay.app"
 ln -s /Applications "$staging/Applications"
 rm -f "$dmg" "$zip"
-hdiutil create -quiet -fs APFS -format ULFO -volname "Kinhin Pro" -srcfolder "$staging" "$dmg"
+hdiutil create -quiet -fs APFS -format ULFO -volname "Kinhin Relay" -srcfolder "$staging" "$dmg"
 codesign --force --timestamp --sign "$identity" "$dmg"
 notarize "$dmg"
 xcrun stapler staple "$dmg"
@@ -81,15 +81,15 @@ notes="$(awk -v v="## $version" '$0 == v { found=1; next } found && /^## / { exi
   CHANGELOG.md 2>/dev/null |
   sed -E 's/^- [0-9a-f]{7,}: /- /; s/^### Major Changes$/### Breaking changes/;
     s/^### Minor Changes$/### New/; s/^### Patch Changes$/### Fixes and improvements/' || true)"
-notes="${notes:-Kinhin Pro for Mac $version}"$'\n\n'"Includes the kinhin-relay CLI $cli_version."
+notes="${notes:-Kinhin Relay for Mac $version}"$'\n\n'"Includes the kinhin-relay CLI $cli_version."
 appcast="$root/apps/site/public/mac/appcast.xml"
 mkdir -p "$(dirname "$appcast")"
 cat >"$appcast" <<XML
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Written by apps/mac/scripts/release.sh: the newest Kinhin Pro for Mac, for Sparkle. -->
+<!-- Written by apps/mac/scripts/release.sh: the newest Kinhin Relay for Mac, for Sparkle. -->
 <rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
   <channel>
-    <title>Kinhin Pro for Mac</title>
+    <title>Kinhin Relay for Mac</title>
     <item>
       <title>$version</title>
       <pubDate>$(LC_ALL=C date -u "+%a, %d %b %Y %H:%M:%S +0000")</pubDate>
@@ -116,7 +116,7 @@ fi
 step "Making the $tag release"
 # Not marked latest, so the CLI's release stays the one GitHub shows first.
 gh release create "$tag" "$dmg" "$zip" --repo "$repo" --target "$(git -C "$root" rev-parse HEAD)" \
-  --title "Kinhin Pro for Mac $version" --latest=false \
+  --title "Kinhin Relay for Mac $version" --latest=false \
   --notes "$notes"
 
 step "Bumping the Homebrew cask"
@@ -130,7 +130,7 @@ cask "kinhin-relay" do
   sha256 "$sha"
 
   url "https://github.com/$repo/releases/download/mac-v#{version}/Kinhin-Relay-#{version}.dmg"
-  name "Kinhin Pro"
+  name "Kinhin Relay"
   desc "Take GitHub Actions jobs on your Mac from the menu bar"
   homepage "https://relay.kinhin.dev/"
 
@@ -157,10 +157,10 @@ step "Opening the appcast PR"
 branch="release/$tag"
 git -C "$root" checkout -B "$branch"
 git -C "$root" add apps/site/public/mac/appcast.xml
-git -C "$root" commit --quiet -m "chore(mac): release Kinhin Pro for Mac $version"
+git -C "$root" commit --quiet -m "chore(mac): release Kinhin Relay for Mac $version"
 git -C "$root" push --quiet -u origin "$branch"
-gh pr create --repo "$repo" --head "$branch" --title "chore(mac): release Kinhin Pro for Mac $version" \
+gh pr create --repo "$repo" --head "$branch" --title "chore(mac): release Kinhin Relay for Mac $version" \
   --body "Points the Mac app's update feed at $version. The DMG and update zip are on the [$tag release](https://github.com/$repo/releases/tag/$tag), and the Homebrew cask is bumped. Apps get the update once this merges and the site deploys."
 
 echo
-echo "Released Kinhin Pro for Mac $version. Merge the appcast PR to ship the update to existing installs."
+echo "Released Kinhin Relay for Mac $version. Merge the appcast PR to ship the update to existing installs."

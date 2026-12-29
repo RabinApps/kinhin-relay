@@ -1,9 +1,9 @@
 {
   "name": "kinhin-relay",
-  "displayName": "Kinhin Pro",
-  "description": "Route GitHub Actions jobs across your own machines and other runner providers, and read your CI from your agent. Bundles the Kinhin Pro MCP server and skills.",
+  "displayName": "Kinhin Relay",
+  "description": "Route GitHub Actions jobs across your own machines and other runner providers, and read your CI from your agent. Bundles the Kinhin Relay MCP server and skills.",
   "author": {
-    "name": "Kinhin Pro",
+    "name": "Kinhin Relay",
     "url": "https://relay.kinhin.dev"
   },
   "icon": "./assets/icon.png",

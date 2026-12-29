@@ -37,7 +37,7 @@ export type Machine = {
   canRevoke?: boolean;
   /** "github" for a runner added from GitHub. Missing from an API that predates them. */
   source?: "connect" | "github";
-  /** The label Kinhin Pro added to a GitHub runner to route jobs to it. */
+  /** The label Kinhin Relay added to a GitHub runner to route jobs to it. */
   routingLabel?: string | null;
   /** A GitHub runner's org and whether GitHub still has it. Its group access: machineAccess. */
   github?: {
@@ -257,7 +257,7 @@ export function listGithubRunners({
 }
 
 /**
- * Adds runners from the org, or from one repo (`repositoryId`): Kinhin Pro labels each on GitHub
+ * Adds runners from the org, or from one repo (`repositoryId`): Kinhin Relay labels each on GitHub
  * and routes jobs to it from then on.
  */
 export function addGithubRunners(

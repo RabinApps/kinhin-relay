@@ -1,9 +1,9 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "kinhin-relay",
-  "description": "Route GitHub Actions jobs across your own machines and other runner providers, and read your CI from your agent. Bundles the Kinhin Pro MCP server and skills.",
+  "description": "Route GitHub Actions jobs across your own machines and other runner providers, and read your CI from your agent. Bundles the Kinhin Relay MCP server and skills.",
   "author": {
-    "name": "Kinhin Pro",
+    "name": "Kinhin Relay",
     "url": "https://relay.kinhin.dev"
   },
   "homepage": "https://relay.kinhin.dev/docs/get-started/agents",
@@ -13,10 +13,10 @@
   "extensions": {
     "com.openai": {
       "interface": {
-        "displayName": "Kinhin Pro",
+        "displayName": "Kinhin Relay",
         "shortDescription": "Route GitHub Actions jobs and read your CI",
-        "longDescription": "Set up machines with the Kinhin Pro CLI, route a repo's jobs, and ask about your runners, runs and usage. Change the runner order, job sizes and retries where your workspace allows it.",
-        "developerName": "Kinhin Pro",
+        "longDescription": "Set up machines with the Kinhin Relay CLI, route a repo's jobs, and ask about your runners, runs and usage. Change the runner order, job sizes and retries where your workspace allows it.",
+        "developerName": "Kinhin Relay",
         "category": "Developer Tools",
         "capabilities": ["Read", "Write"],
         "websiteURL": "https://relay.kinhin.dev",
@@ -24,7 +24,7 @@
         "termsOfServiceURL": "https://relay.kinhin.dev/terms",
         "defaultPrompt": [
           "Why did my last CI run take so long?",
-          "Route this repo's jobs through Kinhin Pro."
+          "Route this repo's jobs through Kinhin Relay."
         ],
         "composerIcon": "./assets/icon.png",
         "logo": "./assets/icon.png"

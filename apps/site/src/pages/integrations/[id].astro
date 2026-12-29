@@ -31,6 +31,7 @@ import { minuteText, TABLE_SIZES } from "../../lib/provider-table";
 import { logoOf, PRICES_AS_OF } from "../../lib/providers";
 import { alsoGoodAt, brandColor, strengthChips } from "../../lib/strengths";
 import "../../styles/provider-page.css";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 export const getStaticPaths = () =>
   INTEGRATIONS.map((integration) => ({ params: { id: integration.id }, props: { integration } }));
@@ -177,7 +178,7 @@ if (throughputFirst) groups.reverse();
   {description}
   path={integrationPath(id)}
   image={`/og${integrationPath(id)}.png`}
-  imageAlt={`Kinhin Pro: your machines first, ${name} when they're busy.`}
+  imageAlt={`${PRODUCT_NAME}: your machines first, ${name} when they're busy.`}
 >
   <script type="application/ld+json" slot="head" set:html={JSON.stringify(faqData)} />
 

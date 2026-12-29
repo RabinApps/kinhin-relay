@@ -1,5 +1,5 @@
-import { PRODUCT_NAME } from "@kinhin-relay/brand";
 import { orderName, type RouteWalk, walkLines } from "@/lib/route-walk";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 const LINE_STATES = {
   skipped: "skipped",

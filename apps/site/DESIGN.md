@@ -1,6 +1,6 @@
 # The site's design
 
-The site and docs at relay.kinhin.dev use the Kinhin Pro brand, which `@kinhin-relay/brand` holds: colors, fonts and the logo. `src/styles/tokens.css` maps the brand's `--brand-*` variables to the short names the site's stylesheets use. Change a color in the brand package, so that the dashboard changes with it.
+The site and docs at relay.kinhin.dev use the kinhin brand, which `@kinhin-relay/brand` holds: colors, fonts and the logo. `src/styles/tokens.css` maps the brand's `--brand-*` variables to the short names the site's stylesheets use. Change a color in the brand package, so that the dashboard changes with it.
 
 ## Color
 
@@ -31,7 +31,7 @@ Fills are flat, with no gradients or glows. Cards have a 1px border and a 12px r
 
 ## Logo
 
-`BrandSymbol.astro` draws the lockup: a blue ring, "kinhin", and a PRO pill. The ring alone stands for the relay in diagrams. `public/favicon.png` and `public/apple-touch-icon.png` are drawn from `packages/brand/assets/app-icon.svg`.
+`BrandSymbol.astro` draws the lockup: a blue ring, then the product name with its last words in a pill. "Kinhin Relay" shows as "kinhin" and RELAY. The ring alone stands for the relay in diagrams. `public/favicon.png` and `public/apple-touch-icon.png` are drawn from `packages/brand/assets/app-icon.svg`.
 
 ## Share images
 

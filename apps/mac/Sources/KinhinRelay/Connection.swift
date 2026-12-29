@@ -2,7 +2,7 @@ import AppKit
 import Observation
 import KinhinRelayKit
 
-/// This Mac's place in Kinhin Pro: whether `kinhin-relay connect` is running, and what it says.
+/// This Mac's place in Kinhin Relay: whether `kinhin-relay connect` is running, and what it says.
 @MainActor @Observable
 final class Connection {
   static let shared = Connection()
@@ -278,7 +278,7 @@ final class Connection {
     case "replaced":
       problem = "Another copy of this Mac's sign-in took over. If that wasn't you, revoke it on the Runners page."
     case "rejected":
-      problem = "This version is too old for Kinhin Pro. Update the app."
+      problem = "This version is too old for Kinhin Relay. Update the app."
     default:
       problem = lastError ?? "It stopped unexpectedly (exit code \(code)). The log has the details: Settings, About, Show Log."
     }

@@ -6,6 +6,7 @@ import Analytics from "../components/Analytics.astro";
 import ThemeProvider from "../components/ThemeProvider.astro";
 import "../style.css";
 import "../legal.css";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 const site = Astro.site!.origin;
 ---
@@ -17,10 +18,10 @@ const site = Astro.site!.origin;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <ThemeProvider />
     <Analytics />
-    <title>Privacy Policy · Kinhin Pro</title>
+    <title>Privacy Policy · {PRODUCT_NAME}</title>
     <meta
       name="description"
-      content="What the hosted Kinhin Pro service collects, why, who it's shared with and how to have it deleted."
+      content={`What the hosted ${PRODUCT_NAME} service collects, why, who it's shared with and how to have it deleted.`}
     />
     <meta name="theme-color" content="#f6f7fb" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#05060a" media="(prefers-color-scheme: dark)" />
@@ -39,12 +40,11 @@ const site = Astro.site!.origin;
       <p class="updated">Last updated December 27, 2026</p>
 
       <p class="intro">
-        Kinhin Pro is an open source project. This policy covers the hosted service that
-        Rabin Apps, LLC runs: the dashboard at relay.kinhin.dev, its API and webhooks, the Kinhin Pro GitHub
-        Apps, Kinhin Pro's hosted runners, the <code>kinhin-relay</code> CLI and the Kinhin Pro app for Mac
-        when they talk to that service, and this website. "Kinhin Pro", "we" and "us" mean Rabin Apps, LLC.
-        If you run Kinhin Pro yourself from the
-        <a href="https://github.com/RabinApps/kinhin-relay">source code</a>, you operate your copy
+        This policy covers {PRODUCT_NAME}, the hosted service that Rabin Apps, LLC runs: the dashboard at relay.kinhin.dev, its API and webhooks, the {PRODUCT_NAME} GitHub
+        Apps, {PRODUCT_NAME}'s hosted runners, the <code>kinhin-relay</code> CLI and the Kinhin Relay app for Mac
+        when they talk to that service, and this website. "{PRODUCT_NAME}", "we" and "us" mean Rabin Apps, LLC.
+        If you run the
+        <a href="https://github.com/RabinApps/kinhin-relay">open source code</a> yourself, you operate your copy
         and this policy doesn't apply to it.
       </p>
 
@@ -84,13 +84,13 @@ const site = Astro.site!.origin;
 
       <h3>Workspaces and members</h3>
       <p>
-        We store your workspaces, one for each GitHub account with the Kinhin Pro GitHub App
+        We store your workspaces, one for each GitHub account with the {PRODUCT_NAME} GitHub App
         installed, and their members and roles, which come from GitHub.
       </p>
 
       <h3>GitHub organizations and repositories</h3>
       <p>
-        When you install the Kinhin Pro GitHub App, GitHub tells us about the installation and the
+        When you install the {PRODUCT_NAME} GitHub App, GitHub tells us about the installation and the
         repositories it can see: names, IDs and whether each is public or private. If you add an
         organization's existing self-hosted runners, we store their names and labels. Where the App
         has permission, we read the organization's GitHub Actions usage report (minutes and amounts
@@ -119,7 +119,7 @@ const site = Astro.site!.origin;
         talks to GitHub directly. Their code, secrets and logs don't pass through us.
       </p>
       <p>
-        The Kinhin Pro app for Mac runs <code>kinhin-relay connect</code> for you. It checks
+        The Kinhin Relay app for Mac runs <code>kinhin-relay connect</code> for you. It checks
         relay.kinhin.dev for updates about once a day, which sends the app's version. It doesn't send
         anything else about your Mac.
       </p>
@@ -133,7 +133,7 @@ const site = Astro.site!.origin;
 
       <h3>AI agents</h3>
       <p>
-        If you connect an AI agent to Kinhin Pro, we store the connection and the workspaces you
+        If you connect an AI agent to {PRODUCT_NAME}, we store the connection and the workspaces you
         picked. The agent can read those workspaces' runners, runs and usage, and can't change
         anything. You can disconnect it in Settings › Agents.
       </p>
@@ -147,7 +147,7 @@ const site = Astro.site!.origin;
 
       <h3>Repository contents, for lint checks only</h3>
       <p>
-        If you install the separate, optional Kinhin Pro Checks App and turn on lint, we download
+        If you install the separate, optional {PRODUCT_NAME} Checks App and turn on lint, we download
         each pull request commit's source archive from GitHub, lint it in a container with no
         internet access, post the results to GitHub as check runs (file paths, line numbers and
         messages), and then stop the container. We don't keep a copy of your code. We also read your
@@ -185,7 +185,7 @@ const site = Astro.site!.origin;
         clicking through to sign up. PostHog doesn't set cookies or store anything in your
         browser. On the website, PostHog counts visitors with a hash of the IP address and browser
         that changes daily. Once you sign in to the dashboard, we link its page views to your
-        Kinhin Pro account ID so we can see which features are used. Our servers also send
+        {PRODUCT_NAME} account ID so we can see which features are used. Our servers also send
         product events, such as a machine connecting, a job being routed or a setting changing.
         Events carry IDs and counts, never repository, runner or people names. To stop this for
         your account, turn off Usage analytics in Settings › Profile. We send nothing when your
@@ -230,7 +230,7 @@ const site = Astro.site!.origin;
           when you sign up, to send product emails.
         </li>
         <li>
-          <strong>GitHub.</strong> Kinhin Pro is built on GitHub. We call GitHub's API for your
+          <strong>GitHub.</strong> {PRODUCT_NAME} is built on GitHub. We call GitHub's API for your
           installations, for example to register runners and post check runs.
         </li>
         <li>
@@ -277,7 +277,7 @@ const site = Astro.site!.origin;
           live.
         </li>
         <li>
-          Uninstall the Kinhin Pro GitHub Apps or revoke Kinhin Pro's access in your GitHub
+          Uninstall the {PRODUCT_NAME} GitHub Apps or revoke {PRODUCT_NAME}'s access in your GitHub
           settings at any time.
         </li>
         <li>
@@ -305,7 +305,7 @@ const site = Astro.site!.origin;
       </p>
 
       <h2>Children</h2>
-      <p>Kinhin Pro needs a GitHub account and isn't meant for children under 16.</p>
+      <p>{PRODUCT_NAME} needs a GitHub account and isn't meant for children under 16.</p>
 
       <h2>Changes</h2>
       <p>If we change this policy, we'll post the new version here and update the date above.</p>

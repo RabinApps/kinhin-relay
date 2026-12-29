@@ -173,7 +173,7 @@ const devWorkspaces = [
 
 /**
  * The user's workspaces, one per GitHub account the App is installed on, plus "Add an
- * organization", which installs the App somewhere new. Orgs in an enterprise Kinhin Pro reads sit
+ * organization", which installs the App somewhere new. Orgs in an enterprise Kinhin Relay reads sit
  * under the enterprise's name. With one workspace there is nothing to switch to, so only "Add an
  * organization" shows.
  */

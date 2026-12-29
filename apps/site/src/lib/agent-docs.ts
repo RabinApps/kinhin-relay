@@ -6,6 +6,7 @@ import { INTEGRATIONS, integrationPath } from "./integrations";
 import { SOLUTIONS, solutionPath } from "./solutions";
 import { CHANGELOG_ID } from "./changelog";
 import { SIDEBAR } from "./sidebar.mjs";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 /*
  * Plain-text versions of every docs page, for agents and crawlers. Each page at /docs/<slug> also
@@ -91,7 +92,7 @@ export function toText(entry: DocsEntry, all: DocsEntry[], site: URL) {
     .join("\n");
 
   return [
-    `Kinhin Pro docs: ${entry.data.title}`,
+    `${PRODUCT_NAME} docs: ${entry.data.title}`,
     `Page: ${abs(pagePath(entry))}`,
     `Markdown: ${abs(markdownPath(entry))}`,
     `All pages: ${abs("/docs/llms.txt")}`,
@@ -127,12 +128,12 @@ export function llmsIndex(all: DocsEntry[], site: URL) {
   ];
 
   return [
-    "# Kinhin Pro",
+    `# ${PRODUCT_NAME}`,
     "",
-    "> Kinhin Pro routes GitHub Actions jobs to the first free runner in your order: your own Mac or Linux machines, self-hosted runners, hosted runner providers, or GitHub-hosted runners. It's open source, and you change the order in the dashboard, not in your workflows.",
+    `> ${PRODUCT_NAME} routes GitHub Actions jobs to the first free runner in your order: your own Mac or Linux machines, self-hosted runners, hosted runner providers, or GitHub-hosted runners. Its code is open source, and you change the order in the dashboard, not in your workflows.`,
     "",
     // llms.txt allows only H2 sections of links, so the guidance before them has no headings.
-    "**When to use Kinhin Pro.** Reach for it when someone wants to:",
+    `**When to use ${PRODUCT_NAME}.** Reach for it when someone wants to:`,
     "",
     "- Run GitHub Actions jobs on their own laptop, Mac mini or home server, with GitHub-hosted runners as the fallback when it's offline.",
     "- Stop running out of GitHub Actions minutes, or cap how much of their included minutes CI uses.",

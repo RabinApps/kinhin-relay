@@ -3,6 +3,7 @@ import { Brand } from "@/components/brand";
 import { DOWNLOAD_URL } from "@/components/mac-app";
 import { LEGAL_LINKS } from "@/lib/legal";
 import { cn } from "@/lib/utils";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 export const DOCS_URL = "https://relay.kinhin.dev/docs";
 
@@ -54,7 +55,7 @@ export function SiteFooter({ className }: { className?: string }) {
           <li key={label} className="flex items-center">
             <a
               href={href}
-              aria-label={`Kinhin Pro on ${label}`}
+              aria-label={`${PRODUCT_NAME} on ${label}`}
               title={label}
               className={LINK_CLASS}
             >

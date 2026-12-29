@@ -1,15 +1,15 @@
 ---
-title: Kinhin Pro for Mac
+title: Kinhin Relay for Mac
 description: A menu bar app that turns your Mac into a GitHub Actions runner with one switch.
 sidebar:
   label: Mac app
 ---
 
-Kinhin Pro for Mac puts your Mac online from the menu bar, with nothing to keep open in a terminal. It does what `kinhin-relay connect` does, and the CLI is built in. It needs a Mac with Apple silicon and macOS 14 or newer.
+Kinhin Relay for Mac puts your Mac online from the menu bar, with nothing to keep open in a terminal. It does what `kinhin-relay connect` does, and the CLI is built in. It needs a Mac with Apple silicon and macOS 14 or newer.
 
 ## Install
 
-[Download Kinhin Pro for Mac](/mac/download), open the DMG and drag Kinhin Pro to Applications.
+[Download Kinhin Relay for Mac](/mac/download), open the DMG and drag Kinhin Relay to Applications.
 
 Or install it with Homebrew:
 
@@ -21,7 +21,7 @@ If Homebrew asks you to trust the tap first, run `brew trust rabinapps/tap` and 
 
 ## Turn it on
 
-Click the ring in the menu bar and turn Kinhin Pro on. The first time, it asks who can run jobs on this Mac and opens your browser to sign it in, the same as `connect`.
+Click the ring in the menu bar and turn Kinhin Relay on. The first time, it asks who can run jobs on this Mac and opens your browser to sign it in, the same as `connect`.
 
 While it's on, the Mac takes jobs, each in its own Linux VM. The head is faded while the Mac isn't taking jobs and shows a dot while a job runs.
 
@@ -33,7 +33,7 @@ Each running job shows its name, workflow and repo, how long it has run and a ba
 
 Under the jobs, a line counts how many jobs the Mac ran today, and how many it has run in all and for how long. Hover over it to see when it started counting.
 
-Below that are **Pause New Jobs**, **Jobs…**, **Open Dashboard**, **Settings…** and **Quit Kinhin Pro**.
+Below that are **Pause New Jobs**, **Jobs…**, **Open Dashboard**, **Settings…** and **Quit Kinhin Relay**.
 
 ### Jobs window
 

@@ -1,4 +1,4 @@
-# Kinhin Pro webhooks
+# Kinhin Relay webhooks
 
 GitHub webhook ingress, on its own Cloudflare Worker. It verifies each delivery's signature, turns it into a compact `WebhookMessage` (from `packages/github-webhooks`) and puts it on the `kinhin-relay-github-webhooks` queue. The API Worker (`apps/api`) consumes the queue and does the work.
 
@@ -11,10 +11,10 @@ GitHub ──▶ kinhin-relay-webhooks ──▶ queue ──▶ kinhin-relay-ap
 
 Two GitHub Apps post here, each to its own path and signed with its own Secrets Store secret:
 
-| Path                          | App                                    | Secret                        |
-| ----------------------------- | -------------------------------------- | ----------------------------- |
-| `/api/webhooks/github`        | Kinhin Pro (routing, PR title check)   | `GITHUB_WEBHOOK_SECRET`       |
-| `/api/webhooks/github-checks` | Kinhin Pro Checks (opt-in lint checks) | `GITHUB_CHECK_WEBHOOK_SECRET` |
+| Path                          | App                                      | Secret                        |
+| ----------------------------- | ---------------------------------------- | ----------------------------- |
+| `/api/webhooks/github`        | Kinhin Relay (routing, PR title check)   | `GITHUB_WEBHOOK_SECRET`       |
+| `/api/webhooks/github-checks` | Kinhin Relay Checks (opt-in lint checks) | `GITHUB_CHECK_WEBHOOK_SECRET` |
 
 Messages from the Checks App carry `app: "checks"`, so the consumer never runs the main App's work on them; it starts lint check runs for them instead.
 
@@ -23,7 +23,7 @@ It is separate from the API so that API deploys, and bugs in processing, never c
 | Response | When                                                                                                    |
 | -------- | ------------------------------------------------------------------------------------------------------- |
 | `200`    | `ping`                                                                                                  |
-| `202`    | Queued, or an event Kinhin Pro doesn't act on                                                           |
+| `202`    | Queued, or an event Kinhin Relay doesn't act on                                                         |
 | `401`    | Missing or wrong signature                                                                              |
 | `500`    | The path's webhook secret can't be read from the Secrets Store                                          |
 | `503`    | The queue rejected the message. GitHub doesn't retry, so redeliver it from the App's Recent Deliveries. |

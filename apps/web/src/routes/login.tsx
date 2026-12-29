@@ -18,6 +18,7 @@ import {
   signInErrorURL,
 } from "@/lib/sign-in";
 import { type JsonObject, jsonText } from "@kinhin-relay/api-types";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 // `error`: why the last sign-in failed, when GitHub's callback sends the browser back here.
 type LoginSearch = { redirect?: string; error?: string };
@@ -117,7 +118,7 @@ function SignInPage() {
             </CardTitle>
             <CardDescription className="text-[15px] leading-[23px]">
               {connectingAgent()
-                ? "Sign in to connect an agent to Kinhin Pro."
+                ? `Sign in to connect an agent to ${PRODUCT_NAME}.`
                 : "Route your GitHub Actions to the right runner."}
             </CardDescription>
           </CardHeader>

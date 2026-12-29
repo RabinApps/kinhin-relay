@@ -1,8 +1,8 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "dev.kinhin.relay/mcp",
-  "title": "Kinhin Pro",
-  "description": "Read and change your Kinhin Pro workspace: runners, workflow runs, routing and CI usage.",
+  "title": "Kinhin Relay",
+  "description": "Read and change your Kinhin Relay workspace: runners, workflow runs, routing and CI usage.",
   "websiteUrl": "https://relay.kinhin.dev/docs/reference/mcp",
   "repository": {
     "url": "https://github.com/RabinApps/kinhin-relay",

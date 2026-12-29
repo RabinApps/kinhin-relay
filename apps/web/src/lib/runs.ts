@@ -97,7 +97,7 @@ export type RunHeader = Pick<
   | "conclusion"
 >;
 
-/** A run's jobs, and how its pick walked the runner order when Kinhin Pro routed it. */
+/** A run's jobs, and how its pick walked the runner order when Kinhin Relay routed it. */
 export type RunJobs = {
   run: RunHeader | null;
   environments: Environment[];

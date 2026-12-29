@@ -10,6 +10,7 @@
     "./runner-table": "./src/runner-table.ts"
   },
   "dependencies": {
+    "@kinhin-relay/brand": "workspace:*",
     "@kinhin-relay/json": "workspace:*"
   }
 }

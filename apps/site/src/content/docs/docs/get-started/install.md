@@ -23,7 +23,7 @@ kinhin-relay --help
 ```
 
 :::tip[On a Mac?]
-[Kinhin Pro for Mac](/docs/get-started/mac-app) does the same from the menu bar, with the CLI built in.
+[Kinhin Relay for Mac](/docs/get-started/mac-app) does the same from the menu bar, with the CLI built in.
 :::
 
 ## Sign in

@@ -1,4 +1,5 @@
 import { isOneOf, type Json, jsonText, keysOf } from "@kinhin-relay/api-types";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 // What GET /api/github/setup reports back in ?github=, in plain language.
 
 export const githubOutcomes = {
@@ -21,8 +22,7 @@ export const githubOutcomes = {
   },
   enterprise: {
     tone: "pass",
-    message:
-      "Kinhin Pro is on your enterprise, so your org's minutes limit now uses the enterprise's shared minutes.",
+    message: `${PRODUCT_NAME} is on your enterprise, so your org's minutes limit now uses the enterprise's shared minutes.`,
   },
   invalid: {
     tone: "warn",

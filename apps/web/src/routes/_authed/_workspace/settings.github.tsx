@@ -27,6 +27,7 @@ import {
   type RateLimits,
 } from "@/lib/workspace";
 import type { JsonObject } from "@kinhin-relay/api-types";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 // The GitHub App's install outcome, when GitHub sent the user back here.
 interface GitHubSearch {
@@ -59,8 +60,8 @@ function GitHubSettingsPage() {
   return (
     <section>
       <PageHeader className="max-w-3xl" title="GitHub">
-        {workspace.name} is the Kinhin Pro GitHub App installed on this account. Its repos' jobs are
-        what this workspace routes.
+        {workspace.name} is the {PRODUCT_NAME} GitHub App installed on this account. Its repos' jobs
+        are what this workspace routes.
       </PageHeader>
       <div className="grid max-w-3xl gap-4">
         {github && <GitHubNotice outcome={github} />}
@@ -74,8 +75,8 @@ function GitHubSettingsPage() {
           <CardHeader className="px-4">
             <CardTitle className="text-sm">Installation</CardTitle>
             <CardDescription>
-              Choose which repos Kinhin Pro sees, or uninstall it, on GitHub. Uninstalling deletes
-              this workspace.
+              Choose which repos {PRODUCT_NAME} sees, or uninstall it, on GitHub. Uninstalling
+              deletes this workspace.
             </CardDescription>
           </CardHeader>
           <CardContent className="px-4">

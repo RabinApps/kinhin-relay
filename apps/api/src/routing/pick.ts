@@ -48,6 +48,7 @@ import {
 import { log } from "../log.ts";
 import type { Fields } from "@kinhin-relay/log";
 import type { JsonObject } from "@kinhin-relay/api-types";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 export interface PickWork {
   jobId: number;
@@ -264,7 +265,7 @@ async function pickRunner(
   if (!parsed)
     return {
       runner: null,
-      reason: `${NO_RUNNER}: Kinhin Pro couldn't read this job's repository and run.`,
+      reason: `${NO_RUNNER}: ${PRODUCT_NAME} couldn't read this job's repository and run.`,
     };
   const db = createDb(env.DB);
 
@@ -277,7 +278,7 @@ async function pickRunner(
   if (!installation || !workspaceId)
     return {
       runner: null,
-      reason: `${NO_RUNNER}: Kinhin Pro hasn't set up a workspace for this GitHub App installation yet.`,
+      reason: `${NO_RUNNER}: ${PRODUCT_NAME} hasn't set up a workspace for this GitHub App installation yet.`,
       repo: context.repo,
     };
 
@@ -291,7 +292,7 @@ async function pickRunner(
   const repo = await findRepo(db, installationId, context.repo);
 
   if (!repo) {
-    const reason = `${NO_RUNNER}: Kinhin Pro doesn't have access to ${context.repo}.`;
+    const reason = `${NO_RUNNER}: ${PRODUCT_NAME} doesn't have access to ${context.repo}.`;
 
     return {
       runner: null,

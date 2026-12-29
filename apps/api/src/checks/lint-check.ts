@@ -16,6 +16,7 @@ import {
 import { type CheckRunOutput, type PullRequestFile } from "../github/repos-api.ts";
 import type { CheckResult } from "./native-checks.ts";
 import type { JobAnnotation } from "../routing/runner-protocol.ts";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 // The commit to lint, and the pull request whose push asked for it, if any.
 export interface LintWork {
@@ -396,7 +397,7 @@ export function lintUnavailableOutput(reason: string): CheckRunOutput {
   return {
     conclusion: "neutral",
     title: "Lint didn't run",
-    summary: `Kinhin Pro couldn't run lint for this commit: ${reason}`,
+    summary: `${PRODUCT_NAME} couldn't run lint for this commit: ${reason}`,
   };
 }
 

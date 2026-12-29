@@ -62,6 +62,7 @@ import type { JobContext } from "../routing/routing.ts";
 import { log } from "../log.ts";
 import { errorMessage } from "../errors.ts";
 import { enqueueOperatorPing } from "../operator/ping-queue.ts";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 const table = schema.evaluation;
 
@@ -218,7 +219,7 @@ export async function startEvaluation(env: Env, db: Db, request: StartRequest) {
     )
     .get();
 
-  if (!repo) throw new AppError("NOT_FOUND", { message: "Kinhin Pro can't see that repo." });
+  if (!repo) throw new AppError("NOT_FOUND", { message: `${PRODUCT_NAME} can't see that repo.` });
   await expirePushWaits(db, request.repositoryId, request.workflowPath);
 
   const active = await db

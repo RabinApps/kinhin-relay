@@ -23,6 +23,7 @@ import {
 } from "./otlp.ts";
 import { testLogs } from "./logs.ts";
 import { testSpans } from "./spans.ts";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 export const DEFAULT_SERVICE_NAME = "github-actions";
 
@@ -90,7 +91,7 @@ export function endpointProblem(endpoint: string, credentials = "in a header"): 
     return "The endpoint must be reachable on the internet";
 
   if (host === "relay.kinhin.dev" || host.endsWith(".relay.kinhin.dev"))
-    return "The endpoint can't be Kinhin Pro itself";
+    return `The endpoint can't be ${PRODUCT_NAME} itself`;
 
   if (url.search || url.hash) return "Leave the query string out of the endpoint";
 

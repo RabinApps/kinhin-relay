@@ -3,7 +3,7 @@ title: CLI
 description: Every kinhin-relay command and flag.
 ---
 
-The `kinhin-relay` CLI runs on macOS and Linux with Node.js 22 or newer. Run it with `npx kinhin-relay <command>`, or install it with `npm install --global kinhin-relay`. See [Install](/docs/get-started/install). On a Mac, [Kinhin Pro for Mac](/docs/get-started/mac-app) runs `connect` for you from the menu bar.
+The `kinhin-relay` CLI runs on macOS and Linux with Node.js 22 or newer. Run it with `npx kinhin-relay <command>`, or install it with `npm install --global kinhin-relay`. See [Install](/docs/get-started/install). On a Mac, [Kinhin Relay for Mac](/docs/get-started/mac-app) runs `connect` for you from the menu bar.
 
 ## `connect`
 
@@ -98,7 +98,7 @@ Shows the machine, the workspaces it's in, who enrolled it, its sharing setting 
 kinhin-relay init [--plan] [--apply <jobs>] [--exact] [--allow-deploy <jobs>] [--json]
 ```
 
-Routes a repo's jobs through Kinhin Pro. Run it inside a checkout. See [Move your workflows over](/docs/get-started/move-over).
+Routes a repo's jobs through Kinhin Relay. Run it inside a checkout. See [Move your workflows over](/docs/get-started/move-over).
 
 | Flag                    | What it does                                                                                                                                                                       |
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -168,12 +168,12 @@ In a clone, the command uses that repo and the workspace on its GitHub account. 
 
 When it finishes, it charts time and cost against today's runs, for the whole run and for each job. The solid part of each bar is the provider, the faded rest is what it saved, and a hatched end is what it added.
 
-While it runs, `s` stops it and keeps the runs that finished, `o` opens it in the dashboard, and Ctrl-C leaves it running. Only workspace owners and admins can start or stop one. If this computer isn't signed in, the command signs you in first. An evaluation only sees runs from after the Kinhin Pro GitHub App was installed, so in a new account, route a workflow and push before evaluating it.
+While it runs, `s` stops it and keeps the runs that finished, `o` opens it in the dashboard, and Ctrl-C leaves it running. Only workspace owners and admins can start or stop one. If this computer isn't signed in, the command signs you in first. An evaluation only sees runs from after the Kinhin Relay GitHub App was installed, so in a new account, route a workflow and push before evaluating it.
 
 | Exit code | When                                                                                                                           |
 | --------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | 0         | All five runs passed, you stopped it after at least one passed, or `--detach` started it                                       |
-| 1         | A run failed, or GitHub or Kinhin Pro refused it                                                                               |
+| 1         | A run failed, or GitHub or Kinhin Relay refused it                                                                             |
 | 2         | Bad flags, or `--yes` is missing off a terminal                                                                                |
 | 3         | You have a step to do first: install the provider's app, route the workflow, add `workflow_dispatch`, or ask an owner or admin |
 | 130       | Ctrl-C. The evaluation keeps running                                                                                           |
@@ -189,7 +189,7 @@ Connects your Blacksmith organization so Settings › Providers shows its real u
 
 The command runs `blacksmith org-token create`, which opens your browser. Approve it as an admin of the Blacksmith organization, for the GitHub organization your workspace is on. A token for any other organization is refused.
 
-Only the token goes to Kinhin Pro, where it's stored encrypted. The command never reads Blacksmith's saved credentials. If Blacksmith's CLI isn't installed, the command offers to download it into `~/.kinhin-relay/bin`, checked against the SHA-256 Blacksmith publishes (`--yes` skips the question).
+Only the token goes to Kinhin Relay, where it's stored encrypted. The command never reads Blacksmith's saved credentials. If Blacksmith's CLI isn't installed, the command offers to download it into `~/.kinhin-relay/bin`, checked against the SHA-256 Blacksmith publishes (`--yes` skips the question).
 
 To disconnect, remove the connection in Settings › Providers, then revoke the token with `blacksmith org-token revoke <id>`.
 
@@ -201,7 +201,7 @@ kinhin-relay feedback --category bug --file report.txt
 kinhin-relay feedback --anonymous "The menu icon stays faded"
 ```
 
-Sends a message to the Kinhin Pro team with your name and email, so we can reply. `--anonymous` sends it without them. `--category` is `bug`, `confusing`, `feature_request` or `other` (the default). Anything that looks like a token or password is replaced before it's stored. The Mac app sends crash reports this way, after you've seen what's in them, and anonymously unless you choose to include your name and email.
+Sends a message to the Kinhin Relay team with your name and email, so we can reply. `--anonymous` sends it without them. `--category` is `bug`, `confusing`, `feature_request` or `other` (the default). Anything that looks like a token or password is replaced before it's stored. The Mac app sends crash reports this way, after you've seen what's in them, and anonymously unless you choose to include your name and email.
 
 ## `cache`
 

@@ -19,6 +19,7 @@ import {
   workspaceArg,
 } from "./context.ts";
 import type { JsonObject } from "@kinhin-relay/api-types";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 // Tools that change a workspace's routing settings, each through the same API route the dashboard
 // uses, so the API checks the person's role and logs the change in Activity with the agent's name.
@@ -69,8 +70,7 @@ export function registerWriteTools(server: McpServer, context: ToolContext) {
     "get_router_settings",
     {
       title: "Router settings",
-      description:
-        "The workspace's settings beside the runner order: the default size (vCPUs) for auto jobs, each auto job (a relay that lets Kinhin Pro pick its runner) with its own size, the provider it tries first (null is the default) and whether you may change it (canEdit), automatic retries of jobs a runner failed, whether AI features are on, and whether the Router skips hosted runner types that stop picking up jobs (skipStalled).",
+      description: `The workspace's settings beside the runner order: the default size (vCPUs) for auto jobs, each auto job (a relay that lets ${PRODUCT_NAME} pick its runner) with its own size, the provider it tries first (null is the default) and whether you may change it (canEdit), automatic retries of jobs a runner failed, whether AI features are on, and whether the Router skips hosted runner types that stop picking up jobs (skipStalled).`,
       inputSchema: z.object({ workspace: workspaceArg }),
       annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
     },
@@ -384,8 +384,7 @@ export function registerWriteTools(server: McpServer, context: ToolContext) {
     "get_notifications",
     {
       title: "Your emails",
-      description:
-        "The emails Kinhin Pro sends you, the person this connection acts for, and whether each is on: machine-connected (you connected a machine), integration-problem, runner-offline (a shared runner that isn't a laptop stayed offline 15 minutes), runner-problem (low disk, removed on GitHub, failing jobs in setup), routing-problem (3+ jobs an hour found no runner) and weekly-digest (Mondays). Emails about a workspace list each of this connection's workspaces you own or admin, with whether it's on there. Operators also see their alert types.",
+      description: `The emails ${PRODUCT_NAME} sends you, the person this connection acts for, and whether each is on: machine-connected (you connected a machine), integration-problem, runner-offline (a shared runner that isn't a laptop stayed offline 15 minutes), runner-problem (low disk, removed on GitHub, failing jobs in setup), routing-problem (3+ jobs an hour found no runner) and weekly-digest (Mondays). Emails about a workspace list each of this connection's workspaces you own or admin, with whether it's on there. Operators also see their alert types.`,
       annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
     },
     () => answer(() => notifications()),

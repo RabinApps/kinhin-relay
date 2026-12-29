@@ -32,7 +32,7 @@ checks:
 
 You change a repo's checks in this file, and the dashboard's **Settings › GitHub** page lists which checks each repo has on. Checks read the file from the default branch, so a pull request can't turn off its own checks.
 
-Lint needs the separate Kinhin Pro Checks GitHub App, which can read the repo's code. See [Repo config](/docs/reference/repo-config) for every setting.
+Lint needs the separate Kinhin Relay Checks GitHub App, which can read the repo's code. See [Repo config](/docs/reference/repo-config) for every setting.
 
 ## As a job
 
@@ -62,7 +62,7 @@ Each check is also an ordinary action, so the same job works on `ubuntu-latest` 
 | `checks/lint`     | Runs linters on the commit and reports each problem on its file and line. `tools` picks the [linters](/docs/reference/repo-config#checkslint) and `paths` limits which files count. |
 
 :::note[Lint is in preview]
-Lint runs in Kinhin Pro's own sandbox with no internet access. The job reads your code with its own `GITHUB_TOKEN`, which GitHub revokes when the job ends, so it needs no extra App. It's only on for organizations we've enabled so far. The job fails with the reason otherwise.
+Lint runs in Kinhin Relay's own sandbox with no internet access. The job reads your code with its own `GITHUB_TOKEN`, which GitHub revokes when the job ends, so it needs no extra App. It's only on for organizations we've enabled so far. The job fails with the reason otherwise.
 :::
 
 ## See what they saved

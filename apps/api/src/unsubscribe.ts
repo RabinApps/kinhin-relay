@@ -7,7 +7,7 @@ import type { RequestInput } from "./effect/request.ts";
  * the POST (the button, or a mail client's one-click unsubscribe per RFC 8058) turns that email off
  * for that workspace. Links from the first digests carry no workspace and turn the type off.
  */
-import { type BrandColors, COLORS, PRODUCT_NAME } from "@kinhin-relay/brand";
+import { type BrandColors, COLORS, LOCKUP, PRODUCT_NAME } from "@kinhin-relay/brand";
 import { escapeHtml } from "@kinhin-relay/email";
 import { base64url, fromBase64url } from "./base64url.ts";
 import { eq } from "drizzle-orm";
@@ -135,7 +135,7 @@ button{font:inherit;font-weight:500;font-size:15px;line-height:20px;background:v
 button:hover{background:var(--hover)}
 a{color:var(--link)}
 </style></head>
-<body><main><div class="brand"><svg width="20" height="20" viewBox="0 0 64 64" fill="none" aria-hidden="true"><circle cx="32" cy="32" r="28" stroke="currentColor" stroke-width="6"/></svg>kinhin<span>PRO</span></div>
+<body><main><div class="brand"><svg width="20" height="20" viewBox="0 0 64 64" fill="none" aria-hidden="true"><circle cx="32" cy="32" r="28" stroke="currentColor" stroke-width="6"/></svg>${LOCKUP.word}${LOCKUP.badge && `<span>${LOCKUP.badge}</span>`}</div>
 <div class="card"><h1>${title}</h1>${body}<p><a href="${settings}">Email settings</a></p></div></main></body></html>`;
 
   return new Response(html, { status, headers: { "content-type": "text/html; charset=utf-8" } });

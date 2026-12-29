@@ -56,7 +56,7 @@ export type UsageReport = {
    * Only covers the jobs the API keeps one by one, the last 62 days.
    */
   lengths: { under: number | null; jobs: number }[];
-  /** The jobs and minutes Kinhin Pro routed, with the range before for the trend. */
+  /** The jobs and minutes Kinhin Relay routed, with the range before for the trend. */
   routed: RoutedTotals;
 };
 

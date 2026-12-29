@@ -4,7 +4,7 @@
 
 ## What it does
 
-The pick runner is how Kinhin Pro gets hold of a `relay` job. Every relay job asks for `runs-on: kinhin-relay`, and GitHub only hands a job to a runner registered with a matching label. So for each queued relay job, the gateway registers its own one-job runner with the `kinhin-relay` label, claims the job, and completes it with a `runner` output. It never runs a step.
+The pick runner is how Kinhin Relay gets hold of a `relay` job. Every relay job asks for `runs-on: kinhin-relay`, and GitHub only hands a job to a runner registered with a matching label. So for each queued relay job, the gateway registers its own one-job runner with the `kinhin-relay` label, claims the job, and completes it with a `runner` output. It never runs a step.
 
 The pick runner is the piece that decides, so it has to get the job before anything can be chosen. If GitHub never offers the relay job to the pick runner, nothing is routed: no machine, no GitHub-hosted runner, no Blacksmith. The relay job just stays queued.
 
@@ -139,7 +139,7 @@ Both checks must pass. The group check only applies to an org fallback runner, a
 
 ```mermaid
 flowchart LR
-  M["Claimed job message<br/>steps, repo, run, relay inputs"] --> C{"Only Kinhin Pro<br/>check steps?"}
+  M["Claimed job message<br/>steps, repo, run, relay inputs"] --> C{"Only Kinhin Relay<br/>check steps?"}
   C -- "yes" --> K["Run the checks here<br/>complete as passed or failed"]
   C -- "no" --> R["Workspace Router<br/>walks the runner order"]
   R --> D["Complete the relay<br/>output runner=label,<br/>or fail with a reason"]
@@ -196,7 +196,7 @@ What a repo runner changes:
 - **A pick runner takes a different relay job.** GitHub matches on the label, not the job, so a runner made for one relay can be handed another one from the same repo (or, for an org fallback runner, any repo) that's waiting (often an older one). That job is answered correctly, but the runner's own job is left with nobody. When a runner finishes, it asks GitHub whether its own job is still queued and, if so, starts a replacement, up to 4 runners per job (`apps/api/src/routing/pick-attempts.ts`). Before this, one lost job stole the next job's runner, and so on, until the queue emptied (2026-11-06 to 2026-11-09).
 - **A pick runner is left registered.** If closing its session or deleting it fails, GitHub keeps showing it idle and can hand it a job nobody will ever take. Failures are logged (`kinhin-relay pick cleanup failed`), the delete is tried twice, and the 15-minute sweep removes `kinhin-relay-pick-*` runners whose run has ended (`apps/api/src/routing/pick-sweep.ts`).
 - **The `queued` webhook is lost, or a deploy cuts a runner off mid-wait.** The 15-minute sweep starts another runner for any relay recorded as queued for more than 5 minutes, within the same 4-runner limit. A relay whose `queued` webhook never arrived has no row, so the sweep can't see it.
-- **Another runner in the org has the `kinhin-relay` label.** It could take relay jobs instead of the gateway. GitHub picks among matching runners, and Kinhin Pro doesn't prevent it.
+- **Another runner in the org has the `kinhin-relay` label.** It could take relay jobs instead of the gateway. GitHub picks among matching runners, and Kinhin Relay doesn't prevent it.
 - **GitHub sends a message the client doesn't handle.** The poll ignores anything but a job request and logs its type (`runner poll message dropped`).
 - **The installation lacks "Self-hosted runners: write" on the org, or "Administration: write" on a personal repo.** `generate-jitconfig` fails, and the pick logs `result: error`. (An org that lacks Administration falls back to the org instead.) An account that installed the App before Administration was added has to accept the new permission on GitHub first.
 

@@ -8,7 +8,7 @@ const toWebhookMessage = (event: string, deliveryId: string, payload: Json, rece
   fromBody(event, deliveryId, JSON.stringify(payload), receivedAt);
 
 describe("toWebhookMessage", () => {
-  test("returns null for events Kinhin Pro ignores or payloads missing what it needs", () => {
+  test("returns null for events Kinhin Relay ignores or payloads missing what it needs", () => {
     expect(toWebhookMessage("star", "d", { action: "created" })).toBeNull();
     expect(toWebhookMessage("workflow_job", "d", null)).toBeNull();
     expect(
@@ -467,7 +467,7 @@ describe("events nothing reads", () => {
     expect(toWebhookMessage("workflow_job", "d", skipped(["ubuntu-latest"]))).toBeNull();
   });
 
-  test("a skipped job that asked for Kinhin Pro, or has no labels, is kept", () => {
+  test("a skipped job that asked for Kinhin Relay, or has no labels, is kept", () => {
     for (const labels of [
       ["kinhin-relay"],
       ["rr-0123456789ab"],

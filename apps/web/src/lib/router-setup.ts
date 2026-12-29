@@ -44,7 +44,7 @@ export function getRouterSetup(workspaceId: string) {
   return api<RouterSetup>(`/workspaces/${encodeURIComponent(workspaceId)}/router-setup`);
 }
 
-/** Why the org's Default runner group keeps a repo's relay job from Kinhin Pro. */
+/** Why the org's Default runner group keeps a repo's relay job from Kinhin Relay. */
 export type RunnerGroupBlock = "public" | "private_only" | "not_selected";
 
 /** The repos the org's Default runner group leaves out. */

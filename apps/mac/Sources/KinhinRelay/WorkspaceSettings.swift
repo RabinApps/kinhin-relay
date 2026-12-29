@@ -17,7 +17,7 @@ struct WorkspaceSettings: View {
   var body: some View {
     Group {
       if !Connection.shared.isEnrolled {
-        Message("Turn Kinhin Pro on once to sign this Mac in. Then you can pick its workspaces here.")
+        Message("Turn Kinhin Relay on once to sign this Mac in. Then you can pick its workspaces here.")
       } else {
         switch load {
         case .loading:
@@ -40,7 +40,7 @@ struct WorkspaceSettings: View {
     Form {
       Section {
         if choice.all.isEmpty {
-          Text("No workspaces yet. This Mac takes jobs once Kinhin Pro is installed on a GitHub account or org you belong to.")
+          Text("No workspaces yet. This Mac takes jobs once Kinhin Relay is installed on a GitHub account or org you belong to.")
             .foregroundStyle(.secondary)
         }
         ForEach(choice.all) { item in
@@ -54,7 +54,7 @@ struct WorkspaceSettings: View {
       } header: {
         Text("Take jobs from")
       } footer: {
-        Text("Each workspace holds the GitHub accounts and orgs Kinhin Pro is installed on.")
+        Text("Each workspace holds the GitHub accounts and orgs Kinhin Relay is installed on.")
       }
 
       Section {

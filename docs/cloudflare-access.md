@@ -15,7 +15,7 @@ The API, webhooks, agents and site Workers set `"workers_dev": false` and `"prev
 
 ## Admin views
 
-Paths under `/admin` and `/api/admin` on the dashboard Worker are for Kinhin Pro operators. Operators see an Admin section in the dashboard sidebar. Operators are users whose `role` column in the D1 `user` table is `operator`, which Better Auth puts on `session.user.role`. A change shows up within five minutes, the session cookie cache's lifetime. Grant the first operator with SQL, for example `cf d1 execute` with `update user set role = 'operator' where email = '...'`. After that, operators grant and revoke each other on `/admin/users`. That list only decides who sees the links and who may use the D1 admin routes. Access decides who gets in. The old `/dev/*` paths redirect to `/admin/*`.
+Paths under `/admin` and `/api/admin` on the dashboard Worker are for Kinhin Relay operators. Operators see an Admin section in the dashboard sidebar. Operators are users whose `role` column in the D1 `user` table is `operator`, which Better Auth puts on `session.user.role`. A change shows up within five minutes, the session cookie cache's lifetime. Grant the first operator with SQL, for example `cf d1 execute` with `update user set role = 'operator' where email = '...'`. After that, operators grant and revoke each other on `/admin/users`. That list only decides who sees the links and who may use the D1 admin routes. Access decides who gets in. The old `/dev/*` paths redirect to `/admin/*`.
 
 `packages/access` checks the `Cf-Access-Jwt-Assertion` JWT that Access adds to each request it lets through:
 
@@ -43,7 +43,7 @@ To add an admin view, put its page under `/admin/` (`apps/web/src/routes/_authed
 
 The two deletes exist to repeat new-user sign-up and onboarding tests. They aren't a user-facing feature. Both pages have a Delete button that asks you to type the workspace slug or the user's email.
 
-A workspace delete disconnects its machines, wipes the Router and MachineLink Durable Objects that nothing would call again, takes Kinhin Pro's routing label off adopted GitHub runners, clears other members' active workspace, and deletes the row. Foreign keys remove its members, invites, machines, activity and route decisions. Without the uninstall box, its GitHub installations stay as unclaimed connections with their repos and job history, which a workspace can claim again. With it, the App is uninstalled on GitHub and those rows go too, so the next sign-up sees GitHub's first-install screen.
+A workspace delete disconnects its machines, wipes the Router and MachineLink Durable Objects that nothing would call again, takes Kinhin Relay's routing label off adopted GitHub runners, clears other members' active workspace, and deletes the row. Foreign keys remove its members, invites, machines, activity and route decisions. Without the uninstall box, its GitHub installations stay as unclaimed connections with their repos and job history, which a workspace can claim again. With it, the App is uninstalled on GitHub and those rows go too, so the next sign-up sees GitHub's first-install screen.
 
 A user delete also removes their sessions, GitHub sign-in and device codes, so a CLI signed in as them (for example with `KINHIN_RELAY_HOME=~/.kinhin-relay-test`) stops authenticating. GitHub still remembers that the user authorized the App. To see GitHub's consent screen again, revoke it under GitHub Settings, Applications, Authorized GitHub Apps.
 

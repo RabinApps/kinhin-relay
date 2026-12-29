@@ -1,4 +1,4 @@
-/// Kinhin Pro's ring from `packages/brand/assets`, on a 36 by 36 grid: `app-icon.svg` in color and
+/// Kinhin Relay's ring from `packages/brand/assets`, on a 36 by 36 grid: `app-icon.svg` in color and
 /// `mark.svg` in one color for the menu bar. The type keeps the name of the robot head it replaced.
 public enum RobotHead {
   public struct Layer: Sendable {

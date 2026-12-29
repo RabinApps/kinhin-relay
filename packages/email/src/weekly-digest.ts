@@ -6,6 +6,7 @@ import {
   withUnsubscribe,
 } from "./card.ts";
 import { githubMinutesFix, type UnreadGitHubMinutes } from "./workspace-problem.ts";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 const { SANS, LINE, INK, BODY, MUTED, ACCENT, WARN } = EMAIL_STYLE;
 
@@ -360,7 +361,7 @@ export function renderWeeklyDigestEmail(input: WeeklyDigestInput): RenderedEmail
     bodyHtml,
     text,
     cta: { url: input.usageUrl, label: "Open usage" },
-    footNoteHtml: `You get this because you own or admin ${escapeHtml(input.workspace)} on Kinhin Pro. <a href="${escapeHtml(input.unsubscribeUrl)}" style="color:${BODY};text-decoration:underline;">Unsubscribe from this workspace's digest</a> · <a href="${escapeHtml(input.settingsUrl)}" style="color:${BODY};text-decoration:underline;">Email settings</a>`,
+    footNoteHtml: `You get this because you own or admin ${escapeHtml(input.workspace)} on ${PRODUCT_NAME}. <a href="${escapeHtml(input.unsubscribeUrl)}" style="color:${BODY};text-decoration:underline;">Unsubscribe from this workspace's digest</a> · <a href="${escapeHtml(input.settingsUrl)}" style="color:${BODY};text-decoration:underline;">Email settings</a>`,
   });
 
   return withUnsubscribe(email, input.unsubscribeUrl);

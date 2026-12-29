@@ -75,6 +75,7 @@ import { providerInfo } from "@/lib/provider-catalog";
 import { previewRoute, type StepVerdict } from "@/lib/route-preview";
 import { saveRunnerOrder } from "@/lib/runner-order";
 import { cn } from "@/lib/utils";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 type SaveStatus =
   | { kind: "idle" }
@@ -396,7 +397,7 @@ function AddItem({
 }
 
 /**
- * Kinhin Pro's own runner, a Cloudflare Container per job, as a step: listed so people know it's
+ * Kinhin Relay's own runner, a Cloudflare Container per job, as a step: listed so people know it's
  * coming, and not addable until it launches.
  */
 function CloudflareSoon() {
@@ -437,15 +438,15 @@ function limitAvailability(accounts: AccountUsage[]): LimitAvailability {
   const reasons = new Set(accounts.map((account) => account.reason));
 
   if (reasons.has("missing_permission"))
-    return blocked("Install Kinhin Pro Spend to share your org's billing.");
+    return blocked(`Install ${PRODUCT_NAME} Spend to share your org's billing.`);
 
   if (reasons.has("sign_in_needed"))
     return blocked("Sign in again to share your account's minutes.");
 
-  if (reasons.has("enterprise")) return blocked("Needs Kinhin Pro on your enterprise.");
+  if (reasons.has("enterprise")) return blocked(`Needs ${PRODUCT_NAME} on your enterprise.`);
 
   if (reasons.has("enterprise_permission"))
-    return blocked("Your enterprise needs to accept Kinhin Pro's billing permission.");
+    return blocked(`Your enterprise needs to accept ${PRODUCT_NAME}'s billing permission.`);
 
   if (reasons.has("not_read_yet")) return blocked("Waiting for the first minutes reading.", false);
 

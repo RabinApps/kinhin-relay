@@ -4,6 +4,7 @@
 // rest go to the runner subscriptions you connected, each picked for what that job needs.
 import { INTEGRATION_IDS } from "../lib/integrations";
 import { CARD_FACES, STRENGTH_CARDS, type NeedId } from "../lib/strengths";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 // Each cloud job names what it needs, and goes to the provider the site ranks first for that need
 // (the same RunnersBench ranking as /integrations). The line under the cloud says why.
@@ -42,7 +43,7 @@ const moreClouds = INTEGRATION_IDS.filter(
   data-clouds={JSON.stringify(CLOUDS)}
   data-connected={JSON.stringify(CONNECTED)}
   data-catalog={JSON.stringify(CATALOG)}
-  aria-label="A GitHub Actions workflow sends jobs through Kinhin Pro. Jobs run on your MacBook while it's online, then on GitHub-hosted runners until your plan minutes run out, then on the runner subscriptions you bring, each job going to the provider that suits it."
+  aria-label={`A GitHub Actions workflow sends jobs through ${PRODUCT_NAME}. Jobs run on your MacBook while it's online, then on GitHub-hosted runners until your plan minutes run out, then on the runner subscriptions you bring, each job going to the provider that suits it.`}
 >
   <svg class="flow-svg" aria-hidden="true"></svg>
   <a class="flow-catalog" href="/integrations">See every runner cloud</a>

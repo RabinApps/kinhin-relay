@@ -3,7 +3,7 @@ title: Move your workflows over
 description: What kinhin-relay init changes in your GitHub Actions workflows, and which jobs it leaves alone.
 ---
 
-Routing a job through Kinhin Pro is one change: a relay job in front of it, and a `runs-on` that points at the relay's answer. `kinhin-relay init` makes that change for you.
+Routing a job through Kinhin Relay is one change: a relay job in front of it, and a `runs-on` that points at the relay's answer. `kinhin-relay init` makes that change for you.
 
 ## Run init
 

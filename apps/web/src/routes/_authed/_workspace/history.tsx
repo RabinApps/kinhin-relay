@@ -68,6 +68,7 @@ import {
 } from "@kinhin-relay/api-types";
 import { rangePhrase, type TimeRange, trendPhrase } from "@/lib/time-range";
 import { cn, elapsed } from "@/lib/utils";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 const ranges = rangeSearch(HISTORY_RANGES, HISTORY_DEFAULT_RANGE);
 
@@ -317,7 +318,7 @@ function WorkflowRuns({ loaded }: { loaded: RunsReport }) {
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All runs</SelectItem>
-            <SelectItem value="routed">Routed by Kinhin Pro</SelectItem>
+            <SelectItem value="routed">Routed by {PRODUCT_NAME}</SelectItem>
           </SelectContent>
         </Select>
         <Select value={sort} onValueChange={onChoice(RUN_SORTS, setSort)}>
@@ -464,11 +465,15 @@ const RunRow = memo(function RunRow({
               <Tooltip>
                 <TooltipTrigger asChild>
                   <span className="shrink-0 text-muted-foreground">
-                    <RouteIcon role="img" aria-label="Routed by Kinhin Pro" className="size-3.5" />
+                    <RouteIcon
+                      role="img"
+                      aria-label={`Routed by ${PRODUCT_NAME}`}
+                      className="size-3.5"
+                    />
                   </span>
                 </TooltipTrigger>
                 <TooltipContent className="grid max-w-64 gap-0.5 py-2">
-                  <span className="font-medium">Routed by Kinhin Pro</span>
+                  <span className="font-medium">Routed by {PRODUCT_NAME}</span>
                   <span className="opacity-80">
                     Your Router picked the runner for this run's jobs.
                   </span>
@@ -702,7 +707,7 @@ function Legend({ days, truncated }: { days: number; truncated: boolean }) {
     <div className="grid gap-2 text-xs text-muted-foreground">
       <p className="inline-flex items-center gap-1.5">
         <RouteIcon aria-hidden className="size-3.5" />
-        Routed by Kinhin Pro
+        Routed by {PRODUCT_NAME}
       </p>
       <p className="max-w-[62ch]">
         The bar under each time compares the run with its workflow's usual time, the p90 of its

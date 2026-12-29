@@ -29,7 +29,8 @@ use std::sync::LazyLock;
 pub const VERSION: &str = env!("KINHIN_RELAY_VERSION");
 pub static USER_AGENT: LazyLock<String> = LazyLock::new(|| format!("kinhin-relay-cli/{VERSION}"));
 
-const SERVER_HELP: &str = "Kinhin Pro URL (default: $KINHIN_RELAY_URL or https://relay.kinhin.dev)";
+const SERVER_HELP: &str =
+    "Kinhin Relay URL (default: $KINHIN_RELAY_URL or https://relay.kinhin.dev)";
 const SHARE_HELP: &str = "Who can run jobs on this machine: only-me (jobs you started) or anyone in your workspaces. Skips the question.";
 
 /// A command's name, what it does, its usage line, and its options with what each does.
@@ -64,7 +65,7 @@ const COMMANDS: &[Command] = &[
     ),
     (
         "init",
-        "Route this repo's GitHub Actions jobs through Kinhin Pro, so they run on your machine when it's online. Edits workflow files; never commits.",
+        "Route this repo's GitHub Actions jobs through Kinhin Relay, so they run on your machine when it's online. Edits workflow files; never commits.",
         "kinhin-relay init [--plan] [--apply <jobs>] [--exact] [--allow-deploy <jobs>] [--json]",
         &[
             (
@@ -109,7 +110,7 @@ const COMMANDS: &[Command] = &[
         &[
             (
                 "--server URL",
-                "Only report a sign-in for this Kinhin Pro URL (default: the saved one)",
+                "Only report a sign-in for this Kinhin Relay URL (default: the saved one)",
             ),
             ("--json", "Print the result as JSON"),
         ],
@@ -131,7 +132,7 @@ const COMMANDS: &[Command] = &[
 fn usage() -> String {
     let width = COMMANDS.iter().map(|c| c.0.len()).max().unwrap_or(0);
     let mut out = format!(
-        "Run GitHub Actions jobs on your machine through the Kinhin Pro gateway. (kinhin-relay {VERSION})\n\nUsage: kinhin-relay <command> [options]\n\nCommands:\n"
+        "Run GitHub Actions jobs on your machine through the Kinhin Relay gateway. (kinhin-relay {VERSION})\n\nUsage: kinhin-relay <command> [options]\n\nCommands:\n"
     );
     for (name, about, _, _) in COMMANDS {
         out.push_str(&format!("  {name:<width$}  {about}\n"));

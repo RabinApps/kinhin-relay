@@ -1,4 +1,4 @@
-import { COLORS, PRODUCT_NAME } from "@kinhin-relay/brand";
+import { COLORS, LOCKUP, PRODUCT_NAME } from "@kinhin-relay/brand";
 
 /**
  * The email shell every template shares. Its colors are the brand's dark theme. Web fonts don't
@@ -131,8 +131,8 @@ export function renderEmailCard(input: EmailCardInput): RenderedEmail {
     <tr><td style="padding:0 0 16px;">
       <table role="presentation" cellpadding="0" cellspacing="0"><tr>
         <td style="padding-right:8px;font-size:0;line-height:0;"><img src="https://relay.kinhin.dev/favicon.png" width="28" height="28" alt="" style="display:block;border:0;"></td>
-        <td style="padding-right:10px;font-family:${SANS};font-size:18px;line-height:28px;font-weight:700;letter-spacing:-.03em;color:${INK};">kinhin</td>
-        <td><span style="display:inline-block;padding:0 8px;background-color:${BADGE_FILL};border:1px solid ${BADGE_EDGE};border-radius:10px;font-family:${MONO};font-size:10px;line-height:18px;font-weight:500;letter-spacing:.08em;color:${C.accentText};">PRO</span></td>
+        <td style="padding-right:10px;font-family:${SANS};font-size:18px;line-height:28px;font-weight:700;letter-spacing:-.03em;color:${INK};">${escapeHtml(LOCKUP.word)}</td>
+        ${LOCKUP.badge && `<td><span style="display:inline-block;padding:0 8px;background-color:${BADGE_FILL};border:1px solid ${BADGE_EDGE};border-radius:10px;font-family:${MONO};font-size:10px;line-height:18px;font-weight:500;letter-spacing:.08em;color:${C.accentText};">${escapeHtml(LOCKUP.badge)}</span></td>`}
       </tr></table>
     </td></tr>
     <tr><td bgcolor="${PANEL}" style="background-color:${PANEL};border:1px solid ${LINE};border-radius:12px;padding:32px;">

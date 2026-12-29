@@ -10,7 +10,7 @@
 //! any provider on the Router can take it. `--exact` writes the old label under its provider instead.
 //! `--allow-deploy <jobs>` lets jobs that look like deploy jobs be routed, once the user says so.
 //!
-//! `--plan --json` and `--apply` are what an agent setting up Kinhin Pro drives.
+//! `--plan --json` and `--apply` are what an agent setting up Kinhin Relay drives.
 
 mod diff;
 mod repo;
@@ -31,7 +31,7 @@ pub struct Plan {
     errors: Vec<FileError>,
     /// Write each job's old label instead of its shape (`--exact`).
     exact: bool,
-    /// Whether this computer has a saved Kinhin Pro sign-in. Without one, the relays init writes
+    /// Whether this computer has a saved Kinhin Relay sign-in. Without one, the relays init writes
     /// wait for a runner that never comes, since nobody has installed the GitHub App for them.
     signed_in: bool,
 }
@@ -95,7 +95,7 @@ fn signed_in() -> bool {
 const COMMIT_AND_PUSH: &str = "Commit and push to start routing.";
 
 /// Printed after init routes jobs (or finds them routed) for someone who has never signed in.
-const NOT_SIGNED_IN: &str = "You haven't signed in to Kinhin Pro on this computer. Run `kinhin-relay login` to sign in and install the GitHub App before you push, or each relay job waits for a runner and the job after it never starts.";
+const NOT_SIGNED_IN: &str = "You haven't signed in to Kinhin Relay on this computer. Run `kinhin-relay login` to sign in and install the GitHub App before you push, or each relay job waits for a runner and the job after it never starts.";
 
 impl Plan {
     /// Whether to tell the user to sign in: some job is routed (or about to be) and nobody has
@@ -374,7 +374,7 @@ fn apply(plan: &Plan, list: &str, json: bool) -> Result<(), String> {
 
 /// Shown after `init` routes jobs (never in `--json`), so people find the agent skills in skills/.
 const SKILLS_TIP: &str =
-    "Using a coding agent? Give it the Kinhin Pro skills: npx skills add RabinApps/kinhin-relay";
+    "Using a coding agent? Give it the Kinhin Relay skills: npx skills add RabinApps/kinhin-relay";
 
 /// How an interactive `init` ends: its last line, and whether to offer to sign in first.
 struct Ending {
@@ -383,7 +383,7 @@ struct Ending {
 }
 
 fn interactive(plan: &Plan) -> Result<Ending, String> {
-    ui::intro("Kinhin Pro init");
+    ui::intro("Kinhin Relay init");
     ui::info(&describe_repo(plan));
     let end = |message: &str| Ending {
         message: message.to_string(),
@@ -422,7 +422,7 @@ async fn offer_sign_in(plan: &Plan) -> bool {
             |(owner, _)| owner.to_string(),
         );
     ui::warn(&format!(
-        "You haven't signed in to Kinhin Pro on this computer. The relays only run once you sign in and install the Kinhin Pro GitHub App on {account}. Until then, each relay job waits for a runner and the job after it never starts."
+        "You haven't signed in to Kinhin Relay on this computer. The relays only run once you sign in and install the Kinhin Relay GitHub App on {account}. Until then, each relay job waits for a runner and the job after it never starts."
     ));
     let yes = tokio::task::spawn_blocking(|| {
         ui::confirm("Sign in and install the GitHub App now?", true)
@@ -481,7 +481,7 @@ fn choose_and_write(plan: &Plan) -> Result<(String, bool), String> {
         })
         .collect();
     let picked: Vec<WorkflowJob> =
-        match ui::multiselect("Route these jobs through Kinhin Pro?", &choices) {
+        match ui::multiselect("Route these jobs through Kinhin Relay?", &choices) {
             Some(picks) if !picks.is_empty() => {
                 picks.into_iter().map(|i| ready[i].clone()).collect()
             }
@@ -662,7 +662,7 @@ fn remember_declined(path: &Path, repo: &str) {
 }
 
 /// Run by `connect` before it goes online, when someone's at the terminal. Inside a repo that
-/// could use Kinhin Pro but doesn't yet, asks once whether to set it up (default no) and runs the
+/// could use Kinhin Relay but doesn't yet, asks once whether to set it up (default no) and runs the
 /// same picker as `init`. A "no" is remembered for that repo; `kinhin-relay init` still works.
 /// Never fails: `connect` goes online either way.
 pub fn offer_setup() {

@@ -9,6 +9,7 @@ import { authClient, organization } from "@/lib/auth-client";
 import { agreedSession } from "@/lib/legal";
 import { githubInstallHref } from "@/lib/github";
 import { usePageTitle } from "@/lib/page-title";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 // Agent sign-in, step 1 (apps/api/src/auth/agent-auth.ts): after sign-in, Better Auth sends the browser
 // here with the MCP client's signed authorization request in the query. The person picks which
@@ -79,8 +80,8 @@ function PickWorkspaces({
         <CardHeader>
           <CardTitle>No workspace yet</CardTitle>
           <CardDescription>
-            An agent reads your workspaces, and installing the Kinhin Pro GitHub App on an account
-            or org makes one. Install it, then connect the agent again.
+            An agent reads your workspaces, and installing the {PRODUCT_NAME} GitHub App on an
+            account or org makes one. Install it, then connect the agent again.
           </CardDescription>
         </CardHeader>
         <CardContent>

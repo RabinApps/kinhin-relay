@@ -1,4 +1,3 @@
-import { PRODUCT_NAME } from "@kinhin-relay/brand";
 import { useMemo, useState } from "react";
 import { SharingDialog } from "@/components/machine-sharing";
 import {
@@ -31,6 +30,7 @@ import type { Stat } from "@/lib/job-times";
 import type { Machine } from "@/lib/machines";
 import { STATUSES } from "@/lib/runner-filters";
 import { cn } from "@/lib/utils";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 export type RunnerRow = {
   machine: Machine;

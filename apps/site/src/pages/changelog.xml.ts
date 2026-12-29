@@ -4,6 +4,7 @@
 import type { APIRoute } from "astro";
 import { getEntry } from "astro:content";
 import { CHANGELOG_ID, FEED_PATH } from "../lib/changelog";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 const escape = (text: string) =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -53,10 +54,10 @@ export const GET: APIRoute = async ({ site }) => {
       '<?xml version="1.0" encoding="UTF-8"?>',
       '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">',
       "  <channel>",
-      "    <title>Kinhin Pro changelog</title>",
+      `    <title>${PRODUCT_NAME} changelog</title>`,
       `    <link>${page}</link>`,
       `    <atom:link href="${new URL(FEED_PATH, site).href}" rel="self" type="application/rss+xml"/>`,
-      "    <description>What's new in each Kinhin Pro release.</description>",
+      `    <description>What's new in each ${PRODUCT_NAME} release.</description>`,
       "    <language>en</language>",
       ...items,
       "  </channel>",

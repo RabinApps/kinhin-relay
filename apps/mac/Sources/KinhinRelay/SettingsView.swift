@@ -155,7 +155,7 @@ private struct AboutView: View {
       Image(nsImage: NSApp.applicationIconImage)
         .resizable()
         .frame(width: 96, height: 96)
-      Text("Kinhin Pro").font(.title2.weight(.semibold))
+      Text("Kinhin Relay").font(.title2.weight(.semibold))
       if let version {
         Text(cliVersion.map { "Version \(version) (CLI \($0))" } ?? "Version \(version)")
           .foregroundStyle(.secondary)

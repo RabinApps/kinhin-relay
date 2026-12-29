@@ -25,7 +25,7 @@ extension RobotHead {
       return true
     }
     image.isTemplate = true
-    image.accessibilityDescription = "Kinhin Pro"
+    image.accessibilityDescription = "Kinhin Relay"
     return image
   }
 

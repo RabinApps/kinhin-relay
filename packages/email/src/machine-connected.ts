@@ -1,4 +1,5 @@
 import { escapeHtml, renderEmailCard, strong, type RenderedEmail } from "./card.ts";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 /**
  * Security notice when a machine finishes `kinhin-relay connect`. A machine token can pick up the
@@ -23,13 +24,15 @@ export function renderMachineConnectedEmail(ctx: {
 
   const reach = names
     ? `It can now run CI jobs in ${names} whenever they are routed to it, and in any workspace you join later.`
-    : "It will run CI jobs in your workspaces once you install Kinhin Pro on a GitHub account.";
+    : `It will run CI jobs in your workspaces once you install ${PRODUCT_NAME} on a GitHub account.`;
 
   return renderEmailCard({
-    subject: names ? `New machine connected to ${names}` : "New machine connected to Kinhin Pro",
+    subject: names
+      ? `New machine connected to ${names}`
+      : `New machine connected to ${PRODUCT_NAME}`,
     preheader: names
       ? `${machine} can now run CI jobs in ${names}.`
-      : `${machine} was connected to your Kinhin Pro account.`,
+      : `${machine} was connected to your ${PRODUCT_NAME} account.`,
     eyebrow: "Security",
     title: "A machine was connected",
     bodyHtml: [

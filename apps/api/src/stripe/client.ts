@@ -8,6 +8,7 @@
 import Stripe from "stripe";
 import { AppError } from "@kinhin-relay/errors";
 import type { Env } from "../env.ts";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 export type StripeMode = "test" | "live";
 
@@ -52,7 +53,7 @@ export async function stripeClient(
     httpClient: Stripe.createFetchHttpClient(fetchFn),
     // A failed call retries twice, with Stripe's idempotency keys, so a retry never repeats a write.
     maxNetworkRetries: 2,
-    appInfo: { name: "Kinhin Relay", url: "https://relay.kinhin.dev" },
+    appInfo: { name: PRODUCT_NAME, url: "https://relay.kinhin.dev" },
   });
 }
 

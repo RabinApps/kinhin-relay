@@ -1,4 +1,4 @@
-# Kinhin Pro for Mac
+# Kinhin Relay for Mac
 
 A menu bar app that takes jobs on your Mac with one switch. It runs `kinhin-relay connect` from the
 Rust build of the CLI (`apps/cli`), which is inside the app, so there's nothing else to install.
@@ -90,5 +90,4 @@ person goes to `~/.kinhin-relay/app.log`, which Show Log in Settings › About o
 
 The ring is drawn from paths that match `packages/brand/assets/mark.svg` and `app-icon.svg`
 (`Sources/KinhinRelayKit/RobotHead.swift`). `Resources/AppIcon.icns` is `app-icon.svg` on Apple's
-icon grid. The app is called Kinhin Pro, but its bundle stays `KinhinRelay.app` with the same bundle
-id: updates, the Homebrew cask and crash reports find it by those names.
+icon grid.

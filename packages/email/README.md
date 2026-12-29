@@ -1,6 +1,6 @@
 # @kinhin-relay/email
 
-Templates for Kinhin Pro's transactional emails. Each one renders to a `{ subject, text, html }` object; sending lives in the API (`apps/api/src/email.ts`), which delivers them with Cloudflare Email Sending.
+Templates for Kinhin Relay's transactional emails. Each one renders to a `{ subject, text, html }` object; sending lives in the API (`apps/api/src/email.ts`), which delivers them with Cloudflare Email Sending.
 
 | Template                      | Sent when                                         |
 | ----------------------------- | ------------------------------------------------- |

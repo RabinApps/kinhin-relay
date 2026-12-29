@@ -99,7 +99,7 @@ jobs:
 - **A provider without that size** uses its next size up. If it has nothing that big, the job skips it, and the Activity page says why. GitHub-hosted has standard runners up to 2 vCPU.
 - **Runs on**, next to the size, sends one job to a provider before the rest of your runner order. Only providers in the order can be picked. If the provider is in the order more than once, only its first step moves up.
 - A job whose relay names its labels shows under **Jobs** as set in its workflow file. Its size and runner stay in the file.
-- A job shows under **Jobs** once it has run with the Kinhin Pro GitHub App installed.
+- A job shows under **Jobs** once it has run with the Kinhin Relay GitHub App installed.
 - Auto sizes are Linux x64 unless the relay sets `os` or `arch`.
 
 ## Output
@@ -110,7 +110,7 @@ jobs:
 
 ## Requirements
 
-- The [Kinhin Pro GitHub App](https://github.com/apps/kinhin-relay) is installed on the repo's owner and connected to a workspace.
+- The [Kinhin Relay GitHub App](https://github.com/apps/kinhin-relay) is installed on the repo's owner and connected to a workspace.
 - If your organization limits which actions and reusable workflows can run, allow `RabinApps/kinhin-relay-actions/*`.
 
 ## Versions

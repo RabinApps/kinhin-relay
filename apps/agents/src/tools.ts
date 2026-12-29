@@ -34,6 +34,7 @@ import {
   type ProviderTrendsAnswer,
   type RouteOutcomesAnswer,
 } from "./compact.ts";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 // Read-only tools over kinhin-relay-api's dashboard endpoints, plus send_feedback, which only
 // records a report for the Kinhin Relay team; the tools that change settings are in write-tools.ts.
@@ -83,8 +84,7 @@ export function registerTools(server: McpServer, context: ToolContext) {
     "list_workspaces",
     {
       title: "Workspaces",
-      description:
-        "The Kinhin Pro workspaces this connection can read, by id and name, and whether it may change settings in each (canWrite: the person turned on Allow changes for it in Settings → Agents). Pass one as `workspace` to the other tools; get_workspace has your role and GitHub accounts in each.",
+      description: `The ${PRODUCT_NAME} workspaces this connection can read, by id and name, and whether it may change settings in each (canWrite: the person turned on Allow changes for it in Settings → Agents). Pass one as \`workspace\` to the other tools; get_workspace has your role and GitHub accounts in each.`,
       annotations: READ_ONLY,
     },
     () => answer(async () => ({ workspaces })),
@@ -94,8 +94,7 @@ export function registerTools(server: McpServer, context: ToolContext) {
     "get_workspace",
     {
       title: "Workspace",
-      description:
-        "One Kinhin Pro workspace in full: its name, your role in it, and the GitHub accounts (orgs or users) connected to it, with their install settings.",
+      description: `One ${PRODUCT_NAME} workspace in full: its name, your role in it, and the GitHub accounts (orgs or users) connected to it, with their install settings.`,
       inputSchema: z.object({ workspace: workspaceArg }),
       annotations: READ_ONLY,
     },
@@ -106,8 +105,7 @@ export function registerTools(server: McpServer, context: ToolContext) {
     "list_runners",
     {
       title: "Runners",
-      description:
-        "Every runner in the workspace: machines connected with the Kinhin Pro CLI and self-hosted runners added from GitHub. Each has its labels, whether it's online, idle or busy (and the job it's running), whether it's paused, and whose jobs it takes. Runners added from GitHub show github.unreachable because this tool doesn't ask GitHub for their live status; check the dashboard for that.",
+      description: `Every runner in the workspace: machines connected with the ${PRODUCT_NAME} CLI and self-hosted runners added from GitHub. Each has its labels, whether it's online, idle or busy (and the job it's running), whether it's paused, and whose jobs it takes. Runners added from GitHub show github.unreachable because this tool doesn't ask GitHub for their live status; check the dashboard for that.`,
       inputSchema: z.object({ workspace: workspaceArg }),
       annotations: READ_ONLY,
     },
@@ -127,8 +125,7 @@ export function registerTools(server: McpServer, context: ToolContext) {
     "get_runner_order",
     {
       title: "Runner order",
-      description:
-        "The workspace's runner order: the providers Kinhin Pro tries for a job, top to bottom ('machine' for self-hosted machines, all of them or only runners: 'personal' or 'shared', 'github' for GitHub-hosted runners, optionally with a monthly minutes limit, and hosted providers by id: 'blacksmith', 'depot', 'namespace', 'warpbuild', 'ubicloud', 'boat', 'runs-on', 'starsling', 'monkci', 'runloft', 'latchkey', 'berrybox', 'celesto', 'instabox', 'lizard', 'groundbox', 'checklane', 'avrea', 'luxor', 'flamewill', 'homemade', optionally with a monthly spendLimit in dollars). A step with skipped: true is turned off for now: it keeps its place and limits but gets no jobs. A job goes to the first provider it allows that can take it. A minutes limit counts the job's GitHub account's minutes, or its enterprise's shared minutes for an org in a GitHub enterprise. isDefault is true when nobody has changed it. A repository can have its own order, which its jobs walk instead: pass `repository` for the order its jobs walk (scope 'repository' for its own, 'workspace' when it uses the workspace's). Without it, ownOrders lists the repositories with their own. Caps count the GitHub account's minutes and spend whichever order a job walks.",
+      description: `The workspace's runner order: the providers ${PRODUCT_NAME} tries for a job, top to bottom ('machine' for self-hosted machines, all of them or only runners: 'personal' or 'shared', 'github' for GitHub-hosted runners, optionally with a monthly minutes limit, and hosted providers by id: 'blacksmith', 'depot', 'namespace', 'warpbuild', 'ubicloud', 'boat', 'runs-on', 'starsling', 'monkci', 'runloft', 'latchkey', 'berrybox', 'celesto', 'instabox', 'lizard', 'groundbox', 'checklane', 'avrea', 'luxor', 'flamewill', 'homemade', optionally with a monthly spendLimit in dollars). A step with skipped: true is turned off for now: it keeps its place and limits but gets no jobs. A job goes to the first provider it allows that can take it. A minutes limit counts the job's GitHub account's minutes, or its enterprise's shared minutes for an org in a GitHub enterprise. isDefault is true when nobody has changed it. A repository can have its own order, which its jobs walk instead: pass \`repository\` for the order its jobs walk (scope 'repository' for its own, 'workspace' when it uses the workspace's). Without it, ownOrders lists the repositories with their own. Caps count the GitHub account's minutes and spend whichever order a job walks.`,
       inputSchema: z.object({ workspace: workspaceArg, repository: repositoryArg }),
       annotations: READ_ONLY,
     },
@@ -140,8 +137,7 @@ export function registerTools(server: McpServer, context: ToolContext) {
     "list_workflows",
     {
       title: "Workflows",
-      description:
-        "Every workflow that ran in the workspace's repos in the last 14 days, with its runs and how many went through Kinhin Pro (routedRuns). Workflows with no routed runs come first: those are what's left to route. Each workflow lists its jobs by the names GitHub shows, with runs and usual minutes. Also the repos the Kinhin Pro app can see (private or public), and the hosted provider runner labels jobs ran on, with job counts.",
+      description: `Every workflow that ran in the workspace's repos in the last 14 days, with its runs and how many went through ${PRODUCT_NAME} (routedRuns). Workflows with no routed runs come first: those are what's left to route. Each workflow lists its jobs by the names GitHub shows, with runs and usual minutes. Also the repos the ${PRODUCT_NAME} app can see (private or public), and the hosted provider runner labels jobs ran on, with job counts.`,
       inputSchema: z.object({
         workspace: workspaceArg,
         repository: z
@@ -170,8 +166,7 @@ export function registerTools(server: McpServer, context: ToolContext) {
     "list_runs",
     {
       title: "Workflow runs",
-      description:
-        "Workflow runs, newest first (last 14 days by default): repository, workflow, branch, commit sha, who started it, the coding agent that made it (agent.likely when only the branch name says so), status, conclusion, wall time against the workflow's usual time, where its jobs ran, and whether Kinhin Pro routed it. At most 200 runs are read (truncated says when more fell in the window); narrow with the filters, which the API applies before that cut. To count runs per day or per workflow, use get_breakdown instead. Use get_run_jobs for one run's jobs and list_activity for why a job went where it did.",
+      description: `Workflow runs, newest first (last 14 days by default): repository, workflow, branch, commit sha, who started it, the coding agent that made it (agent.likely when only the branch name says so), status, conclusion, wall time against the workflow's usual time, where its jobs ran, and whether ${PRODUCT_NAME} routed it. At most 200 runs are read (truncated says when more fell in the window); narrow with the filters, which the API applies before that cut. To count runs per day or per workflow, use get_breakdown instead. Use get_run_jobs for one run's jobs and list_activity for why a job went where it did.`,
       inputSchema: z.object({
         workspace: workspaceArg,
         days: days(RAW_RETENTION_DAYS, 14),
@@ -185,7 +180,7 @@ export function registerTools(server: McpServer, context: ToolContext) {
           .string()
           .optional()
           .describe("Only completed runs with this conclusion, like failure or success."),
-        routed: z.boolean().optional().describe("Only runs Kinhin Pro routed (or didn't)."),
+        routed: z.boolean().optional().describe(`Only runs ${PRODUCT_NAME} routed (or didn't).`),
         limit: z.number().int().min(1).max(100).default(20),
       }),
       annotations: READ_ONLY,
@@ -249,8 +244,7 @@ export function registerTools(server: McpServer, context: ToolContext) {
     "list_activity",
     {
       title: "Activity",
-      description:
-        "The workspace's activity log, newest first: jobs (where Kinhin Pro routed each one, which providers it skipped and why), optimized checks, machines connecting, pausing or going offline, and member changes. Items are compact (type, time, repo, job, runner, conclusion, route step and skipped reasons); pass detail for urls, sha, who started each run and the route's label inputs. Page with before = the previous answer's nextBefore.",
+      description: `The workspace's activity log, newest first: jobs (where ${PRODUCT_NAME} routed each one, which providers it skipped and why), optimized checks, machines connecting, pausing or going offline, and member changes. Items are compact (type, time, repo, job, runner, conclusion, route step and skipped reasons); pass detail for urls, sha, who started each run and the route's label inputs. Page with before = the previous answer's nextBefore.`,
       inputSchema: z.object({
         workspace: workspaceArg,
         filter: z.enum(ACTIVITY_FILTERS).optional().describe("Only one kind of event."),
@@ -476,8 +470,7 @@ export function registerTools(server: McpServer, context: ToolContext) {
     "send_feedback",
     {
       title: "Send feedback",
-      description:
-        "Tell the Kinhin Pro team about a problem: a tool that errors or answers something that looks wrong, a result that's confusing, or something the person needs that no tool does. Say what you called, what you expected and what happened. Leave out secrets, tokens and personal data (anything that looks like a credential is redacted anyway). It's stored and emailed to the team, who may reply to the person; up to 10 an hour.",
+      description: `Tell the ${PRODUCT_NAME} team about a problem: a tool that errors or answers something that looks wrong, a result that's confusing, or something the person needs that no tool does. Say what you called, what you expected and what happened. Leave out secrets, tokens and personal data (anything that looks like a credential is redacted anyway). It's stored and emailed to the team, who may reply to the person; up to 10 an hour.`,
       inputSchema: z.object({
         category: z
           .enum(FEEDBACK_CATEGORIES)

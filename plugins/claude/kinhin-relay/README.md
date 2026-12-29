@@ -1,6 +1,6 @@
-# Kinhin Pro plugin
+# Kinhin Relay plugin
 
-Route your GitHub Actions jobs across your own machines and other runner providers, and ask your agent about your CI. The plugin bundles Kinhin Pro's skills and its hosted MCP server.
+Route your GitHub Actions jobs across your own machines and other runner providers, and ask your agent about your CI. The plugin bundles Kinhin Relay's skills and its hosted MCP server.
 
 The plugin is this one folder. `.claude-plugin/plugin.json` is the Claude Code manifest and `.mcp.json` declares the MCP server for it. `plugin.json` and `mcp.json` are the same plugin in the Agent Plugins format that Codex reads. `skills/` is a copy of the repo's [`skills/`](../../../skills): edit those, then run `pnpm plugin-skills:sync`. See [docs/agent-plugin.md](../../../docs/agent-plugin.md) for maintaining the plugin.
 
@@ -11,7 +11,7 @@ The plugin is this one folder. `.claude-plugin/plugin.json` is the Claude Code m
 | `kinhin-relay` skill       | `/kinhin-relay:kinhin-relay`             | Set up machines with the CLI and run them day to day           |
 | `kinhin-relay-route-jobs`  | `/kinhin-relay:kinhin-relay-route-jobs`  | Route a repo's jobs, and explain the jobs it skips             |
 | `kinhin-relay-ci-insights` | `/kinhin-relay:kinhin-relay-ci-insights` | Answer questions about runners, runs and usage through the MCP |
-| Kinhin Pro MCP server      | (tools)                                  | Hosted server at `https://relay.kinhin.dev/mcp`                |
+| Kinhin Relay MCP server    | (tools)                                  | Hosted server at `https://relay.kinhin.dev/mcp`                |
 
 ## Install
 
@@ -34,7 +34,7 @@ codex mcp login kinhin-relay
 
 ## Sign in
 
-The MCP server opens Kinhin Pro's sign-in in your browser. Sign in with GitHub and pick the workspaces the agent may read. It can only change settings after you turn on **Allow changes** for it under **Settings → Agents**. See [MCP server](https://relay.kinhin.dev/docs/reference/mcp).
+The MCP server opens Kinhin Relay's sign-in in your browser. Sign in with GitHub and pick the workspaces the agent may read. It can only change settings after you turn on **Allow changes** for it under **Settings → Agents**. See [MCP server](https://relay.kinhin.dev/docs/reference/mcp).
 
 ## Data and network access
 

@@ -1,6 +1,6 @@
 # Migration
 
-Kinhin Pro starts from Apache 2.0 code (see [NOTICE](../NOTICE)) and moves it, in
+Kinhin Relay starts from Apache 2.0 code (see [NOTICE](../NOTICE)) and moves it, in
 stages, to the stack below. Each stage lands on `master` with lint, type check, format, knip and the
 Vitest suite green.
 
@@ -126,11 +126,10 @@ images included. The publish workflows (`publish-npm.yml`, `mcp-registry.yml`,
 `d1-migrations.yml`) still target the old package names and Cloudflare account and only run on a
 `main` branch, so they stay idle until stage 5.
 
-**Stage 5: rename and product.** The product was first renamed Kinhin Relay, and people now read
-**Kinhin Pro** everywhere. The names below keep `kinhin-relay`. Done: packages
+**Stage 5: rename and product.** The product is **Kinhin Relay**. Done: packages
 (`@kinhin-relay/*`), the CLI and npm package (`kinhin-relay`, Rust crate `kinhin-relay`), the
 `runs-on: kinhin-relay` label, `~/.kinhin-relay`, `KINHIN_RELAY_*` variables, `x-kinhin-relay-*`
-headers, Cloudflare resource names, the Mac app (`KinhinRelay` targets, "Kinhin Pro" in copy),
+headers, Cloudflare resource names, the Mac app (`KinhinRelay` targets, "Kinhin Relay" in copy),
 the agent skills, the Claude Code plugin and the release notes.
 
 One host, `relay.kinhin.dev`, serves everything by path. The dashboard Worker (`apps/web`) is its

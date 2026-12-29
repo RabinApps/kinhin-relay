@@ -33,7 +33,7 @@ pub fn join_names(names: Vec<&str>) -> String {
 }
 
 /// Why a machine has no workspaces, for `connect` and `whoami`: its owner has none yet (install
-/// Kinhin Pro), or the machine just isn't in any of theirs (add one on the Runners page).
+/// Kinhin Relay), or the machine just isn't in any of theirs (add one on the Runners page).
 pub fn empty_notice(credentials: &Credentials) -> String {
     let name = &credentials.machine.name;
     if let Some(others) = others(credentials).filter(|o| !o.is_empty()) {
@@ -49,7 +49,7 @@ pub fn empty_notice(credentials: &Credentials) -> String {
 /// Said after signing in when the machine isn't in any workspace yet.
 pub fn no_workspace_yet(machine: &str, server: &str) -> String {
     format!(
-        "{machine} isn't in a workspace yet. It takes jobs once Kinhin Pro is installed on a GitHub account or org you belong to, or once an org owner accepts your install request.\nInstall: {}/api/github/install",
+        "{machine} isn't in a workspace yet. It takes jobs once Kinhin Relay is installed on a GitHub account or org you belong to, or once an org owner accepts your install request.\nInstall: {}/api/github/install",
         server.trim_end_matches('/')
     )
 }

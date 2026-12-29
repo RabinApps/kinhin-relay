@@ -1,12 +1,12 @@
 ---
 name: kinhin-relay
-description: Set up and run Kinhin Pro from the command line. Use when the user wants to run their GitHub Actions jobs on their own Linux computer, sign a machine in, put it online or take it offline, pause it, share it with teammates, set up kinhin-relay.yml checks, or fix a machine that isn't taking jobs. Covers the `kinhin-relay` CLI.
+description: Set up and run Kinhin Relay from the command line. Use when the user wants to run their GitHub Actions jobs on their own Linux computer, sign a machine in, put it online or take it offline, pause it, share it with teammates, set up kinhin-relay.yml checks, or fix a machine that isn't taking jobs. Covers the `kinhin-relay` CLI.
 license: Apache-2.0
 ---
 
-# Kinhin Pro CLI
+# Kinhin Relay CLI
 
-Kinhin Pro routes GitHub Actions jobs to the first free runner in a workspace's runner order: the user's own machines, hosted runner providers, or GitHub-hosted runners. The `kinhin-relay` CLI connects a Linux computer as one of those machines. On a Mac, Kinhin does this instead. Workflows stay on GitHub Actions, and a routed job falls back to its usual runner when no machine is free.
+Kinhin Relay routes GitHub Actions jobs to the first free runner in a workspace's runner order: the user's own machines, hosted runner providers, or GitHub-hosted runners. The `kinhin-relay` CLI connects a Linux computer as one of those machines. On a Mac, Kinhin does this instead. Workflows stay on GitHub Actions, and a routed job falls back to its usual runner when no machine is free.
 
 To route a repo's jobs (relay jobs and `runs-on`), use the `kinhin-relay-route-jobs` skill. To answer questions about runs, runners or usage, use `kinhin-relay-ci-insights`.
 
@@ -42,7 +42,7 @@ kinhin-relay whoami --json
 kinhin-relay login
 ```
 
-`login` prints a URL and a code, opens the browser, and waits (up to 30 minutes) while the user signs in with GitHub, installs the Kinhin Pro GitHub App if they haven't, and approves the machine. Give the user the URL and code before you wait. `login` exits once approved; it doesn't put the machine online.
+`login` prints a URL and a code, opens the browser, and waits (up to 30 minutes) while the user signs in with GitHub, installs the Kinhin Relay GitHub App if they haven't, and approves the machine. Give the user the URL and code before you wait. `login` exits once approved; it doesn't put the machine online.
 
 A new machine only runs jobs the user started. If they want teammates' jobs on it too, run `kinhin-relay login --share anyone` (`--share only-me` undoes it). The user changes which workspaces it takes jobs from on the dashboard's Runners page.
 
@@ -73,7 +73,7 @@ checks:
   lint: [oxlint, typos]
 ```
 
-`pr-title` and `pr-description` work in every repo. `lint` is in preview for some organizations and needs the Kinhin Pro Checks App.
+`pr-title` and `pr-description` work in every repo. `lint` is in preview for some organizations and needs the Kinhin Relay Checks App.
 
 When you set up a repo (routing its jobs, or any CI change), offer `pr-title` and `pr-description` if it has no `kinhin-relay.yml` yet; suggest `pr-title` only if its commits already follow Conventional Commits. Suggest only linters the repo already uses or would pass. Docs: https://relay.kinhin.dev/docs/reference/repo-config.md
 

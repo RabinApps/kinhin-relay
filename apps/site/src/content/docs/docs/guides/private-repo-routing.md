@@ -36,7 +36,7 @@ If the relay fails, `test` still runs, on `ubuntu-latest`. Without `!cancelled()
 
 Make `test` the required check, not the relay.
 
-The fallback only helps once the relay has ended. If the Router can't answer at all, the relay stays queued. See [When Kinhin Pro can't answer](/docs/concepts/routing#when-kinhin-relay-cant-answer).
+The fallback only helps once the relay has ended. If the Router can't answer at all, the relay stays queued. See [When Kinhin Relay can't answer](/docs/concepts/routing#when-the-relay-cant-answer).
 
 ## What the Router receives
 

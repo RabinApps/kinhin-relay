@@ -7,7 +7,6 @@
 //   "Sign in" is for an existing account and comes back here.
 // - Signed in with no workspace yet: the install is the remaining part of the GitHub step.
 // - Signed in with a workspace: straight on to the dashboard's Evaluate page.
-import { PRODUCT_NAME } from "@kinhin-relay/brand";
 import { createFileRoute, notFound, redirect } from "@tanstack/react-router";
 import { ArrowLeftIcon, CheckIcon, GitBranchIcon, RotateCcwIcon, WorkflowIcon } from "lucide-react";
 import { useState } from "react";
@@ -26,6 +25,7 @@ import { isKnownProvider, providerInfo } from "@/lib/provider-catalog";
 import { cn } from "@/lib/utils";
 import { Results } from "@/features/evaluations/results";
 import type { JsonObject } from "@kinhin-relay/api-types";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 const SITE_RUNNERS = "https://relay.kinhin.dev/integrations";
 
@@ -71,7 +71,7 @@ function StartPage() {
     <div className="min-h-screen">
       <header className="border-b">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3 sm:px-8">
-          <a href="https://relay.kinhin.dev" aria-label="Kinhin Pro home">
+          <a href="https://relay.kinhin.dev" aria-label={`${PRODUCT_NAME} home`}>
             <Brand className="text-lg" />
           </a>
         </div>
@@ -191,7 +191,7 @@ function GitHubStep({
           {signedIn && login ? `Signed in as ${login}` : "Sign up with GitHub"}
         </SubStep>
         <SubStep n={2} current={signedIn}>
-          Install the Kinhin Pro GitHub App, on all repos or just the ones you'll evaluate
+          Install the {PRODUCT_NAME} GitHub App, on all repos or just the ones you'll evaluate
         </SubStep>
         <SubStep n={3}>Connect {name} and pick a workflow</SubStep>
       </ol>

@@ -10,6 +10,7 @@
     "@modelcontextprotocol/server": "^2.4.0",
     "@kinhin-relay/activity": "workspace:*",
     "@kinhin-relay/api-types": "workspace:*",
+    "@kinhin-relay/brand": "workspace:*",
     "@kinhin-relay/errors": "workspace:*",
     "@kinhin-relay/providers": "workspace:*",
     "@kinhin-relay/runner-order": "workspace:*",

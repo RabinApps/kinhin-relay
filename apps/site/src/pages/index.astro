@@ -12,6 +12,8 @@ import { CHANGELOG_ID, latestUpdates, type UpdateType } from "../lib/changelog";
 import { INTEGRATION_IDS, integrationPath } from "../lib/integrations";
 import { brandFill, HOME_HIGHLIGHTS, STRENGTHS_AS_OF } from "../lib/strengths";
 import "../style.css";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
+import { nameSlug } from "@kinhin-relay/brand/define";
 
 const site = Astro.site!.origin;
 
@@ -74,14 +76,14 @@ const structuredData = {
     {
       "@type": "Organization",
       "@id": `${site}/#organization`,
-      name: "Kinhin Pro",
+      name: PRODUCT_NAME,
       url: `${site}/`,
       logo: `${site}/favicon.png`,
       sameAs: ["https://github.com/RabinApps/kinhin-relay", "https://www.npmjs.com/package/kinhin-relay"],
     },
     {
       "@type": "SoftwareApplication",
-      name: "Kinhin Pro",
+      name: PRODUCT_NAME,
       url: `${site}/`,
       description:
         "Send each GitHub Actions job to the first free runner in your order: your own machines, self-hosted runners, a hosted provider or GitHub-hosted.",
@@ -94,7 +96,7 @@ const structuredData = {
         "@type": "Offer",
         price: "0",
         priceCurrency: "USD",
-        url: `${site}/docs/reference/faq#is-kinhin-pro-free`,
+        url: `${site}/docs/reference/faq#is-${nameSlug(PRODUCT_NAME)}-free`,
       },
       softwareHelp: `${site}/docs`,
       publisher: { "@id": `${site}/#organization` },
@@ -107,7 +109,7 @@ const structuredData = {
 <html lang="en">
   <head>
     <PageMeta
-      title="Kinhin Pro: one router for every GitHub Actions runner"
+      title={`${PRODUCT_NAME}: one router for every GitHub Actions runner`}
       description="Send each GitHub Actions job to the first free runner in your order, from your machines to hosted runners. Change runners and sizes without editing workflows."
       shareDescription="Send each GitHub Actions job to the first free runner in your order, from your machines to hosted runners. Change runners and sizes without editing workflows."
       path="/"
