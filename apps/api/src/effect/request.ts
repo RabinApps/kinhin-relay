@@ -7,7 +7,13 @@ import * as Effect from "effect/Effect";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as Record from "effect/Record";
-import { HttpRouter, HttpServerError, HttpServerRequest, HttpServerResponse } from "effect/http";
+import {
+  Cookies,
+  HttpRouter,
+  HttpServerError,
+  HttpServerRequest,
+  HttpServerResponse,
+} from "effect/http";
 import { log } from "../log.ts";
 import type { MachineEnv } from "../middleware/machine.ts";
 import type { RequestContext } from "../request-context.ts";
@@ -216,6 +222,17 @@ export function fromWebResponse(response: Response) {
   );
 }
 
+// Effect keeps one value per header name, which would run several cookies together into one, so they
+// go on as cookies.
+function jsonAnswer<A>(json: A, { status, headers }: ResponseInit) {
+  const cookies = headers.getSetCookie();
+  headers.delete("set-cookie");
+
+  return HttpServerResponse.jsonUnsafe(json, { status, headers }).pipe(
+    HttpServerResponse.mergeCookies(Cookies.fromSetCookie(cookies)),
+  );
+}
+
 /**
  * An endpoint handler that runs a shared route handler (src/routes) with the request's context and
  * input, and answers with what it returns: a web Response as it is (a redirect), anything else as
@@ -232,7 +249,7 @@ export function fromRoute<A>(
 
     return Match.value(result).pipe(
       Match.when(Match.instanceOf(Response), fromWebResponse),
-      Match.orElse((json) => HttpServerResponse.jsonUnsafe(json, input.response)),
+      Match.orElse((json) => jsonAnswer(json, input.response)),
     );
   });
 

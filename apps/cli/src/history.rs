@@ -24,11 +24,11 @@ pub struct Entry {
     pub workflow: Option<String>,
     /// The job's name: the gateway's, else the runner's own line for it.
     pub job: Option<String>,
-    /// The job's page on GitHub, when the gateway sent it.
+    /// The job's page on its forge, when the gateway sent it.
     pub url: Option<String>,
     pub run_attempt: Option<u32>,
-    /// GitHub's result as the runner printed it: Succeeded, Failed, Canceled and so on. None when
-    /// the runner exited before saying.
+    /// The result as the runner printed it: Succeeded, Failed, Canceled and so on. None when the
+    /// runner exited before saying, and for Gitea's, which doesn't print one.
     pub result: Option<String>,
     /// Whether the runner exited cleanly (`finished`) or not (`failed`).
     pub state: JobState,

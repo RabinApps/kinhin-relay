@@ -31,7 +31,11 @@ export { renderMachineTakenOverEmail, type ConnectionPlace } from "./machine-tak
 
 export { renderPriceCheckEmail } from "./price-check.ts";
 
+export { renderSignInCodeEmail } from "./sign-in-code.ts";
+
 export { renderWelcomeEmail } from "./welcome.ts";
+
+export { renderWorkspaceInviteEmail } from "./workspace-invite.ts";
 
 export {
   renderWeeklyDigestEmail,

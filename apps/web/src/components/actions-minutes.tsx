@@ -209,8 +209,15 @@ const planName = (plan: string) => plan.charAt(0).toUpperCase() + plan.slice(1).
  * Each connected account's included Actions minutes, for the GitHub provider page. Loads after the
  * page; nothing shows until GitHub billing has been read.
  */
-export function IncludedMinutes() {
+export function IncludedMinutes({ noInstallation = false }: { noInstallation?: boolean }) {
   const { usage, refresh, refreshing } = useActionsUsage();
+
+  if (noInstallation)
+    return (
+      <p className="max-w-3xl text-sm text-muted-foreground">
+        This workspace isn't connected to GitHub, so there are no included minutes to show.
+      </p>
+    );
 
   if (!usage || usage.accounts.length === 0) return null;
   const several = usage.accounts.length > 1;

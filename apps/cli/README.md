@@ -1,7 +1,7 @@
 # Kinhin Relay CLI
 
 Connects a Linux machine (x64 or ARM64) to the Kinhin Relay gateway so it can
-run GitHub Actions jobs in your workspaces. On a Mac, use Kinhin instead.
+run GitHub Actions, Gitea Actions and GitLab CI jobs in your workspaces. On a Mac, use Kinhin instead.
 
 The CLI isn't published yet. Install it with Rust:
 
@@ -98,6 +98,37 @@ already set up, or without a terminal to answer.
 Jobs run in `actions/runner`, GitHub's official self-hosted runner, which is downloaded into
 `~/.kinhin-relay/runner/<version>` on first connect and checked against its
 SHA-256. Set `KINHIN_RELAY_HOME` to keep everything somewhere else.
+
+### Gitea and GitLab jobs
+
+When the gateway sends a job from a Gitea or GitLab server, `connect` starts that
+server's own runner for the one job:
+
+- **Gitea** jobs run in `gitea-runner`. If you have it on your `PATH`, `connect`
+  uses yours. Otherwise it downloads version 6.2.1 from gitea.com the first time
+  a Gitea job arrives, and checks it against the release's SHA-256 list. A job
+  that sets `container:` runs in Docker and fails if you can't use Docker on this
+  machine. `actions/cache` finds nothing saved.
+- **GitLab** jobs run in `gitlab-runner` with the shell executor, so the machine
+  needs `git` and `bash`. `connect` uses the `gitlab-runner` on your `PATH` if
+  it's 17.1 or newer. Otherwise it downloads version 19.7.0 from GitLab the first
+  time a GitLab job arrives, and checks its SHA-256. The shell executor ignores
+  `image:` and `services:`, so those jobs run directly on the machine.
+
+Like GitHub's, these jobs run as your user, directly on the machine. They work in
+`~/.kinhin-relay/runner/forge-slot-<n>/`, which `connect` empties after each job.
+Of your environment, the runner gets only `HOME`, `PATH` and a few others.
+
+The gateway sends a runner that's already registered for one job. `connect`
+refuses it unless it's named for that job and its server's address uses https.
+Plain http works only for a server on this machine or a private network. The
+runner's token stays in a file only your user can read, and `connect` hides it in
+the runner's output.
+
+If no job arrives within 5 minutes, usually because someone cancelled it,
+`connect` stops the runner, reports the job as failed and frees the slot.
+
+Forgejo jobs don't run on machines connected with this CLI yet.
 
 ## `kinhin-relay login`
 

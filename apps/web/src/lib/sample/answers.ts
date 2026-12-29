@@ -21,6 +21,12 @@ import {
   sampleEvaluations,
   sampleFailedEvaluation,
 } from "./evaluations";
+import {
+  sampleForgeCheck,
+  sampleForgeConnected,
+  sampleForgeConnections,
+  sampleForgeToken,
+} from "./forge-connections";
 import { sampleJobTimes } from "./job-times";
 import { sampleJobTypeTimes } from "./job-types";
 import { sampleLiveJobs } from "./live-jobs";
@@ -209,6 +215,23 @@ const ANSWERS: [RegExp, Answer][] = [
   // The site's screenshots leave out build-01, a one-slot GitHub runner.
   [/^\/machines$/, () => ({ machines: siteMachines(), others: [] })],
   [/^\/machines\/mine$/, () => ({ machines: SAMPLE_MACHINES })],
+  [/^\/workspaces\/options$/, () => ({ create: true })],
+  [
+    /^\/workspaces\/current\/team$/,
+    () => ({
+      sources: {},
+      invites: [
+        {
+          id: "invite-1",
+          email: "sam@example.com",
+          role: "member",
+          invitedBy: "Ada",
+          expiresAt: new Date(Date.now() + 6 * DAY_MS).toISOString(),
+        },
+      ],
+      canInvite: true,
+    }),
+  ],
   [/^\/workspaces\/current\/setup$/, () => ({ runners: SAMPLE_MACHINES.length > 0, routed: true })],
   [
     /^\/runs$/,
@@ -275,6 +298,7 @@ const ANSWERS: [RegExp, Answer][] = [
         daysOf(q),
       ),
   ],
+  [/^\/forges\/connections$/, () => sampleForgeConnections()],
   [/^\/telemetry$/, () => sampleTelemetry()],
   [/^\/log-bucket$/, () => sampleLogBucket()],
   [/^\/workspaces\/[^/]+\/runner-order$/, (_, q) => sampleRunnerOrder(q.get("repo"))],
@@ -313,9 +337,14 @@ const ANSWERS: [RegExp, Answer][] = [
 
 // What a change answers, from the body it sent. Changes not listed go nowhere: the page keeps what
 // it shows.
-const CHANGES: [RegExp, (body: JsonObject) => object][] = [
+const CHANGES: [RegExp, (body: JsonObject, match: string[]) => object][] = [
   // Planned sizes come back as asked.
   [/\/planned-sizes$/, (body) => ({ planned: body.jobs })],
+  [/^\/forges\/connections$/, (body) => sampleForgeConnected(body)],
+  [/^\/forges\/connections\/([^/]+)\/check$/, (_, [, id]) => sampleForgeCheck(id!)],
+  [/^\/forges\/connections\/([^/]+)\/token$/, (body, [, id]) => sampleForgeToken(id!, body)],
+  // Disconnecting: the server took its webhook off.
+  [/^\/forges\/connections\/[^/]+$/, () => ({ webhookRemoved: true })],
   // A new evaluation opens the running sample.
   [/^\/evaluations$/, (body) => ({ id: `sample:${body.provider}` })],
 ];
@@ -401,7 +430,12 @@ export function sampleAnswer(path: string, init?: RequestInit): object {
   if (init?.method && init.method !== "GET") {
     const change = CHANGES.find(([pattern]) => pattern.test(url.pathname));
 
-    return change ? change[1](init.body ? JSON.parse(String(init.body)) : {}) : {};
+    return change
+      ? change[1](
+          init.body ? JSON.parse(String(init.body)) : {},
+          url.pathname.match(change[0]) ?? [],
+        )
+      : {};
   }
 
   for (const [pattern, answer] of ANSWERS) {

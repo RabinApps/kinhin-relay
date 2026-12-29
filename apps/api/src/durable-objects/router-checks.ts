@@ -24,7 +24,8 @@ import { healthId } from "../routing/provider-health.ts";
 import { earlierPick, jobKey } from "../routing/route-decisions.ts";
 import { resolveRunnerOrder } from "../routing/runner-orders.ts";
 import { runStartersForJobs } from "../ingest/job-starters.ts";
-import { findRepo } from "../github/repositories.ts";
+import { forgeOfRepo } from "../forges/refs.ts";
+import { repoById } from "../github/repositories.ts";
 import { log as baseLog } from "../log.ts";
 import {
   decideRoute,
@@ -115,7 +116,8 @@ export async function walkOrder(
       return pick;
     },
     // The job's own account: each GitHub account has its own quota, never pooled (#117).
-    () => accountUsage(db, job.installationId),
+    // Another forge's own runners cost no GitHub minutes.
+    async () => (job.forge ? null : accountUsage(db, job.installationId)),
     // Off: every hosted step takes its jobs, however they've been going.
     workspace?.skipUnhealthy === false
       ? undefined
@@ -173,13 +175,14 @@ export async function rerunJob(
   routeId: string,
   queued: RerunQueued,
 ): Promise<{ job: PickedJob; rerun: Rerun } | null> {
-  const { runAttempt, installationId, repo: fullName } = queued;
+  const { runAttempt, installationId } = queued;
   const key = { repositoryId: queued.repositoryId, runId: queued.runId, runAttempt };
 
-  const [pick, repo, { order }] = await Promise.all([
+  const [pick, repo, { order }, forge] = await Promise.all([
     earlierPick(db, { ...key, label: routeLabel(routeId) }),
-    findRepo(db, installationId, fullName),
+    repoById(db, queued.repositoryId),
     resolveRunnerOrder(db, queued.workspaceId, queued.repositoryId),
+    forgeOfRepo(db, queued.repositoryId),
   ]);
 
   if (!pick || !repo) return null;
@@ -195,7 +198,7 @@ export async function rerunJob(
     workspaceId: queued.workspaceId,
     installationId,
     repositoryId: repo.id,
-    repo: fullName,
+    repo: repo.fullName,
     runId: queued.runId,
     private: repo.private,
     ...pick.inputs,
@@ -203,6 +206,7 @@ export async function rerunJob(
     triggeredBy: starters.get(jobKey(key))?.triggeredBy ?? null,
     runAttempt,
     ...(machineRunners && { machineRunners }),
+    ...(forge && { forge }),
   };
 
   return { job, rerun };

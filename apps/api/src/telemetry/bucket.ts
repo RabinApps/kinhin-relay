@@ -5,12 +5,12 @@
 //
 // An object's key comes from the repository, the day the job finished, the run and the job, so a
 // job's log always lands at the same key and a retry overwrites rather than duplicates it.
+import { jobUrl } from "@kinhin-relay/api-types";
 import { z } from "zod";
 import { AwsClient } from "aws4fetch";
 import type { schema } from "../db/index.ts";
 import type { Env } from "../env.ts";
 import { openToken } from "../providers/connections/provider-tokens.ts";
-import { jobUrl } from "../reports/run-job.ts";
 import { errorMessage } from "../errors.ts";
 import type { Job, LogRecord } from "./log-lines.ts";
 import { gzip, resultOf, type SendResult } from "./otlp.ts";

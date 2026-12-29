@@ -27,6 +27,8 @@ const QUEUES = {
   INSTALLATION_TASKS: { name: "installation-tasks", batchSize: 10, maxRetries: 5, dlq: false },
   TELEMETRY_QUEUE: { name: "telemetry", batchSize: 100, maxRetries: 8, dlq: false },
   JOB_LOG_QUEUE: { name: "job-logs", batchSize: 4, maxRetries: 2, dlq: false },
+  // One at a time, so a server that answers slowly holds up nobody else's jobs.
+  FORGE_EVENTS: { name: "forge-events", batchSize: 1, maxRetries: 5, dlq: false },
   OPERATOR_PINGS: { name: "operator-pings", batchSize: 10, maxRetries: 6, dlq: false },
 } as const;
 
@@ -363,6 +365,7 @@ export const kinhinRelay = Effect.gen(function* () {
       GITHUB_CHECKS_APP_ID: config.githubChecksAppId,
       GITHUB_SPEND_APP_ID: config.githubSpendAppId,
       DEAD_LETTER_ALERT_THRESHOLD: "10",
+      KINHIN_RELAY_PRIVATE_FORGES: String(config.privateForges),
       ...localSignIn(dev),
       ...present("BOAT_OAUTH_CLIENT_ID", config.boatOauthClientId, same),
       ...present("GROUNDBOX_OAUTH_CLIENT_ID", config.groundboxOauthClientId, same),

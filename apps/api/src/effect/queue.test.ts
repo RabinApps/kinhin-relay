@@ -55,6 +55,10 @@ describe("queue consumer", () => {
     expect(consumers.consumerFor(INSTALLATION_TASK_QUEUE)).not.toBe(
       consumers.consumerFor("webhooks"),
     );
+    // A deploy's queues carry its stage.
+    expect(consumers.consumerFor("kinhin-relay-prod-installation-tasks")).toBe(
+      consumers.consumerFor(INSTALLATION_TASK_QUEUE),
+    );
     expect(consumers.consumerFor("webhooks-dlq")).toBe(consumers.consumerFor("webhooks"));
   });
 });

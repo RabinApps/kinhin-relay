@@ -8,6 +8,12 @@ describe("scrubUrl", () => {
     ).toBe("https://relay.kinhin.dev/usage?repo=&range=7d&person=");
   });
 
+  test("drops the token from an invite link", () => {
+    expect(scrubUrl("https://relay.kinhin.dev/invite/secret-token?x=1")).toBe(
+      "https://relay.kinhin.dev/invite?x=",
+    );
+  });
+
   test("leaves a URL with no parameters, or one it can't read, as it is", () => {
     expect(scrubUrl("https://relay.kinhin.dev/runners")).toBe("https://relay.kinhin.dev/runners");
     expect(scrubUrl("not a url")).toBe("not a url");

@@ -1,0 +1,31 @@
+{
+  "id": "3",
+  "workflowPayload": "bmFtZTogQ0kKJ29uJzogcHVzaApqb2JzOgogIHJlbGF5OgogICAgbmFtZTogcmVsYXkKICAgIHJ1bnMtb246IGtpbmhpbi1yZWxheQogICAgaWY6IGFsd2F5cygpCiAgICBzdGVwczoKICAgICAgLSBpZDogcmVsYXkKICAgICAgICB1c2VzOiBodHRwczovL2dpdGh1Yi5jb20vUmFiaW5BcHBzL2tpbmhpbi1yZWxheS1hY3Rpb25zQHYxCiAgICAgICAgd2l0aDoge21hY2hpbmU6ICJzZWxmLWhvc3RlZCwgbGludXgiLCBmYWxsYmFjazogdWJ1bnR1LWxhdGVzdCwgY3B1czogNH0KICAgIG91dHB1dHM6CiAgICAgIHJ1bm5lcjogJHt7IHN0ZXBzLnJlbGF5Lm91dHB1dHMucnVubmVyIH19Cg==",
+  "context": {
+    "actor": "t",
+    "actor_id": "1",
+    "api_url": "https://gitea.example.com/api/v1",
+    "event_name": "push",
+    "gitea_default_actions_url": "https://github.com",
+    "job": "relay",
+    "ref": "refs/heads/main",
+    "ref_name": "main",
+    "ref_protected": false,
+    "ref_type": "branch",
+    "repository": "t/app",
+    "repositoryUrl": "https://gitea.example.com/t/app",
+    "repository_id": "2",
+    "repository_owner": "t",
+    "repository_owner_id": "1",
+    "run_attempt": "1",
+    "run_id": "2",
+    "run_number": "1",
+    "secret_source": "Actions",
+    "server_url": "https://gitea.example.com/",
+    "sha": "31d8c29eba42f36717bf862f189164f505a44f4d",
+    "triggering_actor": "t",
+    "workflow": "ci.yml",
+    "workflow_sha": "31d8c29eba42f36717bf862f189164f505a44f4d"
+  },
+  "secrets": {}
+}

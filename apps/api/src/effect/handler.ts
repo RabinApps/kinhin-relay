@@ -11,13 +11,15 @@ import { answerAppErrors } from "./request.ts";
 import { KinhinRelayApi } from "./api.ts";
 import { AdminProvidersLive } from "./admin-providers.ts";
 import { AdminAiLive, AdminLive, AdminPricesLive, AdminStripeLive } from "./admin.ts";
-import { StripeLive, UnsubscribeLive } from "./public.ts";
+import { ForgeHooksLive, StripeLive, UnsubscribeLive } from "./public.ts";
 import { SiteAccessLive } from "./site-access.ts";
 import { ProviderAccountLive, ProvidersLive } from "./providers.ts";
+import { ForgesLive } from "./forges.ts";
 
 import { EnrollLive, MachineTokenLive, MachinesLive } from "./machines.ts";
 import { EvaluationsLive, MachineEvaluationsLive } from "./evaluations.ts";
 import { WorkspacesLive } from "./workspaces.ts";
+import { TeamLive } from "./team.ts";
 import { AdminWebhooksLive } from "./admin-webhooks.ts";
 import { AgentsLive } from "./agents.ts";
 import { GitHubLive } from "./github.ts";
@@ -53,6 +55,7 @@ const ApiLayer = Layer.mergeAll(HttpApiBuilder.layer(KinhinRelayApi), AuthRoutes
     AgentsLive,
     AdminWebhooksLive,
     WorkspacesLive,
+    TeamLive,
     EvaluationsLive,
     MachineEvaluationsLive,
     EnrollLive,
@@ -60,6 +63,8 @@ const ApiLayer = Layer.mergeAll(HttpApiBuilder.layer(KinhinRelayApi), AuthRoutes
     MachineTokenLive,
     ProvidersLive,
     ProviderAccountLive,
+    ForgesLive,
+    ForgeHooksLive,
     StripeLive,
     UnsubscribeLive,
     SiteAccessLive,

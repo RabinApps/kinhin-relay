@@ -1,10 +1,11 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { RequestInput } from "../../effect/request.ts";
 import type { RequestContext } from "../../request-context.ts";
 import { AppError } from "@kinhin-relay/errors";
 import { schema } from "../../db/index.ts";
 import type { MachineEnv } from "../../middleware/machine.ts";
 import { chooseWorkspace } from "../../providers/connections/provider-connections.ts";
+import { onGitHub } from "../../workspaces/placeholder.ts";
 
 // `kinhin-relay eval`: the dashboard's evaluation routes (routes/evaluations.ts), called with the
 // machine's token as the machine's owner. The token lives on the owner's computer, so it acts as
@@ -34,7 +35,7 @@ export const asOwner = async (c: RequestContext<MachineEnv>, input: RequestInput
     .innerJoin(schema.workspace, eq(schema.workspace.id, schema.workspaceMember.workspaceId))
     .leftJoin(
       schema.githubInstallation,
-      eq(schema.githubInstallation.id, schema.workspace.installationId),
+      and(eq(schema.githubInstallation.id, schema.workspace.installationId), onGitHub()),
     )
     .where(eq(schema.workspaceMember.userId, machine.userId))
     .orderBy(schema.workspaceMember.createdAt, schema.workspace.id);

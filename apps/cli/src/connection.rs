@@ -3,6 +3,7 @@
 
 use crate::credentials::{self, Credentials};
 use crate::events::{self, Event, State};
+use crate::forge_runner::ForgeRunner;
 use crate::protocol::{
     Disk, GatewayMessage, Hello, JobState, JobUpdate, MachineMessage, QueueEntry,
     RunJob as JobInfo, parse_gateway,
@@ -43,11 +44,18 @@ enum FromJob {
     Done(u32),
 }
 
+/// What runs the job: GitHub's runner with this config, or another forge's.
+#[derive(Clone, Debug)]
+pub enum Runner {
+    GitHub { jit_config: String },
+    Forge(ForgeRunner),
+}
+
 /// A job the gateway sent.
 #[derive(Clone, Debug)]
 pub struct Run {
     pub route_id: String,
-    pub jit_config: String,
+    pub runner: Runner,
     /// Run it in the machine's VM, not on the machine itself.
     pub isolated: bool,
     /// Which job it is, when the gateway said.
@@ -549,7 +557,21 @@ impl Conn {
                 let job = JobInfo::read(job);
                 Some(self.start_job(Run {
                     route_id,
-                    jit_config,
+                    runner: Runner::GitHub { jit_config },
+                    isolated,
+                    job,
+                }))
+            }
+            GatewayMessage::RunForge {
+                route_id,
+                runner,
+                isolated,
+                job,
+            } => {
+                let job = JobInfo::read(job);
+                Some(self.start_job(Run {
+                    route_id,
+                    runner: Runner::Forge(runner),
                     isolated,
                     job,
                 }))

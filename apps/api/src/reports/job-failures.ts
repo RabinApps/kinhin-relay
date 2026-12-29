@@ -10,6 +10,7 @@
 import { environmentFor } from "./environments.ts";
 import { inWorkspace, PICK } from "./job-sql.ts";
 import { and, eq, inArray, type SQL, sql } from "drizzle-orm";
+import { isForgeId } from "../forges/refs.ts";
 import { type Db, schema } from "../db/index.ts";
 import type { Env } from "../env.ts";
 import { AppError } from "@kinhin-relay/errors";
@@ -289,7 +290,8 @@ export async function machineJobFailure(
     1,
   );
 
-  if (!row) return null;
+  // Failures are read from GitHub's logs, so there's nothing to tell for another forge's job.
+  if (!row || isForgeId(jobId)) return null;
 
   return failureRead(env, workspaceId, installation(env, row.installationId), row);
 }

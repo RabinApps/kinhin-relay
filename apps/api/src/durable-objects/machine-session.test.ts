@@ -102,6 +102,19 @@ describe("machine session", () => {
     expect(said([hello]).hello?.isolated).toBeUndefined();
   });
 
+  test("keeps which other forges' jobs the machine can run", () => {
+    const withForges = frame({
+      type: "hello",
+      machineId: "m1",
+      os: "linux",
+      arch: "x64",
+      runnerVersion: "2.329.0",
+      forges: ["gitea", "gitlab"],
+    });
+
+    expect(said([withForges]).hello?.forges).toEqual(["gitea", "gitlab"]);
+  });
+
   test("keeps the device a hello reports, for MachineLink to store", () => {
     const device = { kind: "laptop", model: "MacBook Pro", cpuCores: 12 } as const;
 

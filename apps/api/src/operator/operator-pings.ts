@@ -30,6 +30,7 @@ import { retryDelaySeconds } from "../queue-retry.ts";
 import { SETTLE_MS, workspaceStickiness } from "../routing/stickiness.ts";
 import { log } from "../log.ts";
 import { DAY_MS } from "../time.ts";
+import { onGitHub } from "../workspaces/placeholder.ts";
 
 export const PING_WINDOW_MS = 15 * 60 * 1000;
 
@@ -214,7 +215,7 @@ export async function renderOperatorPing(
           schema.githubInstallation,
           eq(schema.githubInstallation.id, schema.workspace.installationId),
         )
-        .where(eq(schema.workspace.id, message.workspaceId))
+        .where(and(eq(schema.workspace.id, message.workspaceId), onGitHub()))
         .limit(1);
 
       if (!install || !fresh(install.createdAt) || (await exclusions()).ours.has(install.id))

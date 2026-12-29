@@ -6,10 +6,10 @@
 // Ids are hashes of GitHub's ids, so a job's spans can go out when the job finishes and the run's
 // when the run does, and the backend joins them into one trace. A redelivered webhook makes the
 // same spans again rather than a second trace.
+import { jobUrl } from "@kinhin-relay/api-types";
 import { z } from "zod";
 import type { JobStep, WorkflowJob, WorkflowRun } from "@kinhin-relay/github-webhooks";
 import type { JobUsage } from "@kinhin-relay/machine-protocol";
-import { jobUrl } from "../reports/run-job.ts";
 
 export type AttributeValue = string | number | boolean | string[];
 

@@ -14,20 +14,25 @@ import { cn } from "@/lib/utils";
 /** A commit's short sha, as GitHub shows it. */
 export const shortSha = (sha: string) => sha.slice(0, 7);
 
-/** A GitHub account's small avatar and its name, the login unless `name` is given. */
+/**
+ * An account's small avatar and its name, the login unless `name` is given. Its picture comes from
+ * GitHub unless `elsewhere`: the same login on another server is someone else.
+ */
 export function GithubUser({
   login,
   name = login,
+  elsewhere = false,
   nameClassName,
 }: {
   login: string;
   name?: string;
+  elsewhere?: boolean;
   nameClassName?: string;
 }) {
   return (
     <span className="inline-flex min-w-0 items-center gap-1.5">
       <UserAvatar
-        user={{ name, image: githubAvatar(login) }}
+        user={{ name, image: elsewhere ? null : githubAvatar(login) }}
         className="size-4 border-0 text-[8px]"
       />
       <span className={cn("truncate", nameClassName)}>{name}</span>

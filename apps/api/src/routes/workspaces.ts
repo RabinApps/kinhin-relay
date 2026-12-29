@@ -18,7 +18,7 @@ import { inWorkspace } from "../machines/machines.ts";
 import { requireCurrentMemberships } from "../middleware/workspace.ts";
 import { canManage } from "../auth/roles.ts";
 import { assertCanEditRepo, canEditRepo, editableRepos } from "../github/repo-access.ts";
-import { findRepo, publicRepos } from "../github/repositories.ts";
+import { findForgeRepo, findRepo, publicRepos } from "../github/repositories.ts";
 import {
   listRepoRunnerOrders,
   presentRunnerOrder,
@@ -54,6 +54,7 @@ import {
 import { log } from "../log.ts";
 import { workspaceEnterprises } from "../github/enterprise.ts";
 import { linkedProvider } from "../providers/catalog/provider-listing.ts";
+import { onGitHub } from "../workspaces/placeholder.ts";
 
 // Any member of the workspace in the path. Someone outside it gets a 404, so ids don't leak.
 // An agent token (agent-auth.ts) only reaches the workspaces it was granted, and changes one only
@@ -70,7 +71,7 @@ export const requireMember = async (c: RequestContext, input: RequestInput) => {
   }
 
   const userId = c.var.user!.id;
-  await requireCurrentMemberships(c, input, userId);
+  await requireCurrentMemberships(c, input, userId, workspaceId);
 
   // A miss asks the primary, in case the replica hasn't caught up with a new workspace.
   const membership =
@@ -92,7 +93,7 @@ export const workspaceRoutes = {
       db
         .select()
         .from(schema.githubInstallation)
-        .where(eq(schema.githubInstallation.id, workspace.installationId))
+        .where(and(eq(schema.githubInstallation.id, workspace.installationId), onGitHub()))
         .orderBy(asc(schema.githubInstallation.accountLogin)),
       // The runner provider this workspace speaks for, which gives it a Provider page.
       linkedProvider(db, workspace.id),
@@ -607,7 +608,9 @@ function setWorkspace(
 // or undefined when it names none.
 async function orderRepo(db: Db, workspaceId: string, name: string | undefined) {
   if (!name) return undefined;
-  const found = await findRepo(db, { workspaceId }, name);
+
+  const found =
+    (await findRepo(db, { workspaceId }, name)) ?? (await findForgeRepo(db, workspaceId, name));
 
   if (!found) throw new AppError("NOT_FOUND", { message: `No repo ${name} in this workspace.` });
 

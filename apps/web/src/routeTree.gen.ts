@@ -30,6 +30,7 @@ import { Route as AuthedWorkspaceRunsRouteImport } from './routes/_authed/_works
 import { Route as AuthedWorkspaceSignalsRouteImport } from './routes/_authed/_workspace/signals'
 import { Route as AuthedWorkspaceUsageRouteImport } from './routes/_authed/_workspace/usage'
 import { Route as AuthedWorkspaceWorkspaceRouteImport } from './routes/_authed/_workspace/workspace'
+import { Route as AuthedInviteTokenRouteImport } from './routes/_authed/invite.$token'
 import { Route as AuthedWorkspaceAdminIndexRouteImport } from './routes/_authed/_workspace/admin.index'
 import { Route as AuthedWorkspaceAdminAiRouteImport } from './routes/_authed/_workspace/admin.ai'
 import { Route as AuthedWorkspaceAdminJobsRouteImport } from './routes/_authed/_workspace/admin.jobs'
@@ -45,6 +46,7 @@ import { Route as AuthedWorkspaceProvidersProviderRouteImport } from './routes/_
 import { Route as AuthedWorkspaceSettingsIndexRouteImport } from './routes/_authed/_workspace/settings.index'
 import { Route as AuthedWorkspaceSettingsAccountRouteImport } from './routes/_authed/_workspace/settings.account'
 import { Route as AuthedWorkspaceSettingsAgentsRouteImport } from './routes/_authed/_workspace/settings.agents'
+import { Route as AuthedWorkspaceSettingsConnectionsRouteImport } from './routes/_authed/_workspace/settings.connections'
 import { Route as AuthedWorkspaceSettingsGeneralRouteImport } from './routes/_authed/_workspace/settings.general'
 import { Route as AuthedWorkspaceSettingsGithubRouteImport } from './routes/_authed/_workspace/settings.github'
 import { Route as AuthedWorkspaceSettingsMembersRouteImport } from './routes/_authed/_workspace/settings.members'
@@ -158,6 +160,11 @@ const AuthedWorkspaceWorkspaceRoute =
     path: '/workspace',
     getParentRoute: () => AuthedWorkspaceRoute,
   } as any)
+const AuthedInviteTokenRoute = AuthedInviteTokenRouteImport.update({
+  id: '/invite/$token',
+  path: '/invite/$token',
+  getParentRoute: () => AuthedRoute,
+} as any)
 const AuthedWorkspaceAdminIndexRoute =
   AuthedWorkspaceAdminIndexRouteImport.update({
     id: '/admin/',
@@ -247,6 +254,12 @@ const AuthedWorkspaceSettingsAgentsRoute =
     path: '/settings/agents',
     getParentRoute: () => AuthedWorkspaceRoute,
   } as any)
+const AuthedWorkspaceSettingsConnectionsRoute =
+  AuthedWorkspaceSettingsConnectionsRouteImport.update({
+    id: '/settings/connections',
+    path: '/settings/connections',
+    getParentRoute: () => AuthedWorkspaceRoute,
+  } as any)
 const AuthedWorkspaceSettingsGeneralRoute =
   AuthedWorkspaceSettingsGeneralRouteImport.update({
     id: '/settings/general',
@@ -310,6 +323,7 @@ export interface FileRoutesByFullPath {
   '/signals': typeof AuthedWorkspaceSignalsRoute
   '/usage': typeof AuthedWorkspaceUsageRoute
   '/workspace': typeof AuthedWorkspaceWorkspaceRoute
+  '/invite/$token': typeof AuthedInviteTokenRoute
   '/admin/ai': typeof AuthedWorkspaceAdminAiRoute
   '/admin/jobs': typeof AuthedWorkspaceAdminJobsRoute
   '/admin/prices': typeof AuthedWorkspaceAdminPricesRoute
@@ -322,6 +336,7 @@ export interface FileRoutesByFullPath {
   '/providers/$provider': typeof AuthedWorkspaceProvidersProviderRoute
   '/settings/account': typeof AuthedWorkspaceSettingsAccountRoute
   '/settings/agents': typeof AuthedWorkspaceSettingsAgentsRoute
+  '/settings/connections': typeof AuthedWorkspaceSettingsConnectionsRoute
   '/settings/general': typeof AuthedWorkspaceSettingsGeneralRoute
   '/settings/github': typeof AuthedWorkspaceSettingsGithubRoute
   '/settings/members': typeof AuthedWorkspaceSettingsMembersRoute
@@ -353,6 +368,7 @@ export interface FileRoutesByTo {
   '/signals': typeof AuthedWorkspaceSignalsRoute
   '/usage': typeof AuthedWorkspaceUsageRoute
   '/workspace': typeof AuthedWorkspaceWorkspaceRoute
+  '/invite/$token': typeof AuthedInviteTokenRoute
   '/admin/ai': typeof AuthedWorkspaceAdminAiRoute
   '/admin/jobs': typeof AuthedWorkspaceAdminJobsRoute
   '/admin/prices': typeof AuthedWorkspaceAdminPricesRoute
@@ -365,6 +381,7 @@ export interface FileRoutesByTo {
   '/providers/$provider': typeof AuthedWorkspaceProvidersProviderRoute
   '/settings/account': typeof AuthedWorkspaceSettingsAccountRoute
   '/settings/agents': typeof AuthedWorkspaceSettingsAgentsRoute
+  '/settings/connections': typeof AuthedWorkspaceSettingsConnectionsRoute
   '/settings/general': typeof AuthedWorkspaceSettingsGeneralRoute
   '/settings/github': typeof AuthedWorkspaceSettingsGithubRoute
   '/settings/members': typeof AuthedWorkspaceSettingsMembersRoute
@@ -399,6 +416,7 @@ export interface FileRoutesById {
   '/_authed/_workspace/signals': typeof AuthedWorkspaceSignalsRoute
   '/_authed/_workspace/usage': typeof AuthedWorkspaceUsageRoute
   '/_authed/_workspace/workspace': typeof AuthedWorkspaceWorkspaceRoute
+  '/_authed/invite/$token': typeof AuthedInviteTokenRoute
   '/_authed/_workspace/admin/ai': typeof AuthedWorkspaceAdminAiRoute
   '/_authed/_workspace/admin/jobs': typeof AuthedWorkspaceAdminJobsRoute
   '/_authed/_workspace/admin/prices': typeof AuthedWorkspaceAdminPricesRoute
@@ -411,6 +429,7 @@ export interface FileRoutesById {
   '/_authed/_workspace/providers/$provider': typeof AuthedWorkspaceProvidersProviderRoute
   '/_authed/_workspace/settings/account': typeof AuthedWorkspaceSettingsAccountRoute
   '/_authed/_workspace/settings/agents': typeof AuthedWorkspaceSettingsAgentsRoute
+  '/_authed/_workspace/settings/connections': typeof AuthedWorkspaceSettingsConnectionsRoute
   '/_authed/_workspace/settings/general': typeof AuthedWorkspaceSettingsGeneralRoute
   '/_authed/_workspace/settings/github': typeof AuthedWorkspaceSettingsGithubRoute
   '/_authed/_workspace/settings/members': typeof AuthedWorkspaceSettingsMembersRoute
@@ -444,6 +463,7 @@ export interface FileRouteTypes {
     | '/signals'
     | '/usage'
     | '/workspace'
+    | '/invite/$token'
     | '/admin/ai'
     | '/admin/jobs'
     | '/admin/prices'
@@ -456,6 +476,7 @@ export interface FileRouteTypes {
     | '/providers/$provider'
     | '/settings/account'
     | '/settings/agents'
+    | '/settings/connections'
     | '/settings/general'
     | '/settings/github'
     | '/settings/members'
@@ -487,6 +508,7 @@ export interface FileRouteTypes {
     | '/signals'
     | '/usage'
     | '/workspace'
+    | '/invite/$token'
     | '/admin/ai'
     | '/admin/jobs'
     | '/admin/prices'
@@ -499,6 +521,7 @@ export interface FileRouteTypes {
     | '/providers/$provider'
     | '/settings/account'
     | '/settings/agents'
+    | '/settings/connections'
     | '/settings/general'
     | '/settings/github'
     | '/settings/members'
@@ -532,6 +555,7 @@ export interface FileRouteTypes {
     | '/_authed/_workspace/signals'
     | '/_authed/_workspace/usage'
     | '/_authed/_workspace/workspace'
+    | '/_authed/invite/$token'
     | '/_authed/_workspace/admin/ai'
     | '/_authed/_workspace/admin/jobs'
     | '/_authed/_workspace/admin/prices'
@@ -544,6 +568,7 @@ export interface FileRouteTypes {
     | '/_authed/_workspace/providers/$provider'
     | '/_authed/_workspace/settings/account'
     | '/_authed/_workspace/settings/agents'
+    | '/_authed/_workspace/settings/connections'
     | '/_authed/_workspace/settings/general'
     | '/_authed/_workspace/settings/github'
     | '/_authed/_workspace/settings/members'
@@ -716,6 +741,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedWorkspaceWorkspaceRouteImport
       parentRoute: typeof AuthedWorkspaceRoute
     }
+    '/_authed/invite/$token': {
+      id: '/_authed/invite/$token'
+      path: '/invite/$token'
+      fullPath: '/invite/$token'
+      preLoaderRoute: typeof AuthedInviteTokenRouteImport
+      parentRoute: typeof AuthedRoute
+    }
     '/_authed/_workspace/admin/': {
       id: '/_authed/_workspace/admin/'
       path: '/admin'
@@ -821,6 +853,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedWorkspaceSettingsAgentsRouteImport
       parentRoute: typeof AuthedWorkspaceRoute
     }
+    '/_authed/_workspace/settings/connections': {
+      id: '/_authed/_workspace/settings/connections'
+      path: '/settings/connections'
+      fullPath: '/settings/connections'
+      preLoaderRoute: typeof AuthedWorkspaceSettingsConnectionsRouteImport
+      parentRoute: typeof AuthedWorkspaceRoute
+    }
     '/_authed/_workspace/settings/general': {
       id: '/_authed/_workspace/settings/general'
       path: '/settings/general'
@@ -897,6 +936,7 @@ interface AuthedWorkspaceRouteChildren {
   AuthedWorkspaceProvidersProviderRoute: typeof AuthedWorkspaceProvidersProviderRoute
   AuthedWorkspaceSettingsAccountRoute: typeof AuthedWorkspaceSettingsAccountRoute
   AuthedWorkspaceSettingsAgentsRoute: typeof AuthedWorkspaceSettingsAgentsRoute
+  AuthedWorkspaceSettingsConnectionsRoute: typeof AuthedWorkspaceSettingsConnectionsRoute
   AuthedWorkspaceSettingsGeneralRoute: typeof AuthedWorkspaceSettingsGeneralRoute
   AuthedWorkspaceSettingsGithubRoute: typeof AuthedWorkspaceSettingsGithubRoute
   AuthedWorkspaceSettingsMembersRoute: typeof AuthedWorkspaceSettingsMembersRoute
@@ -934,6 +974,8 @@ const AuthedWorkspaceRouteChildren: AuthedWorkspaceRouteChildren = {
   AuthedWorkspaceProvidersProviderRoute: AuthedWorkspaceProvidersProviderRoute,
   AuthedWorkspaceSettingsAccountRoute: AuthedWorkspaceSettingsAccountRoute,
   AuthedWorkspaceSettingsAgentsRoute: AuthedWorkspaceSettingsAgentsRoute,
+  AuthedWorkspaceSettingsConnectionsRoute:
+    AuthedWorkspaceSettingsConnectionsRoute,
   AuthedWorkspaceSettingsGeneralRoute: AuthedWorkspaceSettingsGeneralRoute,
   AuthedWorkspaceSettingsGithubRoute: AuthedWorkspaceSettingsGithubRoute,
   AuthedWorkspaceSettingsMembersRoute: AuthedWorkspaceSettingsMembersRoute,
@@ -955,11 +997,13 @@ const AuthedWorkspaceRouteWithChildren = AuthedWorkspaceRoute._addFileChildren(
 interface AuthedRouteChildren {
   AuthedWorkspaceRoute: typeof AuthedWorkspaceRouteWithChildren
   AuthedWelcomeRoute: typeof AuthedWelcomeRoute
+  AuthedInviteTokenRoute: typeof AuthedInviteTokenRoute
 }
 
 const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedWorkspaceRoute: AuthedWorkspaceRouteWithChildren,
   AuthedWelcomeRoute: AuthedWelcomeRoute,
+  AuthedInviteTokenRoute: AuthedInviteTokenRoute,
 }
 
 const AuthedRouteWithChildren =

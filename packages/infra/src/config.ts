@@ -70,6 +70,12 @@ export const deployConfig = Effect.gen(function* () {
     // Runs the optional container features (the container runner and lint),
     // which need Docker to build their images. Off in `alchemy dev` unless set.
     containers: yield* Config.Boolean("KINHIN_RELAY_CONTAINERS").pipe(Config.withDefault(false)),
+    // Lets workspaces connect a Gitea, Forgejo or GitLab server on a private address or over http,
+    // for a Relay that runs on its forge's network. Off, so a workspace can't point Relay at the
+    // network it runs in.
+    privateForges: yield* Config.Boolean("KINHIN_RELAY_PRIVATE_FORGES").pipe(
+      Config.withDefault(false),
+    ),
     // R2 credentials with write access, for the job archive Pipelines. Without them no archive is
     // kept.
     archiveCredentials: Option.all({

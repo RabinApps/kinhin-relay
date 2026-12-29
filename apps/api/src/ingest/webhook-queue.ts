@@ -17,6 +17,7 @@
 import { z } from "zod";
 import { sendUninstallEvent } from "../operator/product-events.ts";
 import { usesKinhinRelay } from "../routing/labels.ts";
+import { isQueue } from "../queue-name.ts";
 import { retryDelaySeconds } from "../queue-retry.ts";
 import { WEBHOOK_DLQ, type WebhookMessage } from "@kinhin-relay/github-webhooks";
 import { and, eq, isNull } from "drizzle-orm";
@@ -33,6 +34,7 @@ import {
 } from "../github/installations.ts";
 import { type FinishedRun, recordJobTiming, withTimeout } from "./job-timings.ts";
 import { lintTarget, startLintChecks } from "../checks/lint-check.ts";
+import { isForgeId } from "../forges/refs.ts";
 import { recordWorkflowJob, setJobMachine } from "./jobs.ts";
 import { noteMachineJob } from "./machine-outcomes.ts";
 import { containerRunnerAllowed, usesContainerRunner } from "../routing/container-runner.ts";
@@ -76,7 +78,7 @@ export async function handleWebhookBatch(
   batch: MessageBatch<WebhookMessage>,
   env: Env,
 ): Promise<void> {
-  const handle = batch.queue === WEBHOOK_DLQ ? deadLetter : processMessage;
+  const handle = isQueue(batch.queue, WEBHOOK_DLQ) ? deadLetter : processMessage;
   await Promise.all(batch.messages.map((msg) => handle(env, msg)));
 }
 
@@ -496,7 +498,7 @@ async function tellJobFinished(
   }
 }
 
-async function dispatchRoute(
+export async function dispatchRoute(
   env: Env,
   message: Extract<WebhookMessage, { event: "workflow_job" }>,
   routeId: string,
@@ -557,7 +559,8 @@ async function dispatchRoute(
       label: routeLabel(routeId),
     });
 
-    if (!ours) return { ...handled, result: "no_route" };
+    // Ending a job takes a runner of GitHub's (StrandedJob): another forge's stays queued.
+    if (!ours || isForgeId(message.repository.id)) return { ...handled, result: "no_route" };
     await env.STRANDED_JOB.getByName(strandedJobName(routeId, message.job.id)).start({
       routeId,
       jobId: message.job.id,

@@ -44,6 +44,7 @@ export const DASHBOARD_PAGES = new Set([
   "device",
   "evaluate",
   "history",
+  "invite",
   "job-times",
   "login",
   "performance",

@@ -64,6 +64,7 @@ export interface SessionState {
     | "slots"
     | "isolated"
     | "vm"
+    | "forges"
   >;
   state?: "idle" | "busy";
   // Jobs running, from the last `status`. Unset from a CLI older than concurrency (runningOf).
@@ -208,6 +209,7 @@ export function handleMessage(
       slots,
       isolated,
       vm,
+      forges,
     } = message;
 
     // A machine that just said hello has no job from this gateway yet.
@@ -226,6 +228,7 @@ export function handleMessage(
           slots,
           isolated,
           vm,
+          forges,
         },
         state: "idle",
         running: 0,

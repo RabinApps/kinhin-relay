@@ -9,6 +9,7 @@
 // 3. The `queued` webhook for that job claims the route (same repo, same run) and the machine's
 //    MachineLink mints an org JIT runner on the label and sends the machine a `run` message.
 
+import type { ForgeId } from "@kinhin-relay/machine-protocol";
 import { usesKinhinRelay } from "./labels.ts";
 import {
   type HostedProviderId,
@@ -65,6 +66,12 @@ export const ROUTE_HOLD_MS = 10 * 60_000;
 // How long a route is kept at all, so a redelivered webhook still finds it.
 export const ROUTE_TTL_MS = 24 * 60 * 60_000;
 
+/** The connected server a job is on, when it isn't GitHub's. */
+export interface JobForge {
+  id: ForgeId;
+  connectionId: string;
+}
+
 export interface Route {
   id: string;
   machineId: string;
@@ -91,6 +98,8 @@ export interface Route {
   // `os` is unset for a runner added from GitHub and for routes older than it.
   os?: string;
   isolated?: boolean;
+  // Set when the job is on a connected Gitea, Forgejo or GitLab server.
+  forge?: JobForge;
   // Set when "Re-run failed jobs" routed the route again (Router.reroute): the attempt it was
   // routed for. Unset means the attempt of the pick that made it.
   runAttempt?: number;

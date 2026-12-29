@@ -26,7 +26,7 @@ This is a nub workspace. The apps are deployed as Cloudflare Workers, except the
 | [`packages/machine-protocol`](packages/machine-protocol) | Messages between a connected machine and the gateway.                  |
 | [`packages/runner-order`](packages/runner-order)         | The runner order schema, defaults and labels.                          |
 
-Each app and package has its own README. Longer write-ups live in [`docs/`](docs): [Cloudflare Access](docs/cloudflare-access.md), the [GitHub App](docs/github-app.md) and the [pick runner](docs/architecture/pick-runner.md).
+Each app and package has its own README. Longer write-ups live in [`docs/`](docs): [Cloudflare Access](docs/cloudflare-access.md), the [GitHub App](docs/github-app.md), [Gitea, Forgejo and GitLab](docs/forges.md) and the [pick runner](docs/architecture/pick-runner.md).
 
 ## Development
 

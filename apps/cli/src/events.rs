@@ -87,7 +87,7 @@ pub enum Event {
         route_id: String,
         repo: String,
     },
-    /// The job's name and GitHub's result for it, from the runner.
+    /// The job's name and result, from the runner. Gitea's runner doesn't say, so its jobs have none.
     JobResult {
         route_id: String,
         job: String,

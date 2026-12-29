@@ -4,6 +4,7 @@ import {
   type RunFilters,
   type Json,
   jsonText,
+  jobUrl as jobPage,
 } from "@kinhin-relay/api-types";
 import { api } from "@/lib/api";
 import { pageQuery } from "@/lib/query";
@@ -162,9 +163,9 @@ export type JobsReport = {
   truncated: boolean;
 };
 
-/** A job's page on GitHub. */
+/** A job's page on GitHub, or on the server it's on. */
 export const jobUrl = (job: Pick<HistoryJob, "repository" | "runId" | "id">) =>
-  `https://github.com/${job.repository}/actions/runs/${job.runId}/job/${job.id}`;
+  jobPage(job.repository, job.runId, job.id);
 
 /** A pull request's page on GitHub. */
 export const pullRequestUrl = (repository: string, number: number) =>

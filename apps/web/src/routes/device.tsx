@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { CheckIcon } from "lucide-react";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Brand } from "@/components/brand";
+import { CreateWorkspaceForm } from "@/components/create-workspace";
 import { LegalNotice } from "@/components/legal-notice";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -28,6 +29,8 @@ import { describePlace } from "@/lib/device";
 import { agreedSession } from "@/lib/legal";
 import { signInLocally } from "@/lib/local-sign-in";
 import { onboardingStep, shouldOpenInstall } from "@/lib/onboarding";
+import { signInSetup } from "@/lib/setup";
+import { canCreateWorkspace } from "@/lib/team";
 import { cn } from "@/lib/utils";
 import { usePageTitle } from "@/lib/page-title";
 import { type JsonObject, jsonText } from "@kinhin-relay/api-types";
@@ -47,6 +50,8 @@ import { type JsonObject, jsonText } from "@kinhin-relay/api-types";
 //    back without installing (?install=opened), so cancelling doesn't loop. A non-admin's install
 //    only sends a request to the org's owners, so with ?github=requested they may carry on and
 //    jobs start once an owner accepts. Anyone already in a workspace skips this step.
+//    With the "forges" flag on, someone signed in with no workspace can also make one by name here,
+//    so the page shows the choice instead of going straight to GitHub.
 // 2. Pick the machine's name and the workspaces it takes jobs in, and approve. The machine is the
 //    user's (#318); workspaces they installed start ticked, ones they only joined through GitHub
 //    start unticked (#364), so an org that adds them never gets their machine unless they pick it.
@@ -77,7 +82,7 @@ type Origin = Pick<DeviceCodeStatus, "requested_at" | "requested_from"> | null;
 type Loaded =
   | { kind: "enter" }
   // Signed out: the GitHub step signs them in first.
-  | { kind: "signin" }
+  | { kind: "signin"; emailSignIn: boolean }
   | { kind: "error"; message: string }
   // Signing in to Kinhin Pro rather than connecting a machine or an agent.
   | { kind: "site"; userCode: string; origin: Origin }
@@ -90,6 +95,8 @@ type Loaded =
       workspaces: Workspace[];
       // An agent's sign-in rather than a machine's.
       agent: { name: string } | null;
+      // With no workspace yet, whether they can make one by name instead of installing the App.
+      canCreate: boolean;
     };
 
 // Outside the _authed guard so a signed-out visitor stays here: the GitHub step signs them in.
@@ -132,9 +139,10 @@ export const Route = createFileRoute("/device")({
           { id: "acme", name: "acme-labs", joined: true },
         ],
         agent: null,
+        canCreate: false,
       };
 
-    if (!context.session) return { kind: "signin" };
+    if (!context.session) return { kind: "signin", emailSignIn: (await signInSetup()).emailSignIn };
     let status: DeviceCodeStatus;
 
     try {
@@ -155,8 +163,12 @@ export const Route = createFileRoute("/device")({
       joined,
     }));
 
-    // No workspace yet: installing the App makes one, so go straight to GitHub.
+    const canCreate = workspaces.length === 0 && (await canCreateWorkspace());
+
+    // No workspace yet: installing the App makes one, so go straight to GitHub. Unless they can
+    // also make one by name, which is theirs to choose.
     if (
+      !canCreate &&
       shouldOpenInstall({
         hasWorkspace: workspaces.length > 0,
         outcome: deps.github,
@@ -172,6 +184,7 @@ export const Route = createFileRoute("/device")({
       origin,
       workspaces,
       agent: status.agent ?? null,
+      canCreate,
     };
   },
   component: DevicePage,
@@ -210,7 +223,7 @@ function DevicePage() {
         {loaded.kind === "signin" && (
           <div className="flex w-full flex-col gap-4">
             <Steps current="github" />
-            <SignInStep />
+            <SignInStep emailSignIn={loaded.emailSignIn} />
           </div>
         )}
         {loaded.kind === "site" && <SiteSignIn userCode={loaded.userCode} origin={loaded.origin} />}
@@ -290,7 +303,7 @@ function Onboarding({ loaded }: { loaded: Extract<Loaded, { kind: "review" }> })
   return (
     <div className="flex w-full flex-col gap-4">
       <Steps current={step} />
-      {step === "github" && <ConnectGitHubStep outcome={github} />}
+      {step === "github" && <ConnectGitHubStep outcome={github} canCreate={loaded.canCreate} />}
       {step === "approve" && (
         <ApproveStep
           userCode={loaded.userCode}
@@ -391,7 +404,7 @@ function openInstall(back: string): Promise<never> {
  * the App and signs up in one trip, and comes back here to approve. "Sign in" is for an existing
  * account: a plain sign-in, after which the page picks up wherever they are.
  */
-function SignInStep() {
+function SignInStep({ emailSignIn }: { emailSignIn: boolean }) {
   const back = useReturnPath();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -436,6 +449,18 @@ function SignInStep() {
             Sign in
           </button>
         </p>
+        {emailSignIn && (
+          <p className="text-center text-sm text-muted-foreground">
+            No GitHub account?{" "}
+            <Link
+              to="/login"
+              search={{ redirect: back }}
+              className="text-foreground underline-offset-4 hover:underline"
+            >
+              Sign in by email
+            </Link>
+          </p>
+        )}
         {error && (
           <p role="alert" className="text-sm text-destructive">
             {error}
@@ -448,7 +473,13 @@ function SignInStep() {
 }
 
 // No workspace yet. Installing the App on an account makes that account's workspace (#316).
-function ConnectGitHubStep({ outcome }: { outcome?: GitHubOutcome }) {
+function ConnectGitHubStep({
+  outcome,
+  canCreate,
+}: {
+  outcome?: GitHubOutcome;
+  canCreate: boolean;
+}) {
   const back = useReturnPath();
 
   return (
@@ -473,6 +504,15 @@ function ConnectGitHubStep({ outcome }: { outcome?: GitHubOutcome }) {
           {/* A full page load: this leaves the dashboard for GitHub's install page. */}
           <a href={githubInstallHref(back)}>Install on GitHub</a>
         </Button>
+        {canCreate && (
+          <div className="grid gap-3 border-t pt-4">
+            <p className="text-sm text-muted-foreground">
+              If your code isn't on GitHub, create a workspace for this machine instead.
+            </p>
+            {/* This page again, which goes on to approving now that there's a workspace. */}
+            <CreateWorkspaceForm onCreated={() => window.location.assign(back)} />
+          </div>
+        )}
       </CardContent>
     </Card>
   );

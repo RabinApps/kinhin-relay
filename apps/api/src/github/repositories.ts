@@ -1,5 +1,5 @@
 import type { InstallationRepo } from "@kinhin-relay/github-webhooks";
-import { and, asc, eq, isNull, lte, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, isNull, lt, lte, sql } from "drizzle-orm";
 import { type Db, schema } from "../db/index.ts";
 import { findInstallation } from "./installations.ts";
 
@@ -121,6 +121,8 @@ export function privateRepos(
       and(
         eq(schema.githubRepository.installationId, installationId),
         eq(schema.githubRepository.private, true),
+        // Another forge's repos (src/forges/refs.ts) aren't on GitHub.
+        gt(schema.githubRepository.id, 0),
         isNull(schema.githubRepository.removedAt),
         id === undefined ? undefined : eq(schema.githubRepository.id, id),
         fullName === undefined
@@ -133,8 +135,9 @@ export function privateRepos(
 }
 
 /**
- * A repo the installation can still see, by owner/name in any case, or undefined. Given a
- * workspace instead, its installation.
+ * A repo the installation can still see on GitHub, by owner/name in any case, or undefined. Given a
+ * workspace instead, its installation. A connected server's repo can have the same name as one on
+ * GitHub, so it's never the answer here: findForgeRepo finds those.
  */
 export async function findRepo(
   db: Db,
@@ -152,9 +155,44 @@ export async function findRepo(
           ? ofWorkspace(installation.workspaceId)
           : eq(repo.installationId, installation),
         sql`lower(${repo.fullName}) = ${fullName.toLowerCase()}`,
+        gt(repo.id, 0),
         isNull(repo.removedAt),
       ),
     )
+    .limit(1);
+
+  return found;
+}
+
+/** A connected server's repo in the workspace, by owner/name in any case, or undefined. */
+export async function findForgeRepo(db: Db, workspaceId: string, fullName: string) {
+  const repo = schema.githubRepository;
+
+  const [found] = await db
+    .select({ id: repo.id, fullName: repo.fullName, private: repo.private })
+    .from(repo)
+    .where(
+      and(
+        ofWorkspace(workspaceId),
+        sql`lower(${repo.fullName}) = ${fullName.toLowerCase()}`,
+        lt(repo.id, 0),
+        isNull(repo.removedAt),
+      ),
+    )
+    .orderBy(desc(repo.id))
+    .limit(1);
+
+  return found;
+}
+
+/** A repo by id, on GitHub or a connected server, or undefined when it's gone. */
+export async function repoById(db: Db, id: number) {
+  const repo = schema.githubRepository;
+
+  const [found] = await db
+    .select({ id: repo.id, fullName: repo.fullName, private: repo.private })
+    .from(repo)
+    .where(and(eq(repo.id, id), isNull(repo.removedAt)))
     .limit(1);
 
   return found;

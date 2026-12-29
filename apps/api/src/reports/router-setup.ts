@@ -13,6 +13,7 @@ import { sql } from "drizzle-orm";
 import { type Db, schema } from "../db/index.ts";
 import { installationSettingsUrl } from "../github/github.ts";
 import { DEFAULT_DAYS } from "./job-times.ts";
+import { isPlaceholderInstallation } from "../workspaces/placeholder.ts";
 
 const table = schema.jobTiming;
 const repo = schema.githubRepository;
@@ -167,7 +168,10 @@ export async function routerSetup(
       })
       .sort((a, b) => b.jobs - a.jobs || a.label.localeCompare(b.label)),
     repos: repos.sort((a, b) => a.fullName.localeCompare(b.fullName)),
-    accessUrl: installation ? installationSettingsUrl(installation) : null,
+    accessUrl:
+      installation && !isPlaceholderInstallation(installation.id)
+        ? installationSettingsUrl(installation)
+        : null,
   };
 }
 

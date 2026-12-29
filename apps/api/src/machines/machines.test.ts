@@ -567,6 +567,7 @@ describe("machines in the dashboard", () => {
       clientName: null,
       clientVersion: null,
       runnerVersion: null,
+      forges: null,
     });
     // A CLI running jobs in VMs says how big each one is.
     expect(

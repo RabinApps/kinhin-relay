@@ -3,7 +3,12 @@ import { code, link, renderEmailCard, type RenderedEmail } from "./card.ts";
 const DOCS = "https://github.com/RabinApps/kinhin-relay#readme";
 
 /** First sign-in: point at the one command that gets a machine connected. */
-export function renderWelcomeEmail(ctx: { name?: string; dashboardUrl: string }): RenderedEmail {
+export function renderWelcomeEmail(ctx: {
+  name?: string;
+  dashboardUrl: string;
+  /** They signed up with an emailed code rather than GitHub. */
+  byEmail?: boolean;
+}): RenderedEmail {
   const dashboardUrl = ctx.dashboardUrl.replace(/\/$/, "");
   const name = ctx.name?.trim();
   const hello = name ? `Hi ${name},` : "Hi,";
@@ -31,6 +36,6 @@ export function renderWelcomeEmail(ctx: { name?: string; dashboardUrl: string })
       `Setup notes: ${DOCS}`,
     ].join("\n"),
     cta: { url: dashboardUrl, label: "Open the dashboard →" },
-    footNoteHtml: "You're getting this because you signed in to Kinhin Relay with GitHub.",
+    footNoteHtml: `You're getting this because you signed in to Kinhin Relay with ${ctx.byEmail ? "this address" : "GitHub"}.`,
   });
 }

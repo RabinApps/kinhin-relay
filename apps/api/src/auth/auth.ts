@@ -21,6 +21,7 @@ import type { Env } from "../env.ts";
 import { log } from "../log.ts";
 import { addLoopsContact } from "../loops.ts";
 import { enqueueOperatorPing } from "../operator/ping-queue.ts";
+import { EMAIL_SIGN_IN_PATH, emailSignIn, nameFromEmail } from "./email-sign-in.ts";
 
 // The device code Better Auth just issued.
 const DeviceCodeAnswer = z.object({ device_code: z.string() });
@@ -53,7 +54,8 @@ export const MACHINE_CLIENT_ID = "kinhin-relay-cli";
 export const MACHINE_CLIENT_IDS: readonly string[] = [MACHINE_CLIENT_ID, "kinhin"];
 
 // Organization endpoints that don't fit workspaces whose members come from GitHub (#317): email
-// invites, removing or leaving (GitHub would add the person back on their next sync), and
+// invites, removing or leaving (GitHub would add the person back on their next sync; our own routes
+// in src/routes/team.ts do these for the people GitHub didn't add), and
 // renaming or deleting a workspace (it's the installation; uninstall the App instead).
 export const DISABLED_WORKSPACE_PATHS = [
   "/organization/invite-member",
@@ -126,15 +128,27 @@ export function createAuth(
         }),
       },
     },
+    // A GitHub sign-in joins an account made by email only when GitHub says it verified the address
+    // and the address is verified here too. These are Better Auth's defaults, spelled out because
+    // relaxing either one would let someone into another person's account.
+    account: {
+      accountLinking: { enabled: true, trustedProviders: [], requireLocalEmailVerified: true },
+    },
     databaseHooks: {
       user: {
         create: {
-          // First GitHub sign-in creates the user: send the welcome email, tell operators and add
-          // them to Loops for campaign email.
-          after: async (user) => {
+          before: async (user) =>
+            user.name ? undefined : { data: { ...user, name: nameFromEmail(user.email) } },
+          // The first sign-in creates the user: send the welcome email, tell operators and add them
+          // to Loops for campaign email.
+          after: async (user, context) => {
             await enqueueOperatorPing({ kind: "signup", userId: user.id });
             await background(
-              sendEmail(env, { to: user.email, template: "welcome", context: { name: user.name } }),
+              sendEmail(env, {
+                to: user.email,
+                template: "welcome",
+                context: { name: user.name, byEmail: context?.path === EMAIL_SIGN_IN_PATH },
+              }),
             );
             await background(addLoopsContact(env, user));
           },
@@ -241,6 +255,8 @@ export function createAuth(
       agentGrantClaim(env),
       // Signing in with the code GitHub sends after an install (routes/github.ts /setup).
       installSignIn({ setupURL: new URL("/api/github/setup", env.BETTER_AUTH_URL).toString() }),
+      // Sign-in with an emailed code (src/auth/email-sign-in.ts).
+      emailSignIn(env, async (sending) => void (await background(sending))),
       // One-click sign-in as a local developer, only under `alchemy dev` (src/auth/local-sign-in.ts).
       ...localSignIn(env),
       // Sign-in for the companion site KINHIN_PRO_URL names (src/auth/site-sign-in.ts).
@@ -257,12 +273,14 @@ export type Session = Auth["$Infer"]["Session"];
 
 // Workspaces are Better Auth organizations, stored under gateway names (workspace,
 // workspace_member, session.active_workspace_id). The plugin is kept for those tables, roles and
-// the active workspace; members come from GitHub (src/github/memberships.ts), not invites; the dashboard uses the stock organization
+// the active workspace. Members come from GitHub (src/github/memberships.ts), or make a workspace or accept
+// an invite through our own routes (src/workspaces). The dashboard uses the stock organization
 // client at /api/auth/organization/* to list and switch them.
 export function workspaces() {
   return organization({
     // A workspace is a GitHub App installation (#316), made by the Setup URL or the installation
-    // webhook (src/github/installations.ts ensureWorkspace), never by a user.
+    // webhook (src/github/installations.ts ensureWorkspace), or one a person makes through
+    // POST /api/workspaces, which gives it the installation row Better Auth knows nothing about.
     allowUserToCreateOrganization: false,
     creatorRole: "owner",
     // Teams (#133): owner, admin and member roles; see roles.ts.
@@ -270,13 +288,13 @@ export function workspaces() {
     schema: {
       organization: {
         modelName: "workspace",
-        // Set by ensureWorkspace, never through Better Auth (creation is off).
+        // Set when we make the workspace, never through Better Auth (creation is off).
         additionalFields: {
           installationId: { type: "number", required: true, input: false },
         },
       },
       member: { modelName: "workspaceMember", fields: { organizationId: "workspaceId" } },
-      // Unused (invites are off), but the plugin requires the table.
+      // The plugin requires the table; we write it ourselves (src/workspaces/invites.ts).
       invitation: { modelName: "workspaceInvitation", fields: { organizationId: "workspaceId" } },
       session: { fields: { activeOrganizationId: "activeWorkspaceId" } },
     },

@@ -1,16 +1,20 @@
 import { api } from "@/lib/api";
 
 /**
- * Whether this relay still needs its GitHub App: a one-click deploy creates it on first run
- * (apps/api/src/routes/setup.ts). Anything but a clear yes shows the normal sign-in.
+ * What the sign-in page shows (apps/api/src/routes/setup.ts). `needsGitHubApp`: this relay still
+ * needs its GitHub App, which a one-click deploy creates on first run. `emailSignIn`: people can sign
+ * in with an emailed code. Anything but a clear yes shows only the GitHub sign-in.
  */
-export async function needsGitHubApp() {
+export async function signInSetup() {
   try {
-    const status = await api<{ needsGitHubApp?: boolean }>("/setup");
+    const status = await api<{ needsGitHubApp?: boolean; emailSignIn?: boolean }>("/setup");
 
-    return status.needsGitHubApp === true;
+    return {
+      needsGitHubApp: status.needsGitHubApp === true,
+      emailSignIn: status.emailSignIn === true,
+    };
   } catch {
-    return false;
+    return { needsGitHubApp: false, emailSignIn: false };
   }
 }
 

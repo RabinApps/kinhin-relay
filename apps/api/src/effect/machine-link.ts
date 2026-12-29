@@ -2,15 +2,21 @@ import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
-import { PROTOCOL_VERSION } from "@kinhin-relay/machine-protocol";
+import { type ForgeRunner, PROTOCOL_VERSION } from "@kinhin-relay/machine-protocol";
 import { createDb } from "../db/index.ts";
 import type { Env } from "../env.ts";
+import {
+  dropDoneRunner,
+  forgeJobStays,
+  mintForgeRunner,
+  removeForgeRunner,
+} from "../forges/machine-runner.ts";
 import { installationRunnerScope } from "../github/installations.ts";
 import { deleteRunner, runnerOnline } from "../github/runners-api.ts";
 import { workspaceInstallationToken } from "../github/workspace-token.ts";
 import { log } from "../log.ts";
 import { mintMachineRunner } from "../routing/machine-runner.ts";
-import type { Route } from "../routing/routing.ts";
+import type { JobForge, Route } from "../routing/routing.ts";
 import { jobStillQueued, LOST_GRACE_MS } from "../routing/stranded-jobs.ts";
 import { frameFor } from "../durable-objects/machine-session.ts";
 import {
@@ -37,15 +43,57 @@ export type RunResult = "sent" | "already_sent" | "offline" | "wrong_place";
 
 type RouteWork = { readonly route: Route; readonly workspaceId: string };
 
+// The one-job runner a route's job runs on, as its `run` message carries it and as SentRoute keeps
+// it: GitHub's JIT config, or a connected server's runner.
+interface Minted {
+  message: { type: "run"; jitConfig: string } | { type: "run_forge"; runner: ForgeRunner };
+  sent: Pick<SentRoute, "runner" | "forgeRunner">;
+}
+
 function mint(env: Env, work: RouteWork) {
+  return Option.match(Option.fromNullishOr(work.route.forge), {
+    onNone: () => mintOnGitHub(env, work),
+    onSome: (forge) => mintOnForge(env, work, forge),
+  });
+}
+
+function mintOnForge(env: Env, { route }: RouteWork, forge: JobForge) {
+  return call(() => mintForgeRunner(env, route, forge)).pipe(
+    Effect.map(({ runner, kept }): Minted => ({
+      message: { type: "run_forge", runner },
+      sent: { forgeRunner: kept },
+    })),
+  );
+}
+
+function mintOnGitHub(env: Env, work: RouteWork) {
   const { route, workspaceId } = work;
 
   const scope = () => installationRunnerScope(createDb(env.DB), route.installationId, route.repo);
 
   return call(() => workspaceInstallationToken(env, workspaceId, route.installationId)).pipe(
     Effect.flatMap((token) => call(() => mintMachineRunner(token, route, scope))),
+    Effect.map(({ jit, scope: registeredOn }): Minted => ({
+      message: { type: "run", jitConfig: jit.encodedJitConfig },
+      sent: {
+        runner: {
+          machineId: route.machineId,
+          installationId: route.installationId,
+          repo: route.repo,
+          id: jit.runnerId,
+          scope: registeredOn,
+        },
+      },
+    })),
   );
 }
+
+// Removes a connected server's runner nothing will use any more.
+const dropForgeRunner = (env: Env, { forgeRunner }: Pick<SentRoute, "forgeRunner">) =>
+  Option.match(Option.fromNullishOr(forgeRunner), {
+    onNone: () => Effect.void,
+    onSome: (runner) => call(() => dropDoneRunner(env, runner)),
+  });
 
 // Sends the runner in a `run` message and keeps what was sent, so a job that never reaches the
 // runner can go elsewhere.
@@ -53,11 +101,10 @@ const sendOn = Effect.fnUntraced(function* (
   socket: WebSocket,
   place: "host" | "vm",
   work: RouteWork,
-  minted: Effect.Success<ReturnType<typeof mint>>,
+  minted: Minted,
   details: Awaited<ReturnType<typeof readRunJob>>,
 ) {
   const { route, workspaceId } = work;
-  const { jit, scope } = minted;
 
   const isolated = Match.value(place).pipe(
     Match.when("vm", () => ({ isolated: true })),
@@ -67,9 +114,8 @@ const sendOn = Effect.fnUntraced(function* (
   // In the socket's protocol: protocol 2 names the pool the job runs in.
   const frame = frameFor(attachment(socket), {
     v: PROTOCOL_VERSION,
-    type: "run",
     routeId: route.id,
-    jitConfig: jit.encodedJitConfig,
+    ...minted.message,
     ...isolated,
     ...Option.getOrElse(
       Option.map(Option.fromNullishOr(details), (job) => ({ job })),
@@ -83,13 +129,7 @@ const sendOn = Effect.fnUntraced(function* (
     workspaceId,
     jobId: route.jobId,
     sentAt: Date.now(),
-    runner: {
-      machineId: route.machineId,
-      installationId: route.installationId,
-      repo: route.repo,
-      id: jit.runnerId,
-      scope,
-    },
+    ...minted.sent,
   };
 
   yield* store({ [SENT_KEY + route.id]: sent });
@@ -115,7 +155,13 @@ const deliver = Effect.fnUntraced(function* (socket: WebSocket, work: RouteWork)
   const minted = yield* mint(env, work).pipe(Effect.tapError(() => forget(key)));
   const details = yield* Effect.promise(() => job);
   const live = sockets.online() ?? socket;
-  const wrongPlace = forget(key).pipe(Effect.map((): RunResult => "wrong_place"));
+
+  // GitHub's runner expires unused. A connected server's stays until it's removed.
+  const wrongPlace = forget(key).pipe(
+    Effect.andThen(dropForgeRunner(env, minted.sent)),
+    Effect.map((): RunResult => "wrong_place"),
+  );
+
   const sendTo = (place: "host" | "vm") => sendOn(live, place, work, minted, details);
 
   return yield* Option.match(Option.fromNullishOr(placeOn(live, route)), {
@@ -155,7 +201,13 @@ export const sendRoute = Effect.fn("machine.send")(function* (work: RouteWork) {
 });
 
 // Whether a sent job stays where it is: it started, or its runner is still there to take it.
-const stays = Effect.fnUntraced(function* (env: Env, sent: SentRoute) {
+const stays = (env: Env, sent: SentRoute) =>
+  Option.match(Option.fromNullishOr(sent.forgeRunner), {
+    onNone: () => staysOnGitHub(env, sent),
+    onSome: (runner) => call(() => forgeJobStays(env, runner, sent.jobId)),
+  });
+
+const staysOnGitHub = Effect.fnUntraced(function* (env: Env, sent: SentRoute) {
   const { runner, jobId } = sent;
 
   function queued(found: NonNullable<SentRoute["runner"]>, id: number) {
@@ -196,16 +248,25 @@ const recover = Effect.fnUntraced(function* (routeId: string, sent: SentRoute) {
 
   // Kept for a redelivered webhook until the machine says the runner is over.
   const over = Effect.succeed(sent.runnerGone === true);
-  const forgetIfOver = forget(key).pipe(Effect.when(over));
+  // Its job ran, and a connected server may keep a runner that's done (GitLab does).
+  const done = dropForgeRunner(env, sent).pipe(Effect.andThen(forget(key)));
+  const forgetIfOver = done.pipe(Effect.when(over));
+
+  const removeGitHubRunner = (runner: NonNullable<SentRoute["runner"]>) =>
+    call(async () => {
+      const token = await workspaceInstallationToken(env, sent.workspaceId, runner.installationId);
+
+      await deleteRunner(token, runner.scope, runner.id);
+    });
 
   const sendBack = Effect.gen(function* () {
-    const runner = sent.runner!;
+    const { forgeRunner } = sent;
+    const { machineId } = forgeRunner ?? sent.runner!;
 
-    const token = yield* call(() =>
-      workspaceInstallationToken(env, sent.workspaceId, runner.installationId),
-    );
-
-    yield* call(() => deleteRunner(token, runner.scope, runner.id));
+    yield* Option.match(Option.fromNullishOr(forgeRunner), {
+      onNone: () => removeGitHubRunner(sent.runner!),
+      onSome: (runner) => call(() => removeForgeRunner(env, runner)),
+    });
 
     yield* forgetAll([key, HOLD_KEY + routeId]);
 
@@ -216,7 +277,7 @@ const recover = Effect.fnUntraced(function* (routeId: string, sent: SentRoute) {
     });
 
     yield* call(() =>
-      env.ROUTER.getByName(sent.workspaceId).requeueSent(routeId, sent.jobId!, runner.machineId),
+      env.ROUTER.getByName(sent.workspaceId).requeueSent(routeId, sent.jobId!, machineId),
     );
   });
 

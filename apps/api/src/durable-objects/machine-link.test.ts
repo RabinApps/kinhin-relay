@@ -40,6 +40,18 @@ vi.mock("../github/runners-api.ts", async (importOriginal) => ({
 
 vi.mock("../routing/machine-runner.ts", () => ({ mintMachineRunner: github.mintMachineRunner }));
 
+// A connected Gitea server.
+const gitea = vi.hoisted(() => ({
+  createRunner: vi.fn(),
+  removeRunner: vi.fn(),
+  isQueued: vi.fn(),
+}));
+
+vi.mock("../forges/connections.ts", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../forges/connections.ts")>()),
+  clientOf: async (_env: Env, _db: Db, id: string) => (id === "c1" ? gitea : null),
+}));
+
 const { MachineLink } = await import("./machine-link.ts");
 
 const runner = {
@@ -355,5 +367,117 @@ describe("MachineLink: sending a route's job to the machine", () => {
     const { state, link } = await linkWith([socket(macos)]);
     await expect(link.run(work)).rejects.toThrow("GitHub is down");
     expect(state.data.get("sent:r1")).toBeUndefined();
+  });
+
+  test("a connected server's job goes out with that server's own runner", async () => {
+    const forge = { id: "gitea" as const, connectionId: "c1" };
+
+    const minted = {
+      forge: "gitea",
+      server: "https://git.example.com",
+      id: "5",
+      uuid: "u",
+      token: "t",
+      name: "mac-r1",
+      label: "rr-r1",
+    };
+
+    gitea.createRunner.mockReset().mockResolvedValue(minted);
+    const ws = socket({ ...macos, forges: ["gitea"] });
+    const { state, link } = await linkWith([ws]);
+
+    expect(await link.run({ ...work, route: { ...route, forge } })).toBe("sent");
+    expect(gitea.createRunner).toHaveBeenCalledWith("leonel/cabal", {
+      name: expect.any(String),
+      label: "rr-r1",
+    });
+    expect(JSON.parse(ws.send.mock.calls[0]![0])).toMatchObject({
+      type: "run_forge",
+      routeId: "r1",
+      runner: minted,
+    });
+    expect(github.mintMachineRunner).not.toHaveBeenCalled();
+
+    const kept = state.data.get("sent:r1");
+    expect(kept).toMatchObject({ jobId: 42, forgeRunner: { id: "5", label: "rr-r1", forge } });
+    // The runner's credentials aren't kept.
+    expect(JSON.stringify(kept)).not.toContain('"token"');
+  });
+});
+
+describe("MachineLink: a connected server's jobs that never reach their runner", () => {
+  const requeueSent = vi.fn();
+
+  const forgeRunner = {
+    machineId: "m1",
+    repo: "acme/web",
+    id: "5",
+    label: "rr-r1",
+    forge: { id: "gitea", connectionId: "c1" },
+  };
+
+  async function linkWithSent() {
+    const testEnv = await createTestEnv();
+    const now = Date.now();
+
+    for (const sql of [
+      "insert into github_installation (id, account_id, account_login, account_type, created_at, updated_at) values (-7, -7, 'w', 'Workspace', ?1, ?1)",
+      "insert into workspace (id, installation_id, name, slug, created_at) values ('w1', -7, 'W', 'w', ?1)",
+      "insert into forge_connection (id, workspace_id, forge, server_url, scope_kind, scope, token, token_hint, webhook_secret, created_at, updated_at) values ('c1', 'w1', 'gitea', 'https://git.example.com', 'repository', 'acme/web', 'x', 'x', 'x', ?1, ?1)",
+      "insert into forge_ref (id, connection_id, kind, external_id, created_at) values (42, 'c1', 'job', '9:102', ?1), (43, 'c1', 'run', '9:50', ?1)",
+      "insert into workflow_job (id, installation_id, repository_id, repository_full_name, run_id, run_attempt, kind, name, labels, head_sha, status, github_created_at, created_at, updated_at) values (-42, -7, -1, 'acme/web', -43, 1, 'job', 'test', '[]', 'abc', 'queued', ?1, ?1, ?1)",
+    ])
+      await testEnv.DB.prepare(sql).bind(now).run();
+    const state = memoryState();
+    state.data.set("sent:r1", sent({ runner: undefined, jobId: -42, forgeRunner }));
+
+    const env = stub<Env>({ ...testEnv, ROUTER: { getByName: () => ({ requeueSent }) } });
+
+    return { state, link: new MachineLink(state.ctx, env) };
+  }
+
+  beforeEach(() => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    requeueSent.mockReset();
+    gitea.removeRunner.mockReset().mockResolvedValue(undefined);
+  });
+
+  test("a job still queued on the server goes back to the Router, and its runner is removed", async () => {
+    gitea.isQueued.mockReset().mockResolvedValue(true);
+    const { state, link } = await linkWithSent();
+    await link.alarm();
+
+    expect(gitea.isQueued).toHaveBeenCalledWith({
+      repo: "acme/web",
+      externalId: "9:102",
+      runExternalId: "9:50",
+      label: "rr-r1",
+    });
+    expect(gitea.removeRunner).toHaveBeenCalledWith("acme/web", forgeRunner);
+    expect(requeueSent).toHaveBeenCalledWith("r1", -42, "m1");
+    expect(state.data.has("sent:r1")).toBe(false);
+  });
+
+  test("a job that left the queue stays", async () => {
+    gitea.isQueued.mockReset().mockResolvedValue(false);
+    const { link } = await linkWithSent();
+    await link.alarm();
+
+    expect(gitea.removeRunner).not.toHaveBeenCalled();
+    expect(requeueSent).not.toHaveBeenCalled();
+  });
+
+  test("a runner that's done is removed from the server", async () => {
+    gitea.isQueued.mockReset().mockResolvedValue(false);
+    const { state, link } = await linkWithSent();
+    state.data.set("sent:r1", {
+      ...sent({ runner: undefined, jobId: -42, forgeRunner }),
+      runnerGone: true,
+    });
+    await link.alarm();
+
+    expect(gitea.removeRunner).toHaveBeenCalledWith("acme/web", forgeRunner);
+    expect(requeueSent).not.toHaveBeenCalled();
+    expect(state.data.has("sent:r1")).toBe(false);
   });
 });

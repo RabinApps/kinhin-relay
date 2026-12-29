@@ -15,6 +15,8 @@ import { schema } from "../db/index.ts";
 import type { Env } from "../env.ts";
 import { deleteInstallation } from "../github/github-app.ts";
 import { removeRoutingLabel } from "../machines/machines.ts";
+import { isPlaceholderInstallation } from "../workspaces/placeholder.ts";
+import { keepsWorkspace, moveToPlaceholder } from "../workspaces/uninstall.ts";
 
 export type DeleteOptions = {
   /** Also uninstall the App from the workspaces' GitHub accounts. */
@@ -47,7 +49,7 @@ export async function deleteWorkspaces(
 ): Promise<DeletedWorkspace[]> {
   if (!workspaceIds.length) return [];
 
-  const [workspaces, machines, installations] = await Promise.all([
+  const [workspaces, machines, linked] = await Promise.all([
     db.select().from(schema.workspace).where(inArray(schema.workspace.id, workspaceIds)),
     db.select().from(schema.machine).where(inArray(schema.machine.workspaceId, workspaceIds)),
     db
@@ -65,6 +67,9 @@ export async function deleteWorkspaces(
   ]);
 
   if (!workspaces.length) return [];
+
+  // A placeholder has no App to uninstall and no GitHub account to name.
+  const installations = linked.filter((row) => !isPlaceholderInstallation(row.id));
 
   // While the install is still there: take our label off adopted runners.
   for (const machine of machines) {
@@ -104,13 +109,30 @@ export async function deleteWorkspaces(
  * workspace and everything under it, then the installation. GitHub has already removed the
  * runners, so there's no label to take off. Members' connected machines stay (#318): they just
  * stop showing up in, and taking jobs for, this workspace.
+ *
+ * A workspace that also has something GitHub didn't give it (keepsWorkspace) stays instead, without
+ * its GitHub side (src/workspaces/uninstall.ts).
  */
 export async function forgetInstallation(env: Env, db: Db, installationId: number) {
   const [workspace] = await db
-    .select({ id: schema.workspace.id })
+    .select({ id: schema.workspace.id, name: schema.workspace.name })
     .from(schema.workspace)
     .where(eq(schema.workspace.installationId, installationId))
     .limit(1);
+
+  if (workspace && (await keepsWorkspace(db, workspace.id))) {
+    const runners = await db
+      .select({ id: schema.machine.id })
+      .from(schema.machine)
+      .where(
+        and(eq(schema.machine.workspaceId, workspace.id), eq(schema.machine.source, "github")),
+      );
+
+    // First, so a failure here is retried while the installation is still there to find.
+    await Promise.all(runners.map(({ id }) => env.MACHINE_LINK.getByName(id).purge()));
+
+    if (await moveToPlaceholder(db, workspace, installationId)) return;
+  }
 
   if (workspace) {
     const machines = await db
