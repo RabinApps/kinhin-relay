@@ -3,7 +3,7 @@
 > This isn't released yet. The pages and routes below exist only for people and workspaces that have
 > the `forges` flag on ([feature flags](feature-flags.md)), and parts of it are still being built.
 
-Kinhin Pro can route jobs from a Gitea, Forgejo or GitLab server to your own machines, beside the
+Kinhin Relay can route jobs from a Gitea, Forgejo or GitLab server to your own machines, beside the
 GitHub organization a workspace may already have. An owner or admin connects the server in
 **Settings › Git servers** with an access token. Members can see the connections but not change them.
 

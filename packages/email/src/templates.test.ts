@@ -69,7 +69,7 @@ describe("templates", () => {
       loginUrl: "https://app.example/login",
     });
 
-    expect(email.subject).toBe("012345 is your Kinhin Pro sign-in code");
+    expect(email.subject).toBe("012345 is your Kinhin Relay sign-in code");
     expect(email.text).toContain("012345");
     expect(email.html).toContain(">012345</div>");
     expect(email.html).not.toContain("https://app.example/login");

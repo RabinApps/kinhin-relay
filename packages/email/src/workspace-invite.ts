@@ -14,19 +14,19 @@ export function renderWorkspaceInviteEmail(ctx: {
   const ignore = "If you don't know them, you can ignore this email.";
 
   return renderEmailCard({
-    subject: `${ctx.inviterName} invited you to ${ctx.workspaceName} on Kinhin Pro`,
+    subject: `${ctx.inviterName} invited you to ${ctx.workspaceName} on Kinhin Relay`,
     preheader: `Join ${ctx.workspaceName} as ${as}.`,
     eyebrow: "Invite",
     title: `Join ${ctx.workspaceName}`,
     bodyHtml: [
-      `${strong(ctx.inviterName)} invited you to join the ${strong(ctx.workspaceName)} workspace on Kinhin Pro as ${as}.`,
+      `${strong(ctx.inviterName)} invited you to join the ${strong(ctx.workspaceName)} workspace on Kinhin Relay as ${as}.`,
       "<br><br>",
       escapeHtml(next),
     ].join(""),
     text: [
       `Join ${ctx.workspaceName}`,
       "",
-      `${ctx.inviterName} invited you to join the ${ctx.workspaceName} workspace on Kinhin Pro as ${as}.`,
+      `${ctx.inviterName} invited you to join the ${ctx.workspaceName} workspace on Kinhin Relay as ${as}.`,
       "",
       next,
       "",
