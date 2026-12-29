@@ -371,6 +371,7 @@ export const kinhinRelay = Effect.gen(function* () {
       ...present("ACCESS_AUD", config.accessAud, same),
       ...present("POSTHOG_TOKEN", config.posthogToken, same),
       ...present("LOOPS_API_KEY", config.loopsApiKey, same),
+      ...present("KINHIN_PRO_URL", config.proUrl, same),
     },
   });
 
@@ -422,7 +423,7 @@ export const kinhinRelay = Effect.gen(function* () {
   // them prebuilt with a .prebuilt marker, because its deploy has no package manager to build with.
   const site = yield* Cloudflare.Website.StaticSite("site", {
     name: `${prefix}-site`,
-    command: "test -f .prebuilt || nub run build",
+    command: "node scripts/deploy-build.mjs",
     cwd: app("apps/site"),
     outdir: app("apps/site/dist"),
     main: app("apps/site/worker/index.ts"),

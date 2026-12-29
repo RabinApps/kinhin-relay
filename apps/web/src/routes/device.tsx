@@ -15,6 +15,7 @@ import {
 } from "@/lib/github";
 import {
   approveDevice,
+  approveSiteDevice,
   denyDevice,
   describeDeviceError,
   formatUserCode,
@@ -55,6 +56,9 @@ import { type JsonObject, jsonText } from "@kinhin-relay/api-types";
 // lands here too: the same steps, but approving picks the workspaces the agent may read, as
 // /agents/workspace does, and there's no machine name.
 //
+// So does someone signing in to Kinhin Pro from the Kinhin app or CLI (apps/api/src/routes/access.ts).
+// There's nothing to pick, so that's only the code and Approve, with or without a workspace.
+//
 // The device code lives 15 minutes (apps/api/src/auth/auth.ts): enough for all of that, short enough
 // that an approval link someone else started goes stale quickly.
 type DeviceSearch = {
@@ -67,17 +71,21 @@ type DeviceSearch = {
 // `joined`: a workspace the user only joined through GitHub, so it starts unticked.
 type Workspace = { id: string; name: string; joined: boolean };
 
+// When and where the CLI asked for the code (null in dev).
+type Origin = Pick<DeviceCodeStatus, "requested_at" | "requested_from"> | null;
+
 type Loaded =
   | { kind: "enter" }
   // Signed out: the GitHub step signs them in first.
   | { kind: "signin" }
   | { kind: "error"; message: string }
+  // Signing in to Kinhin Pro rather than connecting a machine or an agent.
+  | { kind: "site"; userCode: string; origin: Origin }
   | { kind: "done"; status: DeviceCodeStatus["status"] }
   | {
       kind: "review";
       userCode: string;
-      // When and where the CLI asked for the code (null in dev).
-      origin: Pick<DeviceCodeStatus, "requested_at" | "requested_from"> | null;
+      origin: Origin;
       // Every workspace the user is in, to pick where the machine takes jobs.
       workspaces: Workspace[];
       // An agent's sign-in rather than a machine's.
@@ -137,6 +145,10 @@ export const Route = createFileRoute("/device")({
 
     if (status.status !== "pending") return { kind: "done", status: status.status };
 
+    const origin = { requested_at: status.requested_at, requested_from: status.requested_from };
+
+    if (status.site) return { kind: "site", userCode: deps.userCode, origin };
+
     const workspaces = (status.workspaces ?? []).map(({ id, name, joined }) => ({
       id,
       name,
@@ -157,7 +169,7 @@ export const Route = createFileRoute("/device")({
     return {
       kind: "review",
       userCode: deps.userCode,
-      origin: { requested_at: status.requested_at, requested_from: status.requested_from },
+      origin,
       workspaces,
       agent: status.agent ?? null,
     };
@@ -165,9 +177,15 @@ export const Route = createFileRoute("/device")({
   component: DevicePage,
 });
 
+function pageTitle(loaded: Loaded) {
+  if (loaded.kind === "site") return "Sign in to Kinhin Pro";
+
+  return loaded.kind === "review" && loaded.agent ? "Connect an agent" : "Connect a machine";
+}
+
 function DevicePage() {
   const loaded = Route.useLoaderData();
-  usePageTitle(loaded.kind === "review" && loaded.agent ? "Connect an agent" : "Connect a machine");
+  usePageTitle(pageTitle(loaded));
 
   return (
     <main className="grid min-h-screen place-items-center p-4">
@@ -195,6 +213,7 @@ function DevicePage() {
             <SignInStep />
           </div>
         )}
+        {loaded.kind === "site" && <SiteSignIn userCode={loaded.userCode} origin={loaded.origin} />}
         {loaded.kind === "review" && <Onboarding loaded={loaded} />}
       </div>
     </main>
@@ -471,7 +490,7 @@ function ApproveStep({
   onDone,
 }: {
   userCode: string;
-  origin: Extract<Loaded, { kind: "review" }>["origin"];
+  origin: Origin;
   agent: { name: string } | null;
   workspaces: Workspace[];
   outcome?: GitHubOutcome;
@@ -568,7 +587,19 @@ function ApproveStep({
           <p className="rounded-md border bg-muted py-3 text-center font-mono text-2xl tracking-widest">
             {formatUserCode(userCode)}
           </p>
-          <RequestOrigin origin={origin} agent={agent !== null} />
+          <RequestOrigin
+            origin={origin}
+            warning={
+              agent ? (
+                "Only approve it if you just signed in from a terminal yourself. Someone else would be able to read your workspaces."
+              ) : (
+                <>
+                  Only approve it if you just ran <code>kinhin-relay connect</code> yourself.
+                  Someone else's machine would get your jobs and their secrets.
+                </>
+              )
+            }
+          />
           {workspaces.length > 0 && (
             <WorkspacePicker
               legend={agent ? "Workspaces" : "Run jobs in"}
@@ -616,6 +647,83 @@ function ApproveStep({
           </div>
           {error && <p className="text-sm text-destructive">{error}</p>}
         </form>
+      </CardContent>
+    </Card>
+  );
+}
+
+// The app or CLI acts as the person on Kinhin Pro, in every workspace they're in, so there's nothing
+// to pick.
+function SiteSignIn({ userCode, origin }: { userCode: string; origin: Origin }) {
+  const [pending, setPending] = useState<"approve" | "deny" | null>(null);
+  const [result, setResult] = useState<"approve" | "deny" | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  async function act(action: "approve" | "deny") {
+    setError(null);
+    setPending(action);
+
+    try {
+      await (action === "approve" ? approveSiteDevice(userCode) : denyDevice(userCode));
+      setResult(action);
+    } catch (caught) {
+      setError(describeDeviceError(caught));
+    } finally {
+      setPending(null);
+    }
+  }
+
+  if (result === "approve")
+    return (
+      <Message
+        title="You're signed in"
+        body="Go back to Kinhin or your terminal, which finishes on its own. You can close this tab."
+      />
+    );
+
+  if (result === "deny")
+    return <Message title="Request denied" body="Nobody was signed in. You can close this tab." />;
+
+  return (
+    <Card className="w-full">
+      <CardHeader>
+        <CardTitle>Sign in to Kinhin Pro</CardTitle>
+        <CardDescription>
+          Check that this code matches the one in Kinhin or your terminal. Approving lets it read
+          and change your images in Kinhin Pro, in every workspace you're in.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        <p className="rounded-md border bg-muted py-3 text-center font-mono text-2xl tracking-widest">
+          {formatUserCode(userCode)}
+        </p>
+        <RequestOrigin
+          origin={origin}
+          warning="Only approve it if you just started signing in yourself. Someone else would be able to use Kinhin Pro as you."
+        />
+        <div className="flex flex-col gap-2">
+          <Button
+            size="lg"
+            className="w-full font-bold"
+            disabled={pending !== null}
+            onClick={() => void act("approve")}
+          >
+            {pending === "approve" ? "Approving…" : "Approve"}
+          </Button>
+          <Button
+            variant="ghost"
+            className="w-full"
+            disabled={pending !== null}
+            onClick={() => void act("deny")}
+          >
+            {pending === "deny" ? "Denying…" : "Deny"}
+          </Button>
+        </div>
+        {error && (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        )}
       </CardContent>
     </Card>
   );
@@ -675,13 +783,7 @@ function Message({ title, body, action }: { title: string; body: string; action?
  * Where and when `kinhin-relay connect` asked for this code. Anyone can start a sign-in and send
  * the link to someone else, so a request from another country gets a warning to stop and check.
  */
-function RequestOrigin({
-  origin,
-  agent = false,
-}: {
-  origin: Extract<Loaded, { kind: "review" }>["origin"];
-  agent?: boolean;
-}) {
+function RequestOrigin({ origin, warning }: { origin: Origin; warning: ReactNode }) {
   if (!origin?.requested_at && !origin?.requested_from) return null;
   const from = origin.requested_from;
   const place = from ? describePlace(from.country, from.city) : null;
@@ -697,15 +799,7 @@ function RequestOrigin({
       <p className="text-center text-sm text-muted-foreground">{parts.join(" · ")}</p>
       {from?.differentCountry && (
         <p role="alert" className="rounded-md border border-destructive/50 px-3 py-2 text-sm">
-          This request came from a different country than you.{" "}
-          {agent ? (
-            "Only approve it if you just signed in from a terminal yourself. Someone else would be able to read your workspaces."
-          ) : (
-            <>
-              Only approve it if you just ran <code>kinhin-relay connect</code> yourself. Someone
-              else's machine would get your jobs and their secrets.
-            </>
-          )}
+          This request came from a different country than you. {warning}
         </p>
       )}
     </>

@@ -355,6 +355,8 @@ export type DeviceCodeStatus = {
   // Set when the code is an agent's sign-in (such as the CLI's), not a machine's: the name its app
   // registered under. Approving it goes to approveAgentDevice (lib/agents.ts).
   agent?: { name: string } | null;
+  // The code signs a person in to Kinhin Pro from the Kinhin app or CLI: approveSiteDevice.
+  site?: boolean;
   // Where the machine could take jobs. `joined`: one the user only joined through GitHub (#364).
   workspaces?: { id: string; name: string; slug: string; joined: boolean }[];
   requested_from?: {
@@ -377,6 +379,14 @@ export function approveDevice(body: { userCode: string; name: string; workspaceI
   return api<{ machineId: string }>("/machines/approve", {
     method: "POST",
     body: JSON.stringify(body),
+  });
+}
+
+/** Signs the app or CLI that asked for the code in to Kinhin Pro as this person. */
+export function approveSiteDevice(userCode: string) {
+  return api<{ ok: true }>("/access/device/approve", {
+    method: "POST",
+    body: JSON.stringify({ userCode }),
   });
 }
 

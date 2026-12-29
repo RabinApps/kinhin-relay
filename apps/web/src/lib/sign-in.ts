@@ -42,6 +42,20 @@ export function describeSignInError(code: string | undefined): string | null {
   }
 }
 
+/**
+ * Where to go after signing in: `next` when it's a path on this host, else the dashboard. Anything
+ * else could be a link that sends people to another site once they sign in.
+ */
+export function afterSignIn(next: string | undefined): string {
+  // Browsers read a backslash as a slash and drop tabs and newlines, so a path can still name another host.
+  return next && /^\/(?![/\\])[^\\\t\r\n]*$/.test(next) ? next : "/runners";
+}
+
+/** Whether a path is the API's, which the browser has to load itself: the router has no such page. */
+export function isApiPath(path: string): boolean {
+  return path.startsWith("/api/");
+}
+
 // GitHub sometimes rate-limits the code exchange for a moment (github_busy), and a fresh sign-in
 // seconds later goes through. So the sign-in page tries once more on its own, then leaves it to
 // the person.
