@@ -16,7 +16,7 @@
       "entry": ["worker/index.ts"]
     },
     "apps/site": {
-      "entry": ["worker/index.ts"]
+      "entry": ["worker/index.ts", "scripts/deploy-build.mjs"]
     },
     "apps/api": {
       "entry": ["src/index.ts"]

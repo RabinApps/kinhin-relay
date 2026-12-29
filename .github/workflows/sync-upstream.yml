@@ -1,0 +1,55 @@
+name: Sync upstream
+
+# Keeps a clone of this repository identical to its upstream: it fast-forwards master to the
+# upstream master, and the push runs CI and then Deploy. It is off until the repository variable
+# KINHIN_RELAY_UPSTREAM names the upstream repository, such as RabinApps/kinhin-relay. A clone with
+# commits of its own can't fast-forward, and the run fails to say so. Make the change upstream.
+#
+# Pushing upstream's commits needs a token that may update workflow files, which GITHUB_TOKEN can't,
+# so it reads the SYNC_TOKEN secret (docs/deploy-from-github.md).
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: sync-upstream
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    name: Fast-forward master to upstream
+    if: vars.KINHIN_RELAY_UPSTREAM != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      UPSTREAM: ${{ vars.KINHIN_RELAY_UPSTREAM }}
+      SYNC_TOKEN: ${{ secrets.SYNC_TOKEN }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: master
+          fetch-depth: 0
+          token: ${{ secrets.SYNC_TOKEN || github.token }}
+      - name: Fast-forward master
+        run: |
+          set -euo pipefail
+          if [ -z "$SYNC_TOKEN" ]; then
+            echo "::error::Set the SYNC_TOKEN secret (docs/deploy-from-github.md)."
+            exit 1
+          fi
+          git fetch --no-tags "https://github.com/${UPSTREAM}.git" master
+          upstream=$(git rev-parse FETCH_HEAD)
+          if git merge-base --is-ancestor "$upstream" HEAD; then
+            echo "master already has ${UPSTREAM} ${upstream}."
+            exit 0
+          fi
+          if ! git merge-base --is-ancestor HEAD "$upstream"; then
+            echo "::error::master has commits that ${UPSTREAM} doesn't, so it can't fast-forward. Move the change upstream, then reset master to ${UPSTREAM} master."
+            exit 1
+          fi
+          git push origin "${upstream}:refs/heads/master"
+          echo "Fast-forwarded master to ${UPSTREAM} ${upstream}."

@@ -59,6 +59,7 @@ Never commit screenshots or other PR images to the repository. Upload them with 
 - Use major tags for GitHub Actions, not commit SHAs or exact versions.
 - Lint workflows with the actionlint binary from kjanat/actionlint, which CI runs. Don't use a Docker-based actionlint action.
 - Required checks are job names.
+- `deploy.yml` and `sync-upstream.yml` are for a private clone that runs a live service (docs/deploy-from-github.md). They stay off here: never set `KINHIN_RELAY_DEPLOY` or `KINHIN_RELAY_UPSTREAM` on this repository.
 
 ## Dependencies
 

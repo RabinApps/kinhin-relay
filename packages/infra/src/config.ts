@@ -64,6 +64,9 @@ export const deployConfig = Effect.gen(function* () {
     // Cloudflare Access in front of the operator /admin views and preview URLs.
     accessTeamDomain: yield* optionalText("ACCESS_TEAM_DOMAIN"),
     accessAud: yield* optionalText("ACCESS_AUD"),
+    // The companion site people sign in to through this Relay, such as https://pro.kinhin.dev
+    // (docs/site-sign-in.md). Without it, site sign-in is off.
+    proUrl: yield* optionalText("KINHIN_PRO_URL"),
     // Product analytics and campaign email for the hosted offering.
     posthogToken: yield* optionalText("POSTHOG_TOKEN"),
     loopsApiKey: yield* optionalSecret("LOOPS_API_KEY"),
