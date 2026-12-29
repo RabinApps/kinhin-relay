@@ -57,6 +57,7 @@ async function rescueStuckRelays(env: Env, now: number) {
       and(
         eq(schema.workflowJob.kind, "pick"),
         eq(schema.workflowJob.status, "queued"),
+        gt(schema.workflowJob.repositoryId, 0),
         lt(schema.workflowJob.githubCreatedAt, new Date(now - STUCK_AFTER_MS)),
         gt(schema.workflowJob.githubCreatedAt, new Date(now - STUCK_WINDOW_MS)),
       ),
@@ -164,6 +165,7 @@ export async function sweepTargets(
         and(
           isNull(schema.githubInstallation.suspendedAt),
           eq(schema.workflowJob.kind, "pick"),
+          gt(schema.workflowJob.repositoryId, 0),
           gt(schema.workflowJob.githubCreatedAt, new Date(now - STUCK_WINDOW_MS)),
         ),
       ),

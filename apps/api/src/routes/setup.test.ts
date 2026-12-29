@@ -47,7 +47,7 @@ describe("a deploy without a GitHub App", () => {
     const env = await oneClickEnv();
 
     const status = await app.request("https://relay.test/api/setup", {}, env);
-    expect(await status.json()).toEqual({ needsGitHubApp: true });
+    expect(await status.json()).toEqual({ needsGitHubApp: true, emailSignIn: false });
 
     const start = await app.request(
       "https://relay.test/api/setup/github-app",
@@ -91,7 +91,7 @@ describe("a deploy with its own GitHub App", () => {
     const env = await createTestEnv();
 
     const status = await app.request("https://relay.test/api/setup", {}, env);
-    expect(await status.json()).toEqual({ needsGitHubApp: false });
+    expect(await status.json()).toEqual({ needsGitHubApp: false, emailSignIn: false });
 
     const start = await app.request(
       "https://relay.test/api/setup/github-app",

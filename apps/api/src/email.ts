@@ -11,8 +11,10 @@ import {
   renderMachineConnectedEmail,
   renderMachineTakenOverEmail,
   renderPriceCheckEmail,
+  renderSignInCodeEmail,
   renderWelcomeEmail,
   renderWeeklyDigestEmail,
+  renderWorkspaceInviteEmail,
   renderWorkspaceProblemEmail,
   type ConnectionPlace,
   type RenderedEmail,
@@ -35,7 +37,16 @@ export const DEFAULT_FROM = "noreply@relay.kinhin.dev";
 type PriceChange = { provider: string; rate: string; usd: number; from: string };
 
 export type EmailArgs = (
-  | { to: string; template: "welcome"; context: { name?: string } }
+  | { to: string; template: "welcome"; context: { name?: string; byEmail?: boolean } }
+  | { to: string; template: "sign-in-code"; context: { code: string | null; minutes: number } }
+  | {
+      to: string;
+      template: "workspace-invite";
+      context: Omit<Parameters<typeof renderWorkspaceInviteEmail>[0], "inviteUrl" | "email"> & {
+        /** The link's secret: only ever in the email. */
+        token: string;
+      };
+    }
   | {
       to: string;
       template: "machine-connected";
@@ -104,6 +115,18 @@ function render(env: Env, args: EmailArgs): RenderedEmail {
   switch (args.template) {
     case "welcome":
       return renderWelcomeEmail({ ...args.context, dashboardUrl: dashboard });
+    case "sign-in-code":
+      return renderSignInCodeEmail({ ...args.context, loginUrl: `${dashboard}/login` });
+    case "workspace-invite": {
+      const { token, ...invite } = args.context;
+
+      return renderWorkspaceInviteEmail({
+        ...invite,
+        email: args.to,
+        inviteUrl: `${dashboard}/invite/${token}`,
+      });
+    }
+
     case "machine-connected":
       return renderMachineConnectedEmail({
         ...args.context,

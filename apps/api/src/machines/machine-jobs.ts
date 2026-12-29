@@ -5,6 +5,7 @@
 //
 // Database cost: the list, its running jobs and its repos and workflows are each one range of
 // job_timing_machine_idx; a job is one primary-key read.
+import { jobUrl } from "@kinhin-relay/api-types";
 import {
   and,
   count,
@@ -20,13 +21,13 @@ import {
   or,
   sql,
 } from "drizzle-orm";
+import { isForgeId } from "../forges/refs.ts";
 import { type Db, schema } from "../db/index.ts";
 import { type JobStep, workflowJobSteps } from "../github/actions-api.ts";
 import { appInstallationToken } from "../github/github-app.ts";
 import type { Env } from "../env.ts";
 import { FAILED_CONCLUSIONS } from "../ingest/job-counts.ts";
 import { Recent } from "../recent.ts";
-import { jobUrl } from "../reports/run-job.ts";
 
 const table = schema.jobTiming;
 
@@ -97,9 +98,15 @@ const columns = {
   startedAt: table.startedAt,
   completedAt: table.completedAt,
   installationId: table.installationId,
+  // The page of a job on a connected Gitea, Forgejo or GitLab server.
+  forgeUrl: schema.forgeRef.url,
 };
 
-const selectJobs = (db: Db) => db.select(columns).from(table);
+const selectJobs = (db: Db) =>
+  db
+    .select(columns)
+    .from(table)
+    .leftJoin(schema.forgeRef, eq(schema.forgeRef.id, sql`-${table.id}`));
 
 type Row = Awaited<ReturnType<typeof selectJobs>>[number];
 
@@ -111,7 +118,7 @@ function present(row: Row): MachineJob {
     name: row.name,
     workflow: row.workflow,
     repo: row.repo,
-    url: jobUrl(row.repo, row.runId, row.id),
+    url: row.forgeUrl ?? jobUrl(row.repo, row.runId, row.id),
     runId: row.runId,
     runAttempt: row.runAttempt,
     conclusion: row.conclusion,
@@ -226,6 +233,9 @@ export async function machineJobSteps(
   job: MachineJob,
   installationId: number,
 ): Promise<JobStep[] | null> {
+  // Only GitHub's jobs have steps to read.
+  if (isForgeId(job.id)) return null;
+
   const read = async () =>
     workflowJobSteps(await appInstallationToken(env, installationId), job.repo, job.id);
 

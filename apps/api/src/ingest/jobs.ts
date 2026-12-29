@@ -1,3 +1,4 @@
+import { jobUrl, runUrl } from "@kinhin-relay/api-types";
 import type { JobUsage } from "@kinhin-relay/machine-protocol";
 import { hostedProviderOf } from "@kinhin-relay/providers";
 import type {
@@ -205,7 +206,7 @@ export async function runningJobs(
       repository: row.repositoryFullName,
       workflow: row.workflowName,
       name: row.name,
-      url: `https://github.com/${row.repositoryFullName}/actions/runs/${row.runId}/job/${row.id}`,
+      url: jobUrl(row.repositoryFullName, row.runId, row.id),
       startedAt: row.startedAt?.toISOString() ?? null,
     });
     jobs.set(row.machineId, list);
@@ -274,8 +275,8 @@ export function presentJob(
     createdAt: job.githubCreatedAt.toISOString(),
     startedAt: job.startedAt?.toISOString() ?? null,
     completedAt: job.completedAt?.toISOString() ?? null,
-    url: `https://github.com/${job.repositoryFullName}/actions/runs/${job.runId}/job/${job.id}`,
-    runUrl: `https://github.com/${job.repositoryFullName}/actions/runs/${job.runId}`,
+    url: jobUrl(job.repositoryFullName, job.runId, job.id),
+    runUrl: runUrl(job.repositoryFullName, job.runId),
     starters,
   };
 }

@@ -442,7 +442,9 @@ function RunView({
         </section>
       )}
       <Links>
-        <ExternalLink href={header.url}>Open on GitHub</ExternalLink>
+        <ExternalLink href={header.url}>
+          {ids.repositoryId < 0 ? "Open on the server" : "Open on GitHub"}
+        </ExternalLink>
         <Link to="/performance" className={LINK}>
           Usual times in Performance
           <ChevronRightIcon aria-hidden className="size-3.5" />
@@ -569,14 +571,20 @@ function JobView({
         ) : steps === undefined ? (
           <StepsPlaceholder />
         ) : steps === null || steps.length === 0 ? (
-          <p className="text-sm text-muted-foreground">GitHub has no steps for this job.</p>
+          <p className="text-sm text-muted-foreground">
+            {job.id < 0
+              ? "Steps aren't shown for jobs on this server. Open the log to see them."
+              : "GitHub has no steps for this job."}
+          </p>
         ) : (
           <Steps steps={steps} job={job} now={now} />
         )}
       </section>
 
       <Links>
-        <ExternalLink href={logUrl}>Open on GitHub</ExternalLink>
+        <ExternalLink href={logUrl}>
+          {job.id < 0 ? "Open on the server" : "Open on GitHub"}
+        </ExternalLink>
         <Link to="/performance" search={performance} className={LINK}>
           Usual times for this job
           <ChevronRightIcon aria-hidden className="size-3.5" />

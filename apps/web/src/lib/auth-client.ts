@@ -1,5 +1,9 @@
 import { oauthProviderClient } from "@better-auth/oauth-provider/client";
-import { inferAdditionalFields, organizationClient } from "better-auth/client/plugins";
+import {
+  emailOTPClient,
+  inferAdditionalFields,
+  organizationClient,
+} from "better-auth/client/plugins";
 import { createAuthClient } from "better-auth/react";
 
 // Better Auth lives in the apps/api Worker, mounted at /api/auth on the same
@@ -11,6 +15,8 @@ export const authClient = createAuthClient({
   // Workspaces are Better Auth organizations (see apps/api/src/auth/auth.ts).
   plugins: [
     organizationClient(),
+    // Signing in with an emailed code (components/email-sign-in.tsx).
+    emailOTPClient(),
     // user.role (apps/api/src/auth/auth.ts): "operator" sees the Admin section. termsVersion and
     // privacyVersion: what they last agreed to (lib/legal.ts). timeZone: the zone they picked for
     // the dashboard's times, or null for the browser's (lib/time-zone.ts). analyticsOffAt: when they

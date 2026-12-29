@@ -21,6 +21,7 @@ import { who } from "../middleware/admin.ts";
 import { USER_ROLES } from "../auth/roles.ts";
 import { AppError } from "@kinhin-relay/errors";
 import { log } from "../log.ts";
+import { onGitHub } from "../workspaces/placeholder.ts";
 
 const RoleBody = z.object({ role: z.enum(USER_ROLES).nullable() });
 const DeleteBody = z.object({ uninstallGitHubApp: z.boolean().default(false) });
@@ -220,7 +221,8 @@ export const adminRoutes = {
           .innerJoin(
             schema.workspace,
             eq(schema.workspace.installationId, schema.githubInstallation.id),
-          ),
+          )
+          .where(onGitHub()),
         machineMilestones(db),
         workspaceJobs(db),
         internalWorkspaceIds(db),

@@ -5,6 +5,8 @@ import {
   renderHealthAlertEmail,
   renderWorkspaceProblemEmail,
   renderPriceCheckEmail,
+  renderSignInCodeEmail,
+  renderWorkspaceInviteEmail,
   renderMachineConnectedEmail,
   renderMachineTakenOverEmail,
   renderWelcomeEmail,
@@ -58,6 +60,48 @@ describe("templates", () => {
     expect(email.text).not.toContain("Agent:");
     expect(email.text).not.toContain("Category:");
     expect(email.text.trimEnd().endsWith("The router page is great")).toBe(true);
+  });
+
+  it("a sign-in code is in the subject and both bodies, with no link to follow", () => {
+    const email = renderSignInCodeEmail({
+      code: "012345",
+      minutes: 10,
+      loginUrl: "https://app.example/login",
+    });
+
+    expect(email.subject).toBe("012345 is your Kinhin Relay sign-in code");
+    expect(email.text).toContain("012345");
+    expect(email.html).toContain(">012345</div>");
+    expect(email.html).not.toContain("https://app.example/login");
+  });
+
+  it("without a code, the sign-in email says to use GitHub", () => {
+    const email = renderSignInCodeEmail({
+      code: null,
+      minutes: 10,
+      loginUrl: "https://app.example/login",
+    });
+
+    expect(email.text).toContain("Sign in with GitHub instead.");
+    expect(email.html).toContain('href="https://app.example/login"');
+  });
+
+  it("an invite escapes the names people chose and says who can accept it", () => {
+    const email = renderWorkspaceInviteEmail({
+      workspaceName: "<b>Acme</b>",
+      inviterName: "<i>Ada</i>",
+      role: "admin",
+      email: "bob@example.com",
+      days: 7,
+      inviteUrl: "https://app.example/invite/abc",
+    });
+
+    expect(email.html).not.toContain("<b>");
+    expect(email.html).not.toContain("<i>");
+    expect(email.html).toContain("&lt;b&gt;Acme&lt;/b&gt;");
+    expect(email.text).toContain("as an admin");
+    expect(email.text).toContain("sign in as bob@example.com");
+    expect(email.html).toContain('href="https://app.example/invite/abc"');
   });
 
   it("welcome links the dashboard in both bodies", () => {

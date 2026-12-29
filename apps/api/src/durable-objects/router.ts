@@ -57,6 +57,7 @@ import {
   type QueuedJob,
   type Route,
   type RouteDecision,
+  type JobForge,
 } from "../routing/routing.ts";
 import * as Match from "effect/Match";
 import { useStoredGitHubApp } from "../github/stored-app.ts";
@@ -84,6 +85,8 @@ export interface PickedJob extends JobStarters, RelayInputs {
   // A targeted relay's platform and `cpus` input (RouteRequest).
   platform?: TargetPlatform;
   cpus?: number;
+  // Set when the repo is on a connected Gitea, Forgejo or GitLab server (src/forges).
+  forge?: JobForge;
   // Only this kind of machine may take the job: set on a job that waits for (or is re-run on) a
   // Self-hosted step narrowed to personal or shared runners, so it keeps to that step's machines.
   machineRunners?: MachineRunners;

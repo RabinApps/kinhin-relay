@@ -2,11 +2,13 @@ import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
 import { LaptopIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Brand } from "@/components/brand";
+import { CreateWorkspaceForm } from "@/components/create-workspace";
 import { BlacksmithIcon, GithubIcon } from "@/components/provider-logos";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { authDisabled, organization } from "@/lib/auth-client";
-import { signOut } from "@/lib/session";
+import { forgetSession, signOut } from "@/lib/session";
+import { canCreateWorkspace } from "@/lib/team";
 import {
   githubInstallHref,
   githubOutcomes,
@@ -33,21 +35,35 @@ export const Route = createFileRoute("/_authed/welcome")({
   validateSearch: (search: JsonObject): GitHubSearch => ({
     github: isGitHubOutcome(search.github) ? search.github : undefined,
   }),
-  beforeLoad: async () => {
+  beforeLoad: async ({ context }) => {
     if (authDisabled) return;
     // An install landed since (an owner approved it, say): go to it.
     const { data } = await organization.list();
 
-    if (data?.length) throw redirect({ to: "/runners" });
+    if (!data?.length) return;
+    const active = context.session?.session.activeOrganizationId;
+
+    // The one they had open is gone (they left it, or were taken out), so the dashboard sent them
+    // here. Open another, or it would send them straight back.
+    if (active && !data.some((workspace) => workspace.id === active)) {
+      await organization.setActive({ organizationId: data[0]!.id });
+      forgetSession();
+    }
+
+    throw redirect({ to: "/runners" });
   },
-  loader: async (): Promise<Machine[]> => (await listMyMachines()).machines,
+  loader: async (): Promise<{ machines: Machine[]; canCreate: boolean }> => {
+    const [{ machines }, canCreate] = await Promise.all([listMyMachines(), canCreateWorkspace()]);
+
+    return { machines, canCreate };
+  },
   component: WelcomePage,
 });
 
 function WelcomePage() {
   usePageTitle("Welcome");
   const { github } = Route.useSearch();
-  const machines = Route.useLoaderData();
+  const { machines, canCreate } = Route.useLoaderData();
   const router = useRouter();
   const requested = github === "requested";
 
@@ -91,6 +107,15 @@ function WelcomePage() {
               <p className="text-center text-xs text-muted-foreground">
                 Asked an org owner to approve? It shows up here once they do.
               </p>
+            )}
+            {canCreate && (
+              <div className="grid gap-3 border-t pt-4">
+                <p className="text-sm text-muted-foreground">
+                  If your code isn't on GitHub, or you want to set up GitHub later, create a
+                  workspace and invite your team to it.
+                </p>
+                <CreateWorkspaceForm onCreated={() => window.location.assign("/runners")} />
+              </div>
             )}
           </div>
         </div>

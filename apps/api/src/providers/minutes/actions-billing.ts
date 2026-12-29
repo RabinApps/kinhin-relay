@@ -59,6 +59,7 @@ import { log } from "../../log.ts";
 import { isTransient } from "../../transient.ts";
 import { type DayUsage, type MinutesProjection, projectMinutes } from "./minutes-projection.ts";
 import * as Match from "effect/Match";
+import { isPlaceholderInstallation, onGitHub } from "../../workspaces/placeholder.ts";
 
 /**
  * Included Actions minutes per plan. GitHub counts them in Linux 2-core minutes; other runners use
@@ -248,6 +249,7 @@ export async function pollActionsUsage(env: Env, now = new Date()) {
       and(
         // Workspace installs, and enterprise installs (which have none).
         or(isNotNull(schema.workspace.id), eq(schema.githubInstallation.accountType, "Enterprise")),
+        onGitHub(),
         isNull(schema.githubInstallation.suspendedAt),
         or(fixable, and(retryDue, due)),
       ),
@@ -806,13 +808,15 @@ function logFailure(installationId: number, cause: unknown) {
   );
 }
 
-/** One installation's usage this cycle, or null when there's no such installation. */
+/** One installation's usage this cycle, or null when there's no such installation on GitHub. */
 export async function accountUsage(
   db: Db,
   installationId: number,
   now = new Date(),
   { withProjection = false } = {},
 ): Promise<AccountUsage | null> {
+  if (isPlaceholderInstallation(installationId)) return null;
+
   const [installation] = await db
     .select({
       id: schema.githubInstallation.id,
@@ -1069,7 +1073,7 @@ export async function refreshWorkspaceUsage(env: Env, workspaceId: string, now =
     .where(and(eq(schema.workspace.id, workspaceId), isNull(schema.githubInstallation.suspendedAt)))
     .limit(1);
 
-  if (!org) return;
+  if (!org || isPlaceholderInstallation(org.id)) return;
 
   const enterpriseIds =
     org.enterpriseInstallationId !== null

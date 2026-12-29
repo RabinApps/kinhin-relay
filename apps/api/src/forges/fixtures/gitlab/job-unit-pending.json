@@ -1,0 +1,60 @@
+{
+  "object_kind": "build",
+  "ref": "main",
+  "tag": false,
+  "before_sha": "ed9d1e0f6bddfeaa631631a7ce7401943e9c018f",
+  "sha": "d038310350141ce94380c0ddf02922ac90aac03f",
+  "retries_count": 0,
+  "build_id": 84,
+  "build_name": "unit",
+  "build_stage": "test",
+  "build_status": "pending",
+  "build_status_changed_at": "2026-12-27T21:59:59.114Z",
+  "build_created_at": "2026-12-27T21:59:58.808Z",
+  "build_started_at": null,
+  "build_finished_at": null,
+  "build_created_at_iso": "2026-12-27T21:59:58Z",
+  "build_started_at_iso": null,
+  "build_finished_at_iso": null,
+  "build_status_changed_at_iso": "2026-12-27T21:59:59Z",
+  "build_duration": null,
+  "build_queued_duration": 0.018893879,
+  "build_allow_failure": false,
+  "build_failure_reason": "unknown_failure",
+  "pipeline_id": 53,
+  "runner": null,
+  "project_id": 5,
+  "project_name": "acme / sub / app",
+  "commit": {
+    "id": 53,
+    "name": null,
+    "sha": "d038310350141ce94380c0ddf02922ac90aac03f",
+    "message": "ci: relay",
+    "status": "created",
+    "duration": null,
+    "started_at": null,
+    "finished_at": null,
+    "started_at_iso": null,
+    "finished_at_iso": null
+  },
+  "project": {
+    "id": 5,
+    "name": "app",
+    "description": null,
+    "web_url": "https://gitlab.example.com/acme/sub/app",
+    "namespace": "sub",
+    "visibility_level": 0,
+    "path_with_namespace": "acme/sub/app",
+    "default_branch": "main",
+    "ci_config_path": null
+  },
+  "source_pipeline": {
+    "project": {
+      "id": 5,
+      "web_url": "https://gitlab.example.com/acme/sub/app",
+      "path_with_namespace": "acme/sub/app"
+    },
+    "job_id": 83,
+    "pipeline_id": 52
+  }
+}

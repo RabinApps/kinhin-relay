@@ -37,6 +37,10 @@ export const CAPABILITIES = {
   hearsWaiting: "hearsWaiting",
   // Reads `job_finished` items.
   jobFinished: "jobFinished",
+  // Runs another forge's jobs (`run_forge` items), one capability per forge.
+  gitea: "forge:gitea",
+  forgejo: "forge:forgejo",
+  gitlab: "forge:gitlab",
 } as const;
 
 /** The program on the machine: `kinhin` or `kinhin-relay` (the CLI), and its version. */
@@ -145,6 +149,32 @@ export const RunItem = Schema.Struct({
   job: Schema.optionalKey(SocketRunJob),
 }).annotate({ identifier: "RunItem" });
 
+/** The one-job runner to start for another forge's job, already registered with the forge. */
+export const SocketForgeRunner = Schema.Struct({
+  forge: Schema.Literals(["gitea", "forgejo", "gitlab"]),
+  // The forge's address with no trailing slash.
+  server: Text,
+  // The runner's id and uuid on the forge. GitLab has no uuid.
+  id: Text,
+  uuid: Schema.NullOr(Text),
+  token: Text,
+  name: Text,
+  // The label (GitLab: the tag) the job asks for.
+  label: Text,
+}).annotate({ identifier: "SocketForgeRunner" });
+
+/**
+ * Run one job of a Gitea, Forgejo or GitLab server in a pool: start that forge's own runner for a
+ * single job with these credentials. Only sent to a client that named the forge's capability.
+ */
+export const RunForgeItem = Schema.Struct({
+  type: Schema.Literal("run_forge"),
+  routeId: Text,
+  poolId: Text,
+  runner: SocketForgeRunner,
+  job: Schema.optionalKey(SocketRunJob),
+}).annotate({ identifier: "RunForgeItem" });
+
 /** The machine was paused or resumed. `message` is ready to show. */
 export const PausedItem = Schema.Struct({
   type: Schema.Literal("paused"),
@@ -198,6 +228,7 @@ export const UpgradeRequiredItem = Schema.Struct({
 /** Everything the `Connect` stream carries. */
 export const SocketItem = Schema.Union([
   RunItem,
+  RunForgeItem,
   PausedItem,
   TokenItem,
   WaitingItem,

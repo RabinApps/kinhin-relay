@@ -13,7 +13,12 @@ import { type AccountUsage, type ActionsUsage } from "@/lib/actions-usage";
 import { authDisabled, signIn } from "@/lib/auth-client";
 import { useFlag } from "@/lib/flags";
 import { cn } from "@/lib/utils";
-import { githubOutcomes as outcomes, isGitHubOutcome, type GitHubOutcome } from "@/lib/github";
+import {
+  githubInstallHref,
+  githubOutcomes as outcomes,
+  isGitHubOutcome,
+  type GitHubOutcome,
+} from "@/lib/github";
 import {
   checkLabels,
   getRepoChecks,
@@ -56,6 +61,11 @@ function GitHubSettingsPage() {
 
   // A workspace is one installation (#316), so there's exactly one to show.
   const installation = installations[0];
+  const forges = useFlag("forges");
+
+  // One someone made by name, or that outlived its installation.
+  if (forges && !installation && !authDisabled)
+    return <NoInstallation workspaceName={workspace.name} />;
 
   return (
     <section>
@@ -75,8 +85,10 @@ function GitHubSettingsPage() {
           <CardHeader className="px-4">
             <CardTitle className="text-sm">Installation</CardTitle>
             <CardDescription>
-              Choose which repos {PRODUCT_NAME} sees, or uninstall it, on GitHub. Uninstalling
-              deletes this workspace.
+              Choose which repos {PRODUCT_NAME} sees, or uninstall it, on GitHub.{" "}
+              {forges
+                ? "Uninstalling deletes this workspace, unless it's connected to another forge or has people who were invited to it."
+                : "Uninstalling deletes this workspace."}
             </CardDescription>
           </CardHeader>
           <CardContent className="px-4">
@@ -105,6 +117,21 @@ function GitHubSettingsPage() {
             <ChecksComingSoon />
           ))}
       </div>
+    </section>
+  );
+}
+
+function NoInstallation({ workspaceName }: { workspaceName: string }) {
+  return (
+    <section>
+      <PageHeader className="max-w-3xl" title="GitHub">
+        {workspaceName} isn't connected to GitHub. An organization you add on GitHub gets a
+        workspace of its own.
+      </PageHeader>
+      <Button asChild variant="outline">
+        {/* A full page load: this leaves the dashboard for GitHub's install page. */}
+        <a href={githubInstallHref()}>Add an organization</a>
+      </Button>
     </section>
   );
 }

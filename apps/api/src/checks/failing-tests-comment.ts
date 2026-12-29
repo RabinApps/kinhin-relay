@@ -14,7 +14,7 @@ import { appInstallationToken, rateLimits } from "../github/github-app.ts";
 import { openPullRequestFrom, writeIssueComment } from "../github/repos-api.ts";
 import { FAILED_CONCLUSIONS } from "../ingest/job-counts.ts";
 import { log } from "../log.ts";
-import { jobUrl } from "../reports/run-job.ts";
+import { jobUrl } from "@kinhin-relay/api-types";
 import {
   type FailingTest,
   type WorkflowFailures,

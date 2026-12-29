@@ -7,7 +7,7 @@
 import { recordEvent } from "../ingest/activity-log.ts";
 import { cents, classRate, pricePeriods, RUNNER_LABELS, rateFor } from "../reports/runner-rates.ts";
 import type { ActivityEvent } from "@kinhin-relay/activity";
-import { and, eq, gte, isNull, lt, sql } from "drizzle-orm";
+import { and, eq, gt, gte, isNull, lt, sql } from "drizzle-orm";
 import { type Db, schema } from "../db/index.ts";
 import { createCheckRun } from "../github/repos-api.ts";
 import { workspaceIdForInstallation } from "../github/installations.ts";
@@ -80,6 +80,8 @@ export async function recordRepoCheck(
     .where(
       and(
         sql`lower(${schema.githubRepository.fullName}) = ${repository.toLowerCase()}`,
+        // A connected server's repo can carry any name, so it never answers for GitHub's.
+        gt(schema.githubRepository.id, 0),
         isNull(schema.githubRepository.removedAt),
       ),
     )

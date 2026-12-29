@@ -3,7 +3,7 @@
 // Gateway tables (installations and their repos, then machines and routes) follow. After changing anything
 // here, run `pnpm db:generate` to write a new migration.
 import { JOB_LOG_CHOICES, type MachineSharing } from "@kinhin-relay/activity";
-import type { JobUsage } from "@kinhin-relay/machine-protocol";
+import type { ForgeId, JobUsage } from "@kinhin-relay/machine-protocol";
 import type { ClientSettings } from "@kinhin-relay/machine-protocol/contract";
 import type { HostedProviderId } from "@kinhin-relay/providers";
 import type { ProviderStatus } from "@kinhin-relay/providers/catalog";
@@ -118,7 +118,8 @@ export const verification = sqliteTable(
 // mirrored from GitHub: it connects many GitHub App installations and owns the machine fleet.
 // A workspace is one GitHub App installation (#315): installing the App on an account or org makes
 // its workspace, and uninstalling deletes it with everything under it. Name, slug and logo follow
-// the account's login and avatar (src/github/installations.ts ensureWorkspace). Users can't create one.
+// the account's login and avatar (src/github/installations.ts ensureWorkspace). Someone can also make
+// one by name (src/workspaces/create.ts): its installation is a placeholder with a negative id.
 export const workspace = sqliteTable(
   "workspace",
   {
@@ -158,7 +159,8 @@ export const workspace = sqliteTable(
   (table) => [index("workspace_ai_off_idx").on(table.aiOffAt)],
 );
 
-// Who can see a workspace, synced from the installations their GitHub sign-in can see (#317).
+// Who can see a workspace: synced from the installations their GitHub sign-in can see (#317), or
+// made or accepted here (`source`).
 export const workspaceMember = sqliteTable(
   "workspace_member",
   {
@@ -170,6 +172,12 @@ export const workspaceMember = sqliteTable(
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
     role: text("role").notNull().default("member"),
+    // How they got in: 'github' (their GitHub sign-in sees the installation), 'creator' (they made
+    // the workspace) or 'invite' (they accepted an emailed invite). The GitHub sync only ever
+    // removes 'github' members.
+    source: text("source", { enum: ["github", "creator", "invite"] })
+      .notNull()
+      .default("github"),
     createdAt: integer("created_at", { mode: "timestamp_ms" })
       .notNull()
       .$defaultFn(() => new Date()),
@@ -180,8 +188,9 @@ export const workspaceMember = sqliteTable(
   ],
 );
 
-// Better Auth's organization plugin insists on an invitation table, so it stays, but nothing
-// writes it: membership comes from GitHub (#317) and the invite endpoints are off (auth.ts).
+// Invites to a workspace by email (src/workspaces/invites.ts). It's Better Auth's organization
+// plugin's table, but its invite endpoints are off (auth.ts). The id is the SHA-256 of the link's
+// token, in hex, so the table alone can't open an invite.
 export const workspaceInvitation = sqliteTable(
   "workspace_invitation",
   {
@@ -278,6 +287,11 @@ export const githubRepository = sqliteTable(
     // owner/name, as of the latest event.
     fullName: text("full_name").notNull(),
     private: integer("private", { mode: "boolean" }).notNull(),
+    // The connection a repository of another forge came through. Null on GitHub. Its id is then the
+    // negative of its forge_ref id, and its installation is the workspace's.
+    connectionId: text("connection_id").references((): AnySQLiteColumn => forgeConnection.id, {
+      onDelete: "cascade",
+    }),
     // Set when the installation lost access (repo removed from the selection, deleted, or
     // transferred away). Kept as a tombstone rather than deleted, so a retried "added" that lands
     // after a newer "removed" can't bring the repo back. See githubStateAt.
@@ -287,6 +301,75 @@ export const githubRepository = sqliteTable(
     ...timestamps,
   },
   (table) => [index("github_repository_installation_idx").on(table.installationId)],
+);
+
+// A workspace's connection to a Gitea, Forgejo or GitLab server (src/forges): the repository,
+// organization or whole server whose jobs Relay routes. GitHub has no row here: it connects
+// through the App (github_installation).
+export const forgeConnection = sqliteTable(
+  "forge_connection",
+  {
+    id: text("id").primaryKey(),
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => workspace.id, { onDelete: "cascade" }),
+    forge: text("forge").$type<ForgeId>().notNull(),
+    // The server's address with no trailing slash, such as https://gitea.example.com.
+    serverUrl: text("server_url").notNull(),
+    // What it covers: a repository (owner/name, or a GitLab project's path), an organization (or a
+    // GitLab group), or the whole server, whose scope is empty.
+    scopeKind: text("scope_kind", { enum: ["repository", "organization", "server"] }).notNull(),
+    scope: text("scope").notNull(),
+    // The access token someone pasted and the secret the forge signs webhooks with, both sealed
+    // (src/providers/connections/provider-tokens.ts). token_hint is the token's last characters.
+    token: text("token").notNull(),
+    tokenHint: text("token_hint").notNull(),
+    webhookSecret: text("webhook_secret").notNull(),
+    // The webhook's id on the forge, to remove it with the connection. Null when there is none.
+    webhookId: text("webhook_id"),
+    // The server's version as last read, such as "28.0.0".
+    serverVersion: text("server_version"),
+    // Why the last call to the forge failed, in words for the dashboard. Null while it works.
+    lastError: text("last_error"),
+    lastEventAt: integer("last_event_at", { mode: "timestamp_ms" }),
+    createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+    ...timestamps,
+  },
+  (table) => [
+    uniqueIndex("forge_connection_scope_unique").on(
+      table.workspaceId,
+      table.serverUrl,
+      table.scopeKind,
+      table.scope,
+    ),
+  ],
+);
+
+// The local number of a repository, run or job on another forge. Every table about jobs keys on
+// GitHub's numeric ids, and two servers can both have a job 1, so each gets the negative of its row's
+// id here (src/forges/refs.ts). GitHub's ids are positive, so the two never meet.
+export const forgeRef = sqliteTable(
+  "forge_ref",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    connectionId: text("connection_id")
+      .notNull()
+      .references(() => forgeConnection.id, { onDelete: "cascade" }),
+    kind: text("kind", { enum: ["repository", "run", "job"] }).notNull(),
+    // The forge's own id. A run's and a job's start with their repository's, since some forges
+    // number them per repository.
+    externalId: text("external_id").notNull(),
+    // Its page on the forge, for links.
+    url: text("url"),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (table) => [
+    uniqueIndex("forge_ref_external_unique").on(table.connectionId, table.kind, table.externalId),
+    // The retention purge of old runs and jobs.
+    index("forge_ref_created_idx").on(table.kind, table.createdAt),
+  ],
 );
 
 // Better Auth's device authorization plugin: one row per `kinhin-relay connect` sign-in in flight.
@@ -417,6 +500,9 @@ export const machine = sqliteTable(
     // 'connect' only: the options its owner set for the client to apply (the machine settings
     // endpoint, src/machines/machine-settings.ts), as JSON. Null until they set any.
     clientSettings: text("client_settings", { mode: "json" }).$type<ClientSettings>(),
+    // 'connect' only: the forges besides GitHub whose jobs its client can run, from its last hello.
+    // Null for a client that only runs GitHub's.
+    forges: text("forges", { mode: "json" }).$type<ForgeId[]>(),
     ...timestamps,
   },
   (table) => [

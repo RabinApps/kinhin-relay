@@ -1,3 +1,4 @@
+import type { ForgeId } from "@kinhin-relay/machine-protocol";
 import { type MachineRunners, machineRunnersOf } from "@kinhin-relay/runner-order";
 import { and, eq, isNotNull, isNull, or } from "drizzle-orm";
 import { type Db, schema } from "../db/index.ts";
@@ -57,9 +58,18 @@ export function workspaceMachines(db: Db, workspaceId: string) {
         sharing: schema.machine.sharing,
         ownerName: schema.user.name,
         ownerGithubId: schema.account.accountId,
+        forges: schema.machine.forges,
+        ownerRole: schema.workspaceMember.role,
       })
       .from(schema.machine)
       .leftJoin(schema.user, eq(schema.user.id, schema.machine.userId))
+      .leftJoin(
+        schema.workspaceMember,
+        and(
+          eq(schema.workspaceMember.userId, schema.machine.userId),
+          eq(schema.workspaceMember.workspaceId, workspaceId),
+        ),
+      )
       // The owner's GitHub account, which `only_me` matches the job's starters against.
       .leftJoin(
         schema.account,
@@ -102,6 +112,7 @@ export interface PickFor {
  * An owner with two GitHub accounts linked would list a machine twice: its first row is kept. A
  * re-run or a waiting job keeps its `rr-<id>` label, which only a connected machine's minted
  * runner carries. A Self-hosted step narrowed to personal or shared runners sees only those.
+ * A job on another forge only goes to machines that can run it (runsForge).
  */
 export function fittingMachines(machines: PoolMachine[], job: PickedJob, pick: PickFor) {
   const seen = new Set<string>();
@@ -109,6 +120,7 @@ export function fittingMachines(machines: PoolMachine[], job: PickedJob, pick: P
   return machines
     .filter((machine) => !seen.has(machine.id) && Boolean(seen.add(machine.id)))
     .filter((machine) => !pick.only || machineRunnersOf(machine) === pick.only)
+    .filter((machine) => !job.forge || runsForge(machine, job.forge.id))
     .filter(
       (machine) =>
         machine.source !== "github" ||
@@ -117,6 +129,19 @@ export function fittingMachines(machines: PoolMachine[], job: PickedJob, pick: P
           machine.installationId === job.installationId &&
           (machine.githubRepositoryId === null || machine.githubRepositoryId === job.repositoryId)),
     );
+}
+
+/**
+ * Whether a machine may take a connected server's jobs. Its client must run that forge's jobs, and
+ * its owner must be an owner or admin of the workspace: Relay can't ask the server what a member
+ * may read, and owners and admins hold the connection's token already.
+ */
+function runsForge(machine: PoolMachine, forge: ForgeId) {
+  return (
+    machine.source === "connect" &&
+    (machine.forges ?? []).includes(forge) &&
+    (machine.ownerRole === "owner" || machine.ownerRole === "admin")
+  );
 }
 
 export function poolEntry(machine: PoolMachine) {
@@ -162,7 +187,9 @@ export function admittedMachines(
  * `ask` when GitHub must say whether a connected machine's owner can read the repo.
  */
 export function ownerAccessNeeded(machine: PoolMachine, entry: PoolEntry, job: PickedJob) {
-  if (machine.source === "github" || !needsOwnerAccess(entry, job)) return "allowed" as const;
+  // Another forge's job got this far only for an owner's or admin's machine (runsForge).
+  if (machine.source === "github" || job.forge || !needsOwnerAccess(entry, job))
+    return "allowed" as const;
 
   if (!fitsLabels(entry, machineWant(job))) return "denied" as const;
 
@@ -294,6 +321,8 @@ export function reservedRoute({
   };
 
   if (jobId !== undefined) route.jobId = jobId;
+
+  if (job.forge) route.forge = job.forge;
 
   if (attempt?.runAttempt !== undefined) route.runAttempt = attempt.runAttempt;
 

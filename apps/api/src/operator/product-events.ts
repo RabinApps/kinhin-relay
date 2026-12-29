@@ -27,6 +27,7 @@ import {
 } from "./operator-pings.ts";
 import { log } from "../log.ts";
 import type { JsonObject } from "@kinhin-relay/api-types";
+import { onGitHub } from "../workspaces/placeholder.ts";
 
 const POSTHOG_BATCH_URL = "https://us.i.posthog.com/batch/";
 const MACHINE_ARRIVALS = ["machine.enrolled", "machine.connected"];
@@ -114,7 +115,13 @@ export async function collectProductEvents(
       schema.githubInstallation,
       eq(schema.githubInstallation.id, schema.workspace.installationId),
     )
-    .where(and(gte(schema.workspace.createdAt, since), lt(schema.workspace.createdAt, until)));
+    .where(
+      and(
+        gte(schema.workspace.createdAt, since),
+        lt(schema.workspace.createdAt, until),
+        onGitHub(),
+      ),
+    );
 
   for (const install of installs) {
     if (ours.has(install.id)) continue;

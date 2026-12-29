@@ -6,6 +6,7 @@ import { log } from "../log.ts";
 import { runJob } from "../reports/run-job.ts";
 import { workspaceInstallationToken } from "../github/workspace-token.ts";
 import type { RunnerScope } from "../github/runners-api.ts";
+import type { SentForgeRunner } from "../forges/machine-runner.ts";
 import { placeNow, type Route } from "../routing/routing.ts";
 import { CLOSE, type SessionState } from "./machine-session.ts";
 
@@ -26,6 +27,8 @@ export interface SentRoute {
     id: number;
     scope: RunnerScope;
   };
+  // In place of `runner`, for a job on a connected Gitea, Forgejo or GitLab server.
+  forgeRunner?: SentForgeRunner;
   // When to check that the job reached its runner, set when the machine drops (watchSent).
   checkAt?: number;
   // The machine said the runner is over (finished or failed), so it can't take the job.

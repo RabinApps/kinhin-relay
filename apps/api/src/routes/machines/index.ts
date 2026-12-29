@@ -44,6 +44,7 @@ import { AppError } from "@kinhin-relay/errors";
 import { changeActor } from "../../auth/changes.ts";
 import { pauseResponse, SharingBody } from "./shared.ts";
 import { log } from "../../log.ts";
+import { onGitHub } from "../../workspaces/placeholder.ts";
 
 const AddToWorkspaceBody = z.object({
   machineIds: z.array(z.string().min(1)).min(1).max(50),
@@ -383,6 +384,7 @@ export const machineRoutes = {
         and(
           eq(schema.githubInstallation.id, c.var.workspace.installationId),
           isNull(schema.githubInstallation.suspendedAt),
+          onGitHub(),
         ),
       );
 
@@ -520,6 +522,7 @@ export const machineRoutes = {
         and(
           eq(schema.githubInstallation.id, installationId),
           eq(schema.githubInstallation.id, workspace.installationId),
+          onGitHub(),
         ),
       )
       .limit(1);

@@ -11,7 +11,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { CreateWorkspaceDialog } from "@/components/create-workspace";
 import { authDisabled, organization, useListOrganizations } from "@/lib/auth-client";
+import { useFlag } from "@/lib/flags";
 import { isWorkspacePage, signOut } from "@/lib/session";
 import { portableSearch } from "@/lib/portable-search";
 import { githubInstallHref } from "@/lib/github";
@@ -45,6 +47,8 @@ export function WorkspaceMenu({
 }) {
   const router = useRouter();
   const [switching, setSwitchingState] = useState(false);
+  const canCreate = useFlag("forges");
+  const [creating, setCreating] = useState(false);
 
   const setSwitching = (value: boolean) => {
     setSwitchingState(value);
@@ -109,57 +113,61 @@ export function WorkspaceMenu({
   }
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        className={cn(
-          "flex w-full min-w-0 items-center gap-2.5 rounded-lg border bg-sidebar-accent px-2 py-1.5 text-left outline-none transition-colors hover:bg-secondary focus-visible:ring-[3px] focus-visible:ring-ring/50 data-[state=open]:bg-secondary",
-          compact && "justify-center px-1",
-        )}
-        aria-label={compact ? `${workspace.name} menu` : undefined}
-        disabled={switching}
-      >
-        <WorkspaceMark name={workspace.name} logo={workspace.logo} className="size-8 text-sm" />
-        <span className={cn("grid min-w-0 flex-1 gap-0.5 leading-tight", compact && "hidden")}>
-          <span className="truncate text-sm font-medium">{workspace.name}</span>
-          <span className="truncate font-mono text-[11.5px] text-muted-foreground">
-            {user?.name ?? "Dev (auth disabled)"}
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          className={cn(
+            "flex w-full min-w-0 items-center gap-2.5 rounded-lg border bg-sidebar-accent px-2 py-1.5 text-left outline-none transition-colors hover:bg-secondary focus-visible:ring-[3px] focus-visible:ring-ring/50 data-[state=open]:bg-secondary",
+            compact && "justify-center px-1",
+          )}
+          aria-label={compact ? `${workspace.name} menu` : undefined}
+          disabled={switching}
+        >
+          <WorkspaceMark name={workspace.name} logo={workspace.logo} className="size-8 text-sm" />
+          <span className={cn("grid min-w-0 flex-1 gap-0.5 leading-tight", compact && "hidden")}>
+            <span className="truncate text-sm font-medium">{workspace.name}</span>
+            <span className="truncate font-mono text-[11.5px] text-muted-foreground">
+              {user?.name ?? "Dev (auth disabled)"}
+            </span>
           </span>
-        </span>
-        <ChevronsUpDownIcon
-          aria-hidden
-          className={cn("size-4 shrink-0 text-muted-foreground", compact && "hidden")}
-        />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-64">
-        {user && (
-          <>
-            <DropdownMenuLabel className="flex items-center gap-2.5 py-2 font-normal">
-              <UserAvatar user={user} />
-              <span className="grid min-w-0 leading-tight">
-                <span className="truncate font-medium">{user.name}</span>
-                <span className="truncate text-xs text-muted-foreground">{user.email}</span>
-              </span>
-            </DropdownMenuLabel>
-            <DropdownMenuSeparator />
-          </>
-        )}
-        <WorkspaceList
-          workspaces={workspaces}
-          enterprises={enterprises?.workspaces ?? []}
-          current={workspace.id}
-          onSelect={switchTo}
-        />
-        {user && (
-          <>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem variant="destructive" onSelect={handleSignOut}>
-              <LogOutIcon />
-              Sign out
-            </DropdownMenuItem>
-          </>
-        )}
-      </DropdownMenuContent>
-    </DropdownMenu>
+          <ChevronsUpDownIcon
+            aria-hidden
+            className={cn("size-4 shrink-0 text-muted-foreground", compact && "hidden")}
+          />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start" className="w-64">
+          {user && (
+            <>
+              <DropdownMenuLabel className="flex items-center gap-2.5 py-2 font-normal">
+                <UserAvatar user={user} />
+                <span className="grid min-w-0 leading-tight">
+                  <span className="truncate font-medium">{user.name}</span>
+                  <span className="truncate text-xs text-muted-foreground">{user.email}</span>
+                </span>
+              </DropdownMenuLabel>
+              <DropdownMenuSeparator />
+            </>
+          )}
+          <WorkspaceList
+            workspaces={workspaces}
+            enterprises={enterprises?.workspaces ?? []}
+            current={workspace.id}
+            onSelect={switchTo}
+            onCreate={canCreate ? () => setCreating(true) : undefined}
+          />
+          {user && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem variant="destructive" onSelect={handleSignOut}>
+                <LogOutIcon />
+                Sign out
+              </DropdownMenuItem>
+            </>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {canCreate && <CreateWorkspaceDialog open={creating} onOpenChange={setCreating} />}
+    </>
   );
 }
 
@@ -182,11 +190,14 @@ function WorkspaceList({
   enterprises,
   current,
   onSelect,
+  onCreate,
 }: {
   workspaces: { id: string; name: string; logo?: string | null }[];
   enterprises: WorkspaceEnterprise[];
   current: string;
   onSelect: (id: string) => void;
+  /** Opens the form for a workspace made by name. Left out, the menu doesn't offer it. */
+  onCreate?: () => void;
 }) {
   const groups = groupByEnterprise(workspaces, enterprises);
 
@@ -234,6 +245,12 @@ function WorkspaceList({
           Add an organization
         </a>
       </DropdownMenuItem>
+      {onCreate && (
+        <DropdownMenuItem onSelect={onCreate}>
+          <PlusIcon />
+          Create workspace
+        </DropdownMenuItem>
+      )}
     </DropdownMenuGroup>
   );
 }

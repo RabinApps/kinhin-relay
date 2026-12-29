@@ -2652,6 +2652,73 @@
         "required": ["type", "routeId", "poolId", "jitConfig"],
         "additionalProperties": true
       },
+      "SocketForgeRunner": {
+        "type": "object",
+        "properties": {
+          "forge": {
+            "type": "string",
+            "enum": ["gitea", "forgejo", "gitlab"]
+          },
+          "server": {
+            "type": "string",
+            "minLength": 1
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uuid": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "token": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": ["forge", "server", "id", "uuid", "token", "name", "label"],
+        "additionalProperties": true
+      },
+      "RunForgeItem": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": ["run_forge"]
+          },
+          "routeId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "poolId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "runner": {
+            "$ref": "#/components/schemas/SocketForgeRunner"
+          },
+          "job": {
+            "$ref": "#/components/schemas/SocketRunJob"
+          }
+        },
+        "required": ["type", "routeId", "poolId", "runner"],
+        "additionalProperties": true
+      },
       "PausedItem": {
         "type": "object",
         "properties": {
@@ -2796,6 +2863,9 @@
         "anyOf": [
           {
             "$ref": "#/components/schemas/RunItem"
+          },
+          {
+            "$ref": "#/components/schemas/RunForgeItem"
           },
           {
             "$ref": "#/components/schemas/PausedItem"

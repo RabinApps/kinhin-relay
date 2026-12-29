@@ -280,7 +280,9 @@ export class MachineLink extends DurableObject<Env> {
 
     const watch = Object.fromEntries(
       sent.flatMap(([key, r]) =>
-        r.runner && r.checkAt === undefined && live(r) ? [[key, { ...r, checkAt }]] : [],
+        (r.runner || r.forgeRunner) && r.checkAt === undefined && live(r)
+          ? [[key, { ...r, checkAt }]]
+          : [],
       ),
     );
 

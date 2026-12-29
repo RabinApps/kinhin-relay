@@ -2,6 +2,8 @@ import * as Effect from "effect/Effect";
 import * as Match from "effect/Match";
 import type { Env } from "../env.ts";
 import { createDb, type Db } from "../db/index.ts";
+import { scanForges } from "../forges/consumer.ts";
+import { purgeRefs, REF_RETENTION_MS } from "../forges/refs.ts";
 import { syncAppInstallations } from "../github/enterprise.ts";
 import { syncSpendInstallations } from "../github/spend-app.ts";
 import { checkDeadLetterGrowth } from "../ingest/dead-letter-alert.ts";
@@ -67,6 +69,7 @@ function usageTasks(run: Run): CronTasks {
     ...healthAlertTasks(run),
     pollActionsUsage: pollActionsUsage(env, at),
     sweepPicks: sweepPicks(env),
+    scanForges: scanForges(env, run.db),
     sendOperatorPings: sendOperatorPings(env, at),
     sendProductEvents: sendProductEvents(env, at),
     sweepProviderHealth: sweepProviderHealth(env, at.getTime()),
@@ -97,6 +100,7 @@ function hourlyTasks({ env, db, at }: Run): CronTasks {
     purgeOldJobTimings: purgeOldJobTimings(db, at.getTime(), archive),
     purgeOldWorkflowRuns: purgeOldWorkflowRuns(db, at.getTime(), archive),
     purgeOldActivity: purgeOldActivity(db),
+    purgeForgeRefs: purgeRefs(db, new Date(at.getTime() - REF_RETENTION_MS)),
     syncSpendInstallations: syncSpendInstallations(env, at),
     syncAppInstallations: syncAppInstallations(env, db, at),
     syncProviderConnections: syncProviderConnections(env),

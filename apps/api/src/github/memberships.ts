@@ -25,6 +25,11 @@ import { log } from "../log.ts";
 // (github_installation.installer_github_id), or the account's own user for a personal install.
 // Everyone else joins as a member, and owners promote people in the dashboard. A role, once set,
 // is left alone by later syncs.
+//
+// People also get in without GitHub: they made the workspace or accepted an invite
+// (workspace_member.source, src/workspaces). The sync adds and removes only 'github' members. Someone
+// both invited and visible through GitHub keeps the invited membership: accepting an invite takes
+// over a 'github' row, and losing the GitHub install then changes nothing.
 
 export const SYNC_INTERVAL_MS = 5 * 60 * 1000;
 
@@ -65,6 +70,8 @@ export async function syncMembershipsFromGitHub(
  * GitHub first. "unverified" when GitHub can't vouch for the user any more (no token, or GitHub
  * refused it): the caller refuses the request until they sign in again, which syncs. A GitHub
  * outage ("unavailable") keeps the memberships as they are, and is retried after a few minutes.
+ * Someone who signs in by email and has no GitHub account has nothing to confirm: "fresh", unless a
+ * membership came from GitHub, which nobody can confirm without the account.
  */
 export async function recheckMemberships(
   auth: Auth,
@@ -75,6 +82,9 @@ export async function recheckMemberships(
   const syncedAt = await lastSynced(db, userId);
 
   if (syncedAt && now - syncedAt.getTime() < RECHECK_AFTER_MS) return "fresh";
+
+  if (!(await hasGitHubAccount(db, userId)))
+    return (await hasGitHubMembership(db, userId)) ? "unverified" : "fresh";
 
   if ((unavailableUntil.get(userId) ?? 0) > now) return "unavailable";
   const installations = await readInstallations(auth, db, userId);
@@ -97,6 +107,28 @@ export async function recheckMemberships(
 
 // Users whose last recheck found GitHub down, until when to leave them be. Per isolate.
 const unavailableUntil = new Map<string, number>();
+
+async function hasGitHubAccount(db: Db, userId: string) {
+  const [row] = await db
+    .select({ id: schema.account.id })
+    .from(schema.account)
+    .where(and(eq(schema.account.userId, userId), eq(schema.account.providerId, "github")))
+    .limit(1);
+
+  return row !== undefined;
+}
+
+async function hasGitHubMembership(db: Db, userId: string) {
+  const [row] = await db
+    .select({ id: schema.workspaceMember.id })
+    .from(schema.workspaceMember)
+    .where(
+      and(eq(schema.workspaceMember.userId, userId), eq(schema.workspaceMember.source, "github")),
+    )
+    .limit(1);
+
+  return row !== undefined;
+}
 
 async function lastSynced(db: Db, userId: string) {
   const [row] = await db
@@ -137,7 +169,8 @@ async function readInstallations(
 }
 
 /**
- * Makes the user's memberships match `installations`, the list GitHub just gave for their token.
+ * Makes the user's 'github' memberships match `installations`, the list GitHub just gave for their
+ * token. Memberships they got another way stay as they are.
  * An installation we never recorded (a missed webhook) gets its workspace made here, since the
  * user's own token vouches for it.
  */
@@ -162,7 +195,11 @@ export async function syncMemberships(
   }
 
   const current = await db
-    .select({ id: schema.workspaceMember.id, workspaceId: schema.workspaceMember.workspaceId })
+    .select({
+      id: schema.workspaceMember.id,
+      workspaceId: schema.workspaceMember.workspaceId,
+      source: schema.workspaceMember.source,
+    })
     .from(schema.workspaceMember)
     .where(eq(schema.workspaceMember.userId, userId));
 
@@ -185,7 +222,7 @@ export async function syncMemberships(
 
     const inserted = await db
       .insert(schema.workspaceMember)
-      .values({ id: crypto.randomUUID(), workspaceId, userId, role })
+      .values({ id: crypto.randomUUID(), workspaceId, userId, role, source: "github" })
       .onConflictDoNothing()
       .returning({ id: schema.workspaceMember.id });
 
@@ -206,8 +243,17 @@ export async function syncMemberships(
   const removed: string[] = [];
 
   for (const row of current) {
-    if (wanted.has(row.workspaceId)) continue;
-    await db.delete(schema.workspaceMember).where(eq(schema.workspaceMember.id, row.id));
+    if (row.source !== "github" || wanted.has(row.workspaceId)) continue;
+
+    // Checked again in the delete: they may have accepted an invite since the read above.
+    const deleted = await db
+      .delete(schema.workspaceMember)
+      .where(
+        and(eq(schema.workspaceMember.id, row.id), eq(schema.workspaceMember.source, "github")),
+      )
+      .returning({ id: schema.workspaceMember.id });
+
+    if (deleted.length === 0) continue;
     await removeUserMachinesFromWorkspace(db, userId, row.workspaceId);
     removed.push(row.workspaceId);
     // Reads as "<name> left the workspace": they lost access to the install on GitHub.

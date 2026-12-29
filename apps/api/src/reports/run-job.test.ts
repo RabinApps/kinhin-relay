@@ -1,7 +1,8 @@
 import { beforeAll, describe, expect, test } from "vitest";
 import { createDb, schema } from "../db/index.ts";
 import type { Env } from "../env.ts";
-import { jobUrl, runJob } from "./run-job.ts";
+import { jobUrl } from "@kinhin-relay/api-types";
+import { runJob } from "./run-job.ts";
 import * as testing from "../testing.ts";
 
 let env: Env;

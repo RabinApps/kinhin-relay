@@ -1,6 +1,6 @@
 ---
 name: kinhin-relay
-description: Set up and run Kinhin Relay from the command line. Use when the user wants to run their GitHub Actions jobs on their own Linux computer, sign a machine in, put it online or take it offline, pause it, share it with teammates, set up kinhin-relay.yml checks, or fix a machine that isn't taking jobs. Covers the `kinhin-relay` CLI.
+description: Set up and run Kinhin Relay from the command line. Use when the user wants to run their GitHub Actions, Gitea or GitLab jobs on their own Linux computer, sign a machine in, put it online or take it offline, pause it, share it with teammates, set up kinhin-relay.yml checks, or fix a machine that isn't taking jobs. Covers the `kinhin-relay` CLI.
 license: Apache-2.0
 ---
 
@@ -53,6 +53,8 @@ A new machine only runs jobs the user started. If they want teammates' jobs on i
 `connect` keeps running, so suggest the user start it in their own terminal, where it outlives your session. If you start it, run it in the background and tell the user it stops when your session ends.
 
 `--concurrency <n>` sets how many jobs run at once (default 2 with 8+ CPU cores, else 1). `--name` and `--share` answer the first sign-in's questions. `--events` prints one JSON event per line on stdout (state, jobs, the sign-in code) and takes `pause` or `resume` on stdin, which is easier to follow from a background process than the log. Only one `connect` runs on a computer at a time.
+
+The machine can also run jobs from a Gitea or GitLab server the workspace is connected to. `connect` downloads that server's own runner when its first job arrives, or uses the `gitea-runner` or `gitlab-runner` (17.1 or newer) on the `PATH`. GitLab jobs need `git` and `bash` on the machine, and run directly on it even when they name an `image`. A Gitea job with `container` needs Docker. Forgejo jobs don't run on machines connected with the CLI yet.
 
 ## Everyday commands
 

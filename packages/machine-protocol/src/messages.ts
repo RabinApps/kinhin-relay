@@ -43,6 +43,11 @@ export const Device = z.object({
 const os = z.enum(["linux", "macos", "windows"]);
 const arch = z.enum(["x64", "arm64", "arm"]);
 
+// The forges besides GitHub whose jobs Relay routes.
+export const FORGE_IDS = ["gitea", "forgejo", "gitlab"] as const;
+
+export const ForgeId = z.enum(FORGE_IDS);
+
 // First message after the socket opens. The gateway doesn't route to the machine until it has
 // one.
 export const HelloMessage = z.object({
@@ -74,6 +79,12 @@ export const HelloMessage = z.object({
   // --macos` on a Mac offers a Linux VM beside the Mac itself). The gateway says which place a job
   // goes to in its `run` message. Missing when the machine has one place, which is `os`.
   isolated: z.object({ os, arch }).optional(),
+  // The forges besides GitHub whose jobs this client can run (`run_forge`). Missing from clients
+  // that only run GitHub's, which are never sent another forge's job. Unknown names are dropped.
+  forges: z
+    .array(z.string())
+    .transform((names) => FORGE_IDS.filter((id) => names.includes(id)))
+    .optional(),
   // The size of each job's VM when jobs run in VMs (`--cpus`, `--memory`, or the CLI's own split).
   // Missing when jobs run on the machine itself, and from CLIs older than this field. One the
   // gateway can't read is dropped rather than failing the hello. `cacheGb` and `dockerCacheGb` say
@@ -156,15 +167,15 @@ export const MachineMessage = z.discriminatedUnion("type", [
 
 // gateway → machine
 
-// The job a `run` message hands the machine, as GitHub names it.
+// The job a `run` or `run_forge` message hands the machine, as its forge names it.
 export const RunJob = z.object({
   // The job's name, such as "test" or "build (macos, 18)".
   name: z.string().min(1),
-  // The workflow's name. Null when GitHub didn't send one.
+  // The workflow's name. Null when the forge didn't send one.
   workflow: z.string().min(1).nullable(),
   // owner/name.
   repo: z.string().min(1),
-  // The job's page on GitHub.
+  // The job's page on its forge.
   url: z.string().url(),
   runAttempt: z.number().int().positive(),
   // How long this job usually runs on this machine: the median of its recent successful runs
@@ -188,6 +199,32 @@ export const RunMessage = z.object({
   // Which job this is, for the CLI and the Mac app to show and to keep in the machine's local
   // history. Missing when the gateway hasn't recorded the job yet, and from gateways older than
   // this field. The CLI ignores one it can't read.
+  job: RunJob.optional(),
+});
+
+// The one-job runner a machine starts for another forge's job. Relay has registered it already, so
+// it carries only that runner's own credentials, never the workspace's access token.
+export const ForgeRunner = z.object({
+  forge: ForgeId,
+  // The forge's address with no trailing slash, such as https://gitea.example.com.
+  server: z.string().url(),
+  // The runner's id and uuid on the forge. GitLab has no uuid.
+  id: z.string().min(1),
+  uuid: z.string().min(1).nullable(),
+  token: z.string().min(1),
+  name: z.string().min(1),
+  // The label (GitLab: the tag) the job asks for, `rr-<route id>`.
+  label: z.string().min(1),
+});
+
+// Run one job of another forge. Only sent to a client whose hello named the forge. Like `run`,
+// the machine answers with `job` messages for the route.
+export const RunForgeMessage = z.object({
+  v: version,
+  type: z.literal("run_forge"),
+  routeId,
+  runner: ForgeRunner,
+  isolated: z.boolean().optional(),
   job: RunJob.optional(),
 });
 
@@ -246,6 +283,7 @@ export const WaitingMessage = z.object({
 
 export const GatewayMessage = z.discriminatedUnion("type", [
   RunMessage,
+  RunForgeMessage,
   ErrorMessage,
   PausedMessage,
   TokenMessage,
@@ -271,6 +309,12 @@ export type MachineMessage = z.infer<typeof MachineMessage>;
 export type RunJob = z.infer<typeof RunJob>;
 
 export type RunMessage = z.infer<typeof RunMessage>;
+
+export type ForgeId = z.infer<typeof ForgeId>;
+
+export type ForgeRunner = z.infer<typeof ForgeRunner>;
+
+export type RunForgeMessage = z.infer<typeof RunForgeMessage>;
 
 export type ErrorMessage = z.infer<typeof ErrorMessage>;
 

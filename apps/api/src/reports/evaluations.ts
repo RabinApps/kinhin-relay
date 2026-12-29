@@ -41,7 +41,7 @@ import {
 } from "@kinhin-relay/providers";
 import { AppError } from "@kinhin-relay/errors";
 import type { WebhookMessage } from "@kinhin-relay/github-webhooks";
-import { and, desc, eq, gte, inArray, isNull, lt, notInArray, sql } from "drizzle-orm";
+import { and, desc, eq, gt, gte, inArray, isNull, lt, notInArray, sql } from "drizzle-orm";
 import { type Db, schema } from "../db/index.ts";
 import type { Env } from "../env.ts";
 import {
@@ -213,6 +213,8 @@ export async function startEvaluation(env: Env, db: Db, request: StartRequest) {
     .where(
       and(
         eq(schema.githubRepository.id, request.repositoryId),
+        // An evaluation dispatches a GitHub workflow.
+        gt(schema.githubRepository.id, 0),
         eq(schema.githubRepository.installationId, request.installationId),
         isNull(schema.githubRepository.removedAt),
       ),

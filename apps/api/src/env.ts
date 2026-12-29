@@ -10,6 +10,7 @@ import type { PickRunner } from "./durable-objects/pick-runner.ts";
 import type { Router } from "./durable-objects/router.ts";
 import type { StrandedJob } from "./durable-objects/stranded-job.ts";
 import type { ProviderTakeover } from "./durable-objects/provider-takeover.ts";
+import type { ForgeMessage } from "./forges/events.ts";
 import type { InstallationTask } from "./github/installation-queue.ts";
 import type { TelemetryMessage } from "./telemetry/export.ts";
 import type { JobLogMessage } from "./telemetry/logs.ts";
@@ -30,6 +31,8 @@ export interface Env extends AccessEnv {
   JOB_LOG_QUEUE: Queue<JobLogMessage>;
   // Operator pings to post to Slack as they happen (src/operator/ping-queue.ts).
   OPERATOR_PINGS: Queue<OperatorPingMessage>;
+  // What connected Gitea, Forgejo and GitLab servers sent (src/forges/consumer.ts).
+  FORGE_EVENTS: Queue<ForgeMessage>;
   // Alert when more than this many messages are dead-lettered in an hour (src/ingest/dead-letter-alert.ts).
   DEAD_LETTER_ALERT_THRESHOLD?: string;
   // Optional: also POST the alert here (a Slack or Discord incoming webhook), a Worker secret.
@@ -145,6 +148,9 @@ export interface Env extends AccessEnv {
   // Groundbox in one click. Groundbox's apps are public clients, so there's no secret. Without the
   // id, Groundbox connects only with a pasted API key, as before.
   GROUNDBOX_OAUTH_CLIENT_ID?: string;
+  // "true" lets workspaces connect a forge on a private address or over http (src/forges/server-url.ts),
+  // for a Relay on its forge's network. Off by default.
+  KINHIN_RELAY_PRIVATE_FORGES?: string;
   // Stripe (src/stripe/client.ts, docs/stripe.md), both from the Secrets Store. The API key (a
   // restricted key, rk_test_... in the sandbox, rk_live_... in live mode) and the signing secret
   // (whsec_...) of the webhook endpoint at /api/stripe/webhook. Until they're created, Stripe calls

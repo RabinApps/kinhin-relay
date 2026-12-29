@@ -1,16 +1,19 @@
 // One row per kind of Activity event: jobs, checks, retries, routing failures and settings changes.
 import { Link } from "@tanstack/react-router";
+import { isOneOf, repositoryUrl } from "@kinhin-relay/api-types";
+import { FORGE_IDS, FORGES } from "@/lib/forges";
 import { RUNNER_LABELS, stepText } from "@kinhin-relay/runner-order";
 import {
   Archive,
-  Bot,
   Ban,
+  Bot,
   ChevronRight,
-  Cpu,
-  ListOrdered,
   CircleCheck,
   CircleMinus,
+  Cpu,
+  GitBranchIcon,
   Laptop,
+  ListOrdered,
   Lock,
   Pause,
   Play,
@@ -18,15 +21,17 @@ import {
   Plus,
   RotateCw,
   ScrollText,
+  Server,
   SkipForward,
   Sparkles,
+  Store,
   Trash2,
+  TriangleAlert,
   Unplug,
   UserCheck,
   UserMinus,
   Zap,
-  TriangleAlert,
-  Store,
+  ServerIcon,
 } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { GithubUser, shortSha } from "@/components/commit";
@@ -200,6 +205,16 @@ function settingsSentence(item: ActivityItem) {
         : "changed the telemetry endpoint's headers";
     }
 
+    case "settings.forge_connection": {
+      const { change, forge, server, scope } = item.data;
+      const name = isOneOf(FORGE_IDS, forge) ? FORGES[forge].name : forge;
+      const where = `${scope || "the whole server"} on ${server} (${name})`;
+
+      if (change === "token_replaced") return `replaced the access token for ${where}`;
+
+      return `${change} ${where}`;
+    }
+
     default:
       return "";
   }
@@ -246,6 +261,7 @@ const EVENT_ICONS = {
   "settings.log_bucket": Archive,
   "settings.log_destination": Archive,
   "settings.provider_listing": Store,
+  "settings.forge_connection": Server,
 } as const;
 
 const ICON = "size-3.5 shrink-0";
@@ -351,18 +367,28 @@ function Row({
 const QUIET = "text-muted-foreground hover:text-foreground";
 
 // A repo with GitHub's mark, by its name without the owner (the filter and hover show it all), and
-// the branch after it: "kinhin-relay · main". The name opens the repo on GitHub.
-function RepoCell({ repository, branch }: { repository: string; branch?: string | null }) {
+// the branch after it: "kinhin-relay · main". The name opens the repo on GitHub. A repo on another
+// server (its id is negative) opens there, with a plain Git mark.
+function RepoCell({
+  repository,
+  repositoryId = 0,
+  branch,
+}: {
+  repository: string;
+  repositoryId?: number | null;
+  branch?: string | null;
+}) {
   const name = repository.slice(repository.indexOf("/") + 1);
+  const RepoIcon = (repositoryId ?? 0) < 0 ? GitBranchIcon : GithubIcon;
 
   return (
     <span
       className="flex min-w-0 items-center gap-1.5"
       title={branch ? `${repository} · ${branch}` : repository}
     >
-      <GithubIcon className="size-3.5 text-muted-foreground" />
+      <RepoIcon className="size-3.5 text-muted-foreground" />
       <a
-        href={`https://github.com/${repository}`}
+        href={repositoryUrl(repository, repositoryId ?? 0)}
         target="_blank"
         rel="noreferrer"
         className="shrink-0 text-foreground/75 hover:text-foreground hover:underline"
@@ -377,7 +403,14 @@ function RepoCell({ repository, branch }: { repository: string; branch?: string 
 
 // Who started the run, with their GitHub picture, the way the Runners page shows a machine's
 // owner. A re-run shows who re-ran it; the hover names both.
-function StarterCell({ starters }: { starters: ActivityStarters }) {
+function StarterCell({
+  starters,
+  elsewhere,
+}: {
+  starters: ActivityStarters;
+  /** The run is on another server, so its logins aren't GitHub's. */
+  elsewhere?: boolean;
+}) {
   const { startedBy, rerunBy } = starters;
   const who = rerunBy ?? startedBy;
 
@@ -396,6 +429,7 @@ function StarterCell({ starters }: { starters: ActivityStarters }) {
       <GithubUser
         login={who.login}
         name={label(who)}
+        elsewhere={elsewhere}
         nameClassName={who.member ? undefined : "font-mono"}
       />
       {rerunBy && <RotateCw aria-label="Re-run" className="size-3 shrink-0" />}
@@ -582,14 +616,28 @@ export function JobRow({ job, now }: { job: ActivityJob; now: number }) {
             className="min-w-0 truncate text-foreground/75"
             title={job.runnerName ? `Ran on ${job.runnerName}` : "Not picked up yet"}
           >
-            <RunnerLink
-              runner={{ key: runnerKey(runner), label: runnerName }}
-              markClassName="mr-1.5 inline-flex size-4 rounded-[4px] align-[-0.25em]"
-            />
+            {job.repositoryId < 0 && runner.type === "github" ? (
+              // The server's own runner, by the label the job fell back to.
+              <>
+                <ServerIcon aria-hidden className="mr-1.5 inline size-4 align-[-0.25em]" />
+                {runnerName}
+              </>
+            ) : (
+              <RunnerLink
+                runner={{ key: runnerKey(runner), label: runnerName }}
+                markClassName="mr-1.5 inline-flex size-4 rounded-[4px] align-[-0.25em]"
+              />
+            )}
           </span>
         ),
-        repo: <RepoCell repository={job.repository} branch={job.branch} />,
-        who: <StarterCell starters={job.starters} />,
+        repo: (
+          <RepoCell
+            repository={job.repository}
+            repositoryId={job.repositoryId}
+            branch={job.branch}
+          />
+        ),
+        who: <StarterCell starters={job.starters} elsewhere={job.repositoryId < 0} />,
       }}
     >
       <WorkflowLink
@@ -736,8 +784,14 @@ export function UnroutableRow({
       why="why it couldn't run"
       detail={data.walk && <WalkLines walk={data.walk} runner={null} />}
       cells={{
-        repo: <RepoCell repository={data.repository} />,
-        who: item.starters && <StarterCell starters={item.starters} />,
+        // On another server the event has no repository id, so the name opens the run there.
+        repo: (
+          <RepoCell
+            repository={data.repository}
+            repositoryId={data.runId < 0 ? data.runId : undefined}
+          />
+        ),
+        who: item.starters && <StarterCell starters={item.starters} elsewhere={data.runId < 0} />,
       }}
     >
       <WorkflowLink

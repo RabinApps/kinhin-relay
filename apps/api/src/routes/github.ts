@@ -299,8 +299,8 @@ export function landingAfterSignIn({
 }
 
 // Makes `workspaceId` the session's active workspace, so the dashboard opens on the one just
-// installed. Better Auth refreshes its cached session cookie in the response; pass it on.
-async function setActiveWorkspace(
+// installed, made or joined. Better Auth refreshes its cached session cookie in the response; pass it on.
+export async function setActiveWorkspace(
   c: RequestContext,
   { headers, response: answer }: RequestInput,
   workspaceId: string,

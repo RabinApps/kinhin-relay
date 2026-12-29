@@ -2,12 +2,13 @@
 // dashboard's read-only view (Settings › GitHub). The file stays the only switch: this reads it
 // from each repo's default branch, the same way the checks do.
 
-import { and, asc, eq, isNull } from "drizzle-orm";
+import { and, asc, eq, gt, isNull } from "drizzle-orm";
 import { schema, type Db } from "../db/index.ts";
 import type { Env } from "../env.ts";
 import { appInstallationToken } from "../github/github-app.ts";
 import { containerRunnerAllowed } from "../routing/container-runner.ts";
 import { loadRepoConfig, type ConfigResult, type LintConfig } from "./repo-config.ts";
+import { isPlaceholderInstallation } from "../workspaces/placeholder.ts";
 
 // Each repo costs up to two GitHub reads, so a big "All repositories" install reads only the
 // first ones by name, a few at a time.
@@ -57,10 +58,11 @@ export async function repoChecks(
 
   const repo = schema.githubRepository;
 
+  // GitHub's repos only: another forge's have negative ids.
   const rows = await db
     .select({ fullName: repo.fullName })
     .from(repo)
-    .where(and(eq(repo.installationId, installation.id), isNull(repo.removedAt)))
+    .where(and(eq(repo.installationId, installation.id), gt(repo.id, 0), isNull(repo.removedAt)))
     .orderBy(asc(repo.fullName));
 
   const names = rows.slice(0, MAX_REPOS).map((row) => row.fullName);
@@ -81,7 +83,9 @@ export async function repoChecks(
     }),
     checked: names.length,
     total: rows.length,
-    lintAvailable: containerRunnerAllowed(env.CONTAINER_RUNNER_ORGS, installation.login),
+    lintAvailable:
+      !isPlaceholderInstallation(installation.id) &&
+      containerRunnerAllowed(env.CONTAINER_RUNNER_ORGS, installation.login),
   };
 
   cache.set(workspaceId, { view, until: now + CACHE_MS });

@@ -258,8 +258,25 @@ describe("GET /api/access", () => {
     await env.DB.prepare("update user set installations_synced_at = null where id = ?")
       .bind(user.id)
       .run();
-    await env.DB.prepare("delete from account where user_id = ?").bind(user.id).run();
+    // Their GitHub sign-in is still there, without a token to read their installations with.
+    await env.DB.prepare(
+      "update account set access_token = null, refresh_token = null where user_id = ?",
+    )
+      .bind(user.id)
+      .run();
 
+    expect((await access(token)).status).toBe(401);
+  });
+
+  test("answers someone without a GitHub account, unless a membership came from GitHub", async () => {
+    const { token, user, cookie } = await signInToSite();
+    await env.DB.prepare("update user set installations_synced_at = null where id = ?")
+      .bind(user.id)
+      .run();
+    await env.DB.prepare("delete from account where user_id = ?").bind(user.id).run();
+    expect((await access(token)).status).toBe(200);
+
+    await testing.createWorkspace(env, cookie, "From GitHub", "from-github");
     expect((await access(token)).status).toBe(401);
   });
 
