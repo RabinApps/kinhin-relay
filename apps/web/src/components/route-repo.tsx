@@ -33,6 +33,7 @@ import type { RunnerGroupBlock, RunnerGroupCheck } from "@/lib/router-setup";
 import { cn, exact } from "@/lib/utils";
 import { RAIL_HEADING, RAIL_LINE } from "@/components/rail-text";
 import { PublicRepoMark } from "@/components/public-repo";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 const INIT_COMMAND = "npx kinhin-relay init";
 const AUTO_DOCS = `${DOCS_URL}/reference/relay-inputs#auto-sizes`;
@@ -86,7 +87,7 @@ export function SetupCard({
         </span>
         <Button
           variant="link"
-          className="h-auto p-0 text-sm font-normal text-go hover:text-go-hover"
+          className="h-auto p-0 text-sm font-normal text-brand-text hover:text-brand-hover"
           disabled={left.length + quiet.length === 0}
           onClick={onRoute}
         >
@@ -278,9 +279,9 @@ function RouteRepoSteps({
               href={accessUrl}
               target="_blank"
               rel="noreferrer"
-              className="text-go hover:text-go-hover"
+              className="text-brand-text hover:text-brand-hover"
             >
-              Give Kinhin Relay access
+              Give {PRODUCT_NAME} access
             </a>
           </p>
         )}
@@ -330,7 +331,7 @@ function RouteRepoSteps({
                       <label className="flex min-w-0 flex-1 cursor-pointer items-start gap-3">
                         <input
                           type="checkbox"
-                          className="mt-0.5 size-4 accent-[var(--color-go)]"
+                          className="mt-0.5 size-4 accent-[var(--color-brand)]"
                           checked={picked.has(key)}
                           onChange={() => toggle(key)}
                         />
@@ -379,7 +380,7 @@ function RouteRepoSteps({
           <label className="flex cursor-pointer items-start gap-3 rounded-md bg-muted/50 px-3 py-2.5 text-[13px]">
             <input
               type="checkbox"
-              className="mt-0.5 size-4 accent-[var(--color-go)]"
+              className="mt-0.5 size-4 accent-[var(--color-brand)]"
               checked={auto}
               onChange={() => setAuto(!auto)}
             />
@@ -390,7 +391,7 @@ function RouteRepoSteps({
                 href={AUTO_DOCS}
                 target="_blank"
                 rel="noreferrer"
-                className="text-go hover:text-go-hover"
+                className="text-brand-text hover:text-brand-hover"
               >
                 How sizes work
               </a>
@@ -494,7 +495,7 @@ function RouteStep({
         Paste the prompt into your coding agent. It opens a PR; merge it and the repo is routed.
       </p>
       <p className="text-[13px] text-muted-foreground">
-        Give your agent the Kinhin Relay skills and it can route repos without a prompt.{" "}
+        Give your agent the {PRODUCT_NAME} skills and it can route repos without a prompt.{" "}
         <CopyText link label="Copy install command" text={SKILLS_INSTALL} />
       </p>
       {saved && <p className="text-[13px] text-muted-foreground">{saved}</p>}
@@ -506,7 +507,7 @@ function RouteStep({
       )}
       {firstRun && (
         <p className="flex items-center gap-2 text-[13px]">
-          <CircleCheckIcon aria-hidden className="size-4 shrink-0 text-go" />
+          <CircleCheckIcon aria-hidden className="size-4 shrink-0 text-pass" />
           {firstRun} ran through the relay. {repo.name} is routed.
         </p>
       )}
@@ -568,7 +569,7 @@ function Step({
   const header = (
     <>
       {passed ? (
-        <CircleCheckIcon aria-label="Done" className="size-5 shrink-0 text-go" />
+        <CircleCheckIcon aria-label="Done" className="size-5 shrink-0 text-pass" />
       ) : (
         <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-muted text-[11px] text-muted-foreground">
           {n}
@@ -633,7 +634,7 @@ function RepoOption({
         aria-hidden
         className={cn(
           "size-3.5 shrink-0 rounded-full border-[1.5px] border-muted-foreground",
-          checked && "border-4 border-go",
+          checked && "border-4 border-brand",
         )}
       />
       <span className="min-w-0 truncate font-mono text-[12.5px]">{repo.name}</span>
@@ -641,7 +642,7 @@ function RepoOption({
       {blocked && (
         <TriangleAlertIcon
           aria-label="Not in the runner group"
-          className="size-3.5 shrink-0 text-run"
+          className="size-3.5 shrink-0 text-warn"
         />
       )}
       <span className="ml-auto shrink-0 text-xs text-muted-foreground tabular-nums">
@@ -716,7 +717,7 @@ function CopyText({
       <button
         type="button"
         onClick={() => void copy()}
-        className="font-medium text-go outline-none hover:text-go-hover focus-visible:ring-2 focus-visible:ring-ring"
+        className="font-medium text-brand-text outline-none hover:text-brand-hover focus-visible:ring-2 focus-visible:ring-ring"
       >
         {copied ? "Copied" : label}
       </button>
@@ -735,7 +736,7 @@ function GroupNote({ block, check }: { block: RunnerGroupBlock; check: RunnerGro
   const group = `Your org's ${check.groupName} runner group`;
 
   return (
-    <Note icon={<TriangleAlertIcon aria-hidden className="size-4 text-run" />}>
+    <Note icon={<TriangleAlertIcon aria-hidden className="size-4 text-warn" />}>
       {block === "not_selected"
         ? `${group} doesn't include this repo, so its routed jobs would stay queued. Add it under Repository access before you merge; GitHub can take about 20 minutes to apply it.`
         : block === "public"
@@ -745,7 +746,7 @@ function GroupNote({ block, check }: { block: RunnerGroupBlock; check: RunnerGro
         href={check.settingsUrl}
         target="_blank"
         rel="noreferrer"
-        className="text-go hover:text-go-hover"
+        className="text-brand-text hover:text-brand-hover"
       >
         Open runner group
       </a>

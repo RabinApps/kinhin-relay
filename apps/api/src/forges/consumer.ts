@@ -1,3 +1,4 @@
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 // The forge events queue's consumer: records each job of a connected Gitea, Forgejo or GitLab
 // server, answers its relay jobs, and hands a routed job to its machine. The GitHub counterpart is
 // src/ingest/webhook-queue.ts, whose tables, Router and MachineLink this shares: a job here has the
@@ -340,7 +341,8 @@ async function decide(work: Work, request: RelayRequest): Promise<RelayAnswer> {
   // Read now, since it says whether the repository is private: a machine never runs a public one's.
   const repo = await client.repo(request.repo);
 
-  if (!repo) return { error: `${NO_RUNNER}: Kinhin Relay doesn't have access to ${request.repo}.` };
+  if (!repo)
+    return { error: `${NO_RUNNER}: ${PRODUCT_NAME} doesn't have access to ${request.repo}.` };
 
   const [repositoryId, runId] = await Promise.all([
     storeRepo(work, repo),

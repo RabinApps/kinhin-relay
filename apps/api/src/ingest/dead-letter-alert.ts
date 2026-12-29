@@ -9,6 +9,7 @@ import { emailOperators } from "../email.ts";
 import type { Env } from "../env.ts";
 import { postToWebhook } from "../operator/operator-pings.ts";
 import { log } from "../log.ts";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 export const DEFAULT_ALERT_THRESHOLD = 10;
 const WINDOW_MS = 60 * 60 * 1000;
@@ -29,7 +30,7 @@ export async function checkDeadLetterGrowth(
   const threshold = alertThreshold(env);
 
   if (count < threshold) return { count, alerted: false };
-  const text = `Kinhin Relay: ${count} GitHub webhook deliveries were dead-lettered in the past hour (alert at ${threshold}). Inspect and replay them at /admin/webhooks in the dashboard.`;
+  const text = `${PRODUCT_NAME}: ${count} GitHub webhook deliveries were dead-lettered in the past hour (alert at ${threshold}). Inspect and replay them at /admin/webhooks in the dashboard.`;
   log.error("webhook.dead_letters_rising", "webhook dead letters rising", {
     count,
     threshold,

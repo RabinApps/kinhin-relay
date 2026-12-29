@@ -167,7 +167,7 @@ struct WelcomeView: View {
       art
       heading(
         "This Mac is ready",
-        "\(connection.machineName.map { "Connected as \($0). " } ?? "")Kinhin Relay lives in the menu bar. Look for the robot at the top of your screen."
+        "\(connection.machineName.map { "Connected as \($0). " } ?? "")Kinhin Relay lives in the menu bar. Look for the ring at the top of your screen."
       )
       VStack(alignment: .leading, spacing: 10) {
         Toggle("Open Kinhin Relay at login", isOn: $opensAtLogin)
@@ -206,7 +206,7 @@ struct WelcomeView: View {
     }
   }
 
-  /// The same robot on every step, so each heading sits at the same height.
+  /// The same icon on every step, so each heading sits at the same height.
   private var art: some View {
     Image(nsImage: RobotHead.colorImage(side: 64))
   }

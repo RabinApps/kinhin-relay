@@ -201,7 +201,7 @@ function Spread({ summary }: { summary: PullRequestReport["summary"] }) {
         bars={buckets.map((bucket) => ({
           label: bucketLabel(bucket),
           value: bucket.count,
-          color: "var(--rr-go)",
+          color: "var(--brand-accent)",
           tip: (
             <>
               <p className="font-medium">{bucketLabel(bucket)} min</p>
@@ -233,11 +233,11 @@ function MinutesBar({ pr }: { pr: PullRequestMinutes }) {
   return (
     <span aria-hidden className="hidden h-1.5 w-14 overflow-hidden rounded-full bg-muted sm:flex">
       <span
-        className="h-full bg-[var(--rr-go)]"
+        className="h-full bg-[var(--brand-accent)]"
         style={{ width: width(pr.minutes - pr.rerunMinutes) }}
       />
       <span
-        className="h-full bg-[var(--rr-go)] opacity-40"
+        className="h-full bg-[var(--brand-accent)] opacity-40"
         style={{ width: width(pr.rerunMinutes) }}
       />
     </span>
@@ -295,7 +295,7 @@ function SizeCell({ pr }: { pr: PullRequestMinutes }) {
       className="whitespace-nowrap"
       title={`${exact(additions)} added, ${exact(deletions)} removed in ${exact(files)} ${files === 1 ? "file" : "files"}`}
     >
-      <span className="text-emerald-600 dark:text-emerald-400">+{count(additions)}</span>{" "}
+      <span className="text-pass">+{count(additions)}</span>{" "}
       <span className="text-destructive">−{count(deletions)}</span>
     </span>
   );

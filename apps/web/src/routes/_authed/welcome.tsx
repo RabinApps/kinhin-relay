@@ -19,6 +19,7 @@ import { listMyMachines, type Machine } from "@/lib/machines";
 import { cn } from "@/lib/utils";
 import { usePageTitle } from "@/lib/page-title";
 import type { JsonObject } from "@kinhin-relay/api-types";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 // The GitHub App's install outcome, when GitHub sent the user back here.
 interface GitHubSearch {
@@ -83,7 +84,7 @@ function WelcomePage() {
             <p className="text-balance text-muted-foreground">
               {requested
                 ? githubOutcomes.requested.message
-                : "Install the GitHub App and Kinhin Relay picks a runner for every job."}
+                : `Install the GitHub App and ${PRODUCT_NAME} picks a runner for every job.`}
             </p>
           </div>
 
@@ -139,7 +140,7 @@ function RoutePreview({ machine }: { machine?: Machine }) {
   return (
     <Card className="gap-0 overflow-hidden py-0" aria-label="Example: where a job runs">
       <div className="flex items-center gap-2 border-b px-4 py-3 font-mono text-xs text-muted-foreground">
-        <span aria-hidden className="size-1.5 rounded-full bg-run" />
+        <span aria-hidden className="size-1.5 rounded-full bg-brand" />
         ci / test · PR #482
       </div>
       <ol className="grid gap-2 p-3">
@@ -184,14 +185,14 @@ function Lane({
     <li
       className={cn(
         "flex items-center gap-3 rounded-lg border px-3 py-2.5 text-sm",
-        active ? "border-go-edge bg-go-soft" : "opacity-60",
+        active ? "border-brand-edge bg-brand-soft" : "opacity-60",
       )}
     >
       <span
         aria-hidden
         className={cn(
           "grid size-7 shrink-0 place-items-center rounded-md bg-well",
-          active && "text-go",
+          active && "text-brand-text",
         )}
       >
         {icon}
@@ -203,7 +204,7 @@ function Lane({
       <span
         className={cn(
           "shrink-0 text-xs font-semibold",
-          active ? "text-go" : "text-muted-foreground",
+          active ? "text-brand-text" : "text-muted-foreground",
         )}
       >
         {tag}

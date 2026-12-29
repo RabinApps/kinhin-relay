@@ -98,7 +98,7 @@ function JobsPage() {
           <label className="flex w-fit cursor-pointer items-center gap-2 text-sm text-muted-foreground">
             <input
               type="checkbox"
-              className="size-4 accent-[var(--color-go)]"
+              className="size-4 accent-[var(--color-brand)]"
               checked={internal}
               onChange={(event) => load(days, event.target.checked)}
             />

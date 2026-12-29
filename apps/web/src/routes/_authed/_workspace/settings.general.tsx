@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getWorkspaceAi } from "@/lib/ai";
 import { canManage } from "@/lib/roles";
 import { formatDate } from "@/lib/time-zone";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 export const Route = createFileRoute("/_authed/_workspace/settings/general")({
   loader: ({ context }) => getWorkspaceAi(context.current.workspace.id),
@@ -22,8 +23,8 @@ function GeneralSettingsPage() {
   return (
     <section>
       <PageHeader className="max-w-3xl" title="General">
-        Your workspace is one GitHub account with the Kinhin Relay App installed. Its name and logo
-        come from GitHub.
+        Your workspace is one GitHub account with the {PRODUCT_NAME} App installed. Its name and
+        logo come from GitHub.
       </PageHeader>
       <div className="grid max-w-3xl gap-4">
         <Card className="py-4">

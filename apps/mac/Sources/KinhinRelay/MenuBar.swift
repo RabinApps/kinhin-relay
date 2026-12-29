@@ -310,7 +310,7 @@ private struct UsualBar: View {
     GeometryReader { geo in
       ZStack(alignment: .leading) {
         Capsule().fill(.quaternary)
-        Capsule().fill(over ? .orange : .green).frame(width: max(3, geo.size.width * fraction))
+        Capsule().fill(over ? Color.orange : Color.brand).frame(width: max(3, geo.size.width * fraction))
       }
     }
     .frame(height: 3)

@@ -155,7 +155,7 @@ const LOOKS: Record<ProviderId | "machine", ProviderLook> = {
   },
   machine: {
     icon: <SelfHostedIcon aria-hidden className="size-4" />,
-    tile: "bg-raised-2 text-foreground",
+    tile: "bg-brand-soft text-brand-text",
     tint: "",
     bar: "bg-ink-2",
   },

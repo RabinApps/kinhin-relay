@@ -1,69 +1,37 @@
 /*
- * Kinhin Relay theme for Starlight. Colors are the dashboard's tokens (apps/web/src/styles.css),
- * which come from the landing page's DESIGN.md: green "go" accent, cool grays. Starlight's dark
- * theme is the :root default and light is [data-theme="light"]. Its gray scale runs from
- * --sl-color-white (text) to --sl-color-black (page background) in both themes.
+ * Kinhin Relay theme for Starlight, on the site's tokens (tokens.css), so it follows the light and dark
+ * themes without a set of its own. Starlight's gray scale runs from --sl-color-white (text) to
+ * --sl-color-black (page background) in both themes.
  */
-:root {
-  --sl-font: "Hanken Grotesk Variable", "Hanken Grotesk", system-ui, sans-serif;
-  --sl-font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
-
-  /* Dark (dashboard .dark) */
-  --sl-color-accent-low: #10301a;
-  --sl-color-accent: #3fb950;
-  --sl-color-accent-high: #a8ebb3;
-  --sl-color-white: #e6edf3;
-  --sl-color-gray-1: #d0d7de;
-  --sl-color-gray-2: #b4bcc6;
-  --sl-color-gray-3: #8b949e;
-  --sl-color-gray-4: #4a515c;
-  --sl-color-gray-5: #243047;
-  --sl-color-gray-6: #151c2a;
-  --sl-color-gray-7: #0f1522;
-  --sl-color-black: #0a0f1a;
-
-  /* Notes (:::note) are neutral, like the dashboard's info panels. */
-  --sl-color-blue-low: #151c2a;
-  --sl-color-blue: #8b949e;
-  --sl-color-blue-high: #e6edf3;
-}
-
+:root,
 :root[data-theme="light"] {
-  /* Light (dashboard :root) */
-  --sl-color-accent-low: #dcf1e1;
-  --sl-color-accent: #1a7f37;
-  --sl-color-accent-high: #0f4d22;
-  --sl-color-white: #1b1f24;
-  --sl-color-gray-1: #2a3037;
-  --sl-color-gray-2: #3d454e;
-  --sl-color-gray-3: #5e6772;
-  --sl-color-gray-4: #a3abb5;
-  --sl-color-gray-5: #d9dee4;
-  --sl-color-gray-6: #eef1f4;
-  --sl-color-gray-7: #f6f7f9;
-  --sl-color-black: #ffffff;
+  --sl-font: var(--brand-sans);
+  --sl-font-mono: var(--brand-mono);
 
-  --sl-color-blue-low: #eef1f4;
-  --sl-color-blue: #5e6772;
-  --sl-color-blue-high: #1b1f24;
+  --sl-color-accent-low: var(--accent-soft);
+  --sl-color-accent: var(--accent);
+  --sl-color-accent-high: var(--accent-text);
+  --sl-color-white: var(--ink);
+  --sl-color-gray-1: var(--ink);
+  --sl-color-gray-2: var(--ink-2);
+  --sl-color-gray-3: var(--mute);
+  --sl-color-gray-4: var(--idle);
+  --sl-color-gray-5: var(--line);
+  --sl-color-gray-6: var(--raised-2);
+  --sl-color-gray-7: var(--raised);
+  --sl-color-black: var(--bg);
+  --sl-color-text-accent: var(--accent-text);
+  --sl-color-text-invert: var(--accent-ink);
+  --sl-color-bg-nav: var(--bg);
+  --sl-color-bg-inline-code: var(--raised-2);
+  --sl-color-hairline-light: var(--line);
+  --sl-color-hairline: var(--line);
+  --sl-color-hairline-shade: var(--line);
 }
 
-/* Landing radii (6 / 8 / 10px) on the parts Starlight draws as boxes. */
-.expressive-code .frame,
 .card,
 .sl-link-card {
-  border-radius: 10px;
-}
-.expressive-code .frame pre {
-  border-radius: 10px;
-}
-
-.site-title img {
-  border-radius: 6px;
-}
-
-.site-title {
-  color: var(--sl-color-white);
+  border-radius: 14px;
 }
 
 /* Starlight rotates card icons through four hues; keep them all on the accent. */
@@ -72,65 +40,95 @@
   --sl-card-bg: var(--sl-color-accent-low);
 }
 
-/* Primary buttons are the dashboard's solid "go" green. */
 .sl-link-button.primary {
-  background: var(--sl-color-accent);
-  border-color: var(--sl-color-accent);
-  color: #03140a;
-}
-:root[data-theme="light"] .sl-link-button.primary {
-  color: #ffffff;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
 }
 
-/*
- * Type scale and layout, sized after the uploads.sh docs: 16px body, 36px page title, 22px section
- * headings, 16px semibold subheadings, 13px navigation. Same sizes on every screen width.
- */
+/* Type scale and layout, from kinhin.dev's docs: 16px body, 52px page title, 28px section headings. */
 :root,
 :root[data-theme="light"] {
   --sl-text-body: 1rem;
-  --sl-line-height: 1.65;
-  --sl-text-h1: 2.25rem;
-  --sl-text-h2: 1.375rem;
-  --sl-text-h3: 1rem;
+  --sl-line-height: 1.6875;
+  --sl-text-h1: 2.375rem;
+  --sl-text-h2: 1.75rem;
+  --sl-text-h3: 1.1875rem;
   --sl-text-h4: 1rem;
   --sl-text-h5: 0.9375rem;
-  --sl-sidebar-width: 15rem;
+  --sl-text-code: 0.84375rem;
+  --sl-sidebar-width: 18.75rem;
+  --sl-sidebar-pad-x: 28px;
+  --sl-content-width: 43.75rem;
+  --sl-content-pad-x: 20px;
 }
-@media (min-width: 50em) {
+@media (min-width: 50rem) {
   :root,
   :root[data-theme="light"] {
-    --sl-text-h1: 2.25rem;
-    --sl-text-h2: 1.375rem;
-    --sl-text-h3: 1rem;
-    --sl-text-h4: 1rem;
+    --sl-text-h1: 3.25rem;
+    --sl-content-pad-x: 56px;
   }
 }
+@media (min-width: 50rem) and (max-width: 64rem) {
+  :root,
+  :root[data-theme="light"] {
+    --sl-content-pad-x: 32px;
+  }
+}
+.sl-markdown-content {
+  color: var(--mute);
+}
+.sl-markdown-content :is(h1, h2, h3, h4, h5, h6) {
+  color: var(--ink);
+}
 .sl-markdown-content h2 {
-  letter-spacing: -0.02em;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+}
+.sl-markdown-content :is(p, ul, ol, table, pre, .expressive-code) + h2,
+.sl-markdown-content .starlight-aside + h2 {
+  margin-top: 2.75rem;
 }
 .sl-markdown-content h3 {
   font-weight: 600;
+  letter-spacing: -0.02em;
 }
-
-.site-title {
-  font-size: 1.0625rem;
+.sl-markdown-content :is(strong, th, dt) {
+  color: var(--ink);
+}
+.sl-markdown-content :not(pre) > code {
+  border-radius: 6px;
+  color: var(--ink);
+}
+.sl-markdown-content a:not(:where(.not-content *)) {
+  text-decoration: underline;
+  text-decoration-color: var(--accent-edge);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.sl-markdown-content a:hover:not(:where(.not-content *)) {
+  color: var(--accent-text);
+  text-decoration-color: currentColor;
 }
 
 /*
- * "On this page" rail: narrower, no divider, a thin line down the list with the current heading
- * marked in the accent color.
+ * "On this page" rail: a thin line down the list with the current heading marked in the accent. It
+ * sticks inside its column instead of being fixed, so it ends where the footer starts.
  */
 @media (min-width: 72rem) {
   .right-sidebar-container {
-    width: 14rem;
+    width: 18.125rem;
   }
   [data-has-sidebar][data-has-toc] .main-pane {
-    width: calc(100% - 14rem);
+    width: calc(100% - 18.125rem);
   }
-  /* Starlight's rail is fixed and full width, sized by its container: keep long headings inside it. */
   .right-sidebar {
-    width: 14rem;
+    position: sticky;
+    top: var(--sl-nav-height);
+    width: 100%;
+    height: auto;
+    max-height: calc(100vh - var(--sl-nav-height));
+    padding-top: 0;
     border-inline-start: 0;
   }
   .right-sidebar-panel .sl-container {
@@ -139,39 +137,72 @@
   }
 }
 .right-sidebar-panel {
-  padding-top: 2rem;
+  padding: 58px 28px 40px 0;
 }
 .right-sidebar-panel h2 {
-  margin-bottom: 0.625rem;
-  font-size: 0.75rem;
-  font-weight: 500;
-  color: var(--sl-color-gray-3);
+  margin-bottom: 12px;
+  color: var(--mute);
+  font: 500 11.5px/1.6 var(--mono);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
 }
 starlight-toc nav > ul {
-  border-inline-start: 1px solid var(--sl-color-gray-5);
+  border-inline-start: 1px solid var(--line);
 }
 starlight-toc a {
   margin-inline-start: -1px;
   border-inline-start: 1px solid transparent;
   border-radius: 0;
-  padding-block: 3px;
-  padding-inline: 14px 0;
-  font-size: 0.8125rem;
-  line-height: 1.45;
-  color: var(--sl-color-gray-3);
+  padding-block: 6px;
+  padding-inline: 16px 0;
+  color: var(--mute);
+  font-size: 13.5px;
+  line-height: 1.5;
 }
 starlight-toc ul ul a {
-  padding-inline-start: 26px;
+  padding-inline-start: 28px;
 }
 starlight-toc a:hover {
-  color: var(--sl-color-white);
+  color: var(--ink);
 }
 starlight-toc a[aria-current="true"],
 /* Starlight marks the heading in view only once the browser is idle, after the new page is already
    on screen. Until then, mark the page title, where a page opens, so the marker doesn't blink. */
 starlight-toc:not(:has([aria-current="true"])) a[href="#_top"] {
-  border-inline-start-color: var(--sl-color-accent);
-  color: var(--sl-color-text-accent);
+  border-inline-start-color: var(--accent);
+  color: var(--accent-text);
+}
+
+/* The bar under the header on narrow screens (MobileTableOfContents.astro). */
+mobile-starlight-toc nav {
+  border-top: 0;
+  background: var(--bg-deep);
+}
+mobile-starlight-toc summary {
+  justify-content: flex-end;
+  padding: 0 20px;
+  border-bottom-color: var(--line);
+  color: var(--mute);
+}
+mobile-starlight-toc summary .toggle {
+  gap: 4px;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  font: 400 12.5px/1 var(--mono);
+}
+mobile-starlight-toc summary .display-current {
+  display: none;
+}
+mobile-starlight-toc .dropdown {
+  box-shadow: var(--shadow-menu);
+}
+
+/* The title starts where the sidebar's first heading does. */
+@media (min-width: 72rem) {
+  .content-panel:first-child {
+    padding-top: 2.75rem;
+  }
 }
 
 /* One continuous page like the uploads.sh docs: sidebar on the page background, and no rule
@@ -184,69 +215,87 @@ starlight-toc:not(:has([aria-current="true"])) a[href="#_top"] {
   padding-top: 0.5rem;
 }
 
-/* Asides (:::note and friends) read as compact banners: title and text on one line, 14px. */
+/* Asides (:::note and friends): a tinted box with a small label over the text. Notes and tips use the
+   accent, cautions the warning color and dangers the failed one. */
 .starlight-aside {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: 0.5rem;
-  padding: 0.5rem 0.75rem;
-  border-inline-start-width: 2px;
-  border-radius: 8px;
-  font-size: 0.875rem;
-  line-height: 1.5;
+  --aside: var(--accent-text);
+  padding: 16px 20px;
+  border: 1px solid color-mix(in srgb, var(--aside) 40%, transparent);
+  border-inline-start: 3px solid var(--aside);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--aside) 8%, var(--bg));
+  font-size: 0.96875rem;
+  line-height: 1.625;
+}
+.starlight-aside--caution {
+  --aside: var(--warn);
+}
+.starlight-aside--danger {
+  --aside: var(--fail);
 }
 .starlight-aside__title {
-  font-size: 0.875rem;
-  align-self: center;
+  color: var(--aside);
+  font: 500 11.5px/1.6 var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 .starlight-aside__icon {
-  font-size: 1em;
+  display: none;
 }
 .starlight-aside__title + .starlight-aside__content {
-  margin-top: 0;
-  flex: 1 1 16rem;
+  margin-top: 6px;
 }
-.starlight-aside__content > :first-child {
-  margin-top: 0;
+.starlight-aside__content {
+  color: var(--ink-2);
+}
+.starlight-aside__content a {
+  color: var(--accent-text);
 }
 
-/* The landing page's header (SiteHeader.astro) fills Starlight's fixed header bar. The bar keeps
-   its right padding on small screens, where Starlight's menu button sits. The header spans the full
-   width here so the logo lines up with the sidebar. */
+.sl-markdown-content .starlight-aside code:not(:where(.not-content *)) {
+  background: color-mix(in srgb, var(--aside) 14%, var(--bg));
+}
+
+/* Search results and the search box. */
+site-search dialog {
+  border-radius: 16px;
+  box-shadow: var(--shadow-menu);
+}
+
+/* The landing page's header (SiteHeader.astro) fills Starlight's fixed header bar. */
 :root {
-  --sl-nav-height: 64px;
+  --sl-nav-height: 68px;
 }
 header.header {
-  padding-block: 0;
-  padding-inline-start: 0;
-  border-bottom: 1px solid var(--line-soft);
+  padding: 0;
+  border-bottom: 0;
   background: var(--bg);
 }
-header.header .site-header {
-  background: transparent;
-  backdrop-filter: none;
-}
-header.header .wrap {
-  max-width: none;
-  padding-inline: var(--sl-nav-pad-x);
+/* Phones have two menus: the header's for the site and the docs bar's for the docs pages, which
+   Starlight's button closes. A page without a docs bar keeps Starlight's button. */
+.sl-menu-button {
+  border-radius: 8px;
+  background: none;
+  box-shadow: none;
+  color: var(--ink);
 }
 @media (max-width: 49.99rem) {
-  header.header .wrap {
-    padding-inline-end: 0;
-  }
-  /* Next to the menu button there's only room for one button (Get started or Open dashboard);
-     GitHub and the theme toggle are in the menu's footer. */
-  header.header .btn-ghost,
-  header.header .btn-text,
-  header.header .theme-toggle {
+  :root[data-has-toc] body:not(:has(#starlight__sidebar:popover-open)) .sl-menu-button,
+  :root:not([data-has-toc])[data-has-sidebar] header.header .menu-toggle,
+  body:has(#starlight__sidebar:popover-open) header.header .menu-toggle {
     display: none;
   }
-}
-@media (min-width: 50rem) {
-  header.header {
-    padding-inline-end: 0;
+  :root:not([data-has-toc])[data-has-sidebar] header.header .wrap,
+  body:has(#starlight__sidebar:popover-open) header.header .wrap {
+    padding-inline-end: 64px;
   }
+}
+
+/* The footer lines up with the page's text. */
+.main-frame .footer-in {
+  max-width: calc(var(--sl-content-width) + 2 * var(--sl-content-pad-x));
+  margin-inline: 0;
+  padding-inline: var(--sl-content-pad-x);
 }
 
 /* On wide screens Starlight pushes the page column right, against the "On this page" column, which

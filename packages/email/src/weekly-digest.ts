@@ -6,8 +6,9 @@ import {
   withUnsubscribe,
 } from "./card.ts";
 import { githubMinutesFix, type UnreadGitHubMinutes } from "./workspace-problem.ts";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
-const { SANS, LINE, INK, BODY, MUTED, GO } = EMAIL_STYLE;
+const { SANS, LINE, INK, BODY, MUTED, ACCENT, WARN } = EMAIL_STYLE;
 
 /** A provider's share of the week, for the chart and its rows. */
 export type DigestProvider = {
@@ -73,13 +74,10 @@ export type WeeklyDigestInput = {
   unsubscribeUrl: string;
 };
 
-// Bar colors after the dashboard's: own machines in green, GitHub gray, then the job type hues.
-const PROVIDER_COLORS = new Map<string, string>(Object.entries({ machine: GO, github: "#8b949e" }));
-const OTHER_COLORS = ["#2a78d6", "#eda100", "#e87ba4", "#6250d6", "#1baf7a"];
+// Bar colors after the dashboard's: own machines in the accent, GitHub gray, then the job type hues.
+const PROVIDER_COLORS = new Map<string, string>(Object.entries({ machine: ACCENT, github: MUTED }));
+const OTHER_COLORS = ["#eda100", "#e87ba4", "#8f7cf0", "#1baf7a", "#4bc0c8"];
 const CHART_HEIGHT = 96;
-
-// A meter past its included minutes, in the chart's amber.
-const BILLED = "#eda100";
 
 // 950, 12.4K, 1.2M, as the dashboard's counts (apps/web/src/lib/utils.ts): CI time stays in
 // minutes, so big numbers get short.
@@ -227,7 +225,7 @@ function allowanceRows(allowances: DigestAllowance[]) {
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${allowances
     .map((a) => {
       const share = Math.min(100, Math.max(1, Math.round((a.used / a.included) * 100)));
-      const color = a.billed ? BILLED : GO;
+      const color = a.billed ? WARN : ACCENT;
       const meter = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:6px;"><tr><td width="${share}%" height="4" style="height:4px;background-color:${color};font-size:0;line-height:0;">&nbsp;</td>${share < 100 ? `<td height="4" style="height:4px;background-color:${LINE};font-size:0;line-height:0;">&nbsp;</td>` : ""}</tr></table>`;
 
       return row([
@@ -238,7 +236,7 @@ function allowanceRows(allowances: DigestAllowance[]) {
           ' align="right"',
         ),
         td(
-          `${cellStyle}padding-left:10px;color:${a.billed ? BILLED : MUTED};white-space:nowrap;vertical-align:top;`,
+          `${cellStyle}padding-left:10px;color:${a.billed ? WARN : MUTED};white-space:nowrap;vertical-align:top;`,
           a.billed ? "Billed now" : percent((a.used / a.included) * 100),
           ' align="right" width="72"',
         ),
@@ -362,8 +360,8 @@ export function renderWeeklyDigestEmail(input: WeeklyDigestInput): RenderedEmail
     title: "Your CI last week",
     bodyHtml,
     text,
-    cta: { url: input.usageUrl, label: "Open usage →" },
-    footNoteHtml: `You get this because you own or admin ${escapeHtml(input.workspace)} on Kinhin Relay. <a href="${escapeHtml(input.unsubscribeUrl)}" style="color:${BODY};text-decoration:underline;">Unsubscribe from this workspace's digest</a> · <a href="${escapeHtml(input.settingsUrl)}" style="color:${BODY};text-decoration:underline;">Email settings</a>`,
+    cta: { url: input.usageUrl, label: "Open usage" },
+    footNoteHtml: `You get this because you own or admin ${escapeHtml(input.workspace)} on ${PRODUCT_NAME}. <a href="${escapeHtml(input.unsubscribeUrl)}" style="color:${BODY};text-decoration:underline;">Unsubscribe from this workspace's digest</a> · <a href="${escapeHtml(input.settingsUrl)}" style="color:${BODY};text-decoration:underline;">Email settings</a>`,
   });
 
   return withUnsubscribe(email, input.unsubscribeUrl);

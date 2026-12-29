@@ -52,7 +52,7 @@ export function RunnerFilterMenu({
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="xs" className={cn(count > 0 && "text-foreground")}>
-          <ListFilterIcon aria-hidden className={cn(count > 0 && "text-go")} />
+          <ListFilterIcon aria-hidden className={cn(count > 0 && "text-brand-text")} />
           {count > 0 ? `Filtered by ${count}` : "Filter"}
         </Button>
       </DropdownMenuTrigger>

@@ -10,6 +10,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 /**
  * Type-the-name confirm for the operator deletes on /admin, which exist to repeat new-user signup
@@ -125,8 +126,8 @@ export function AdminDeleteDialog({
                   </span>
                   <span className="text-muted-foreground">
                     For a clean re-test: the next sign-up sees GitHub's first-install screen. Left
-                    off, Kinhin Relay forgets the install, and GitHub's next event for it makes the
-                    workspace again.
+                    off, {PRODUCT_NAME} forgets the install, and GitHub's next event for it makes
+                    the workspace again.
                   </span>
                 </span>
               </label>

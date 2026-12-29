@@ -6,10 +6,10 @@
   padding-block: clamp(48px, 7vw, 96px) clamp(72px, 9vw, 128px);
 }
 .legal h1 {
-  font-size: clamp(36px, 5vw, 56px);
-  line-height: 1.04;
+  font-size: clamp(38px, 5vw, 52px);
+  line-height: 1.12;
   font-weight: 700;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.055em;
 }
 .legal .updated {
   margin-top: 14px;
@@ -38,7 +38,7 @@
   max-width: none;
   font-size: 26px;
   line-height: 1.2;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.04em;
 }
 .legal h3 {
   margin-top: 32px;
@@ -65,10 +65,10 @@
 }
 .legal a {
   color: var(--ink);
-  text-decoration-color: var(--go-edge);
+  text-decoration-color: var(--accent-edge);
 }
 .legal a:hover {
-  text-decoration-color: var(--go);
+  text-decoration-color: var(--accent);
 }
 .legal code {
   color: var(--ink);

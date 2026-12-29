@@ -216,7 +216,7 @@ function Checkbox({
     <input
       ref={ref}
       type="checkbox"
-      className="mt-0.5 size-4 accent-[var(--color-go)]"
+      className="mt-0.5 size-4 accent-[var(--color-brand)]"
       checked={checked}
       disabled={disabled}
       onChange={(e) => onChange(e.target.checked)}

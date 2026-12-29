@@ -15,6 +15,7 @@ import {
 import { QuotaMeter } from "@/components/quota-meter";
 import { timeAgo } from "@/lib/machines";
 import { cn, count as compactCount, percent } from "@/lib/utils";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 // One GitHub account's Actions minutes this month (#116, #117), and the alarm when GitHub has
 // billed overage. Used on Settings > GitHub and the GitHub provider page.
@@ -190,7 +191,7 @@ export function ActionsMinutes({
 /** The link that fixes why an account's minutes can't be judged, when there is one. */
 function fixLink(usage: AccountUsage) {
   if (needsSpendApp(usage))
-    return { label: "Install Kinhin Relay Spend", href: SPEND_APP_INSTALL_URL, external: true };
+    return { label: `Install ${PRODUCT_NAME} Spend`, href: SPEND_APP_INSTALL_URL, external: true };
 
   // GitHub's install page lists the enterprise as a target for its owners.
   if (usage.reason === "enterprise")

@@ -150,7 +150,7 @@ Turn this on with **Retry jobs when their runner fails** under **Settings** on t
 
 A repo can turn retries on or off for itself with [`retry`](/docs/reference/repo-config#retry) in its `kinhin-relay.yml`. Each retry shows on the Activity page with the reason. Runs with more than one relay aren't retried yet.
 
-## When Kinhin Relay can't answer
+## When the relay can't answer
 
 If the GitHub App isn't installed on the repo's owner, or Kinhin Relay can't be reached, the relay job stays queued until GitHub gives up on it. It doesn't fall back on its own, because only Kinhin Relay can answer a relay. See [Troubleshooting](/docs/reference/troubleshooting).
 

@@ -37,7 +37,7 @@ const STATUS = new Map<string, Status>(
     in_progress: {
       Icon: LoaderCircleIcon,
       label: "In progress",
-      className: "animate-spin text-run",
+      className: "animate-spin text-brand-text",
     },
     queued: { Icon: CircleDashedIcon, label: "Queued", className: QUIET },
     success: { Icon: CheckIcon, label: "Passed", className: QUIET },

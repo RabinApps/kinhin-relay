@@ -27,6 +27,7 @@ import type { DistributiveOmit } from "./machines/machines.ts";
 import { isNotificationType, operatorRecipients, wantsEmail } from "./notifications.ts";
 import { log } from "./log.ts";
 import type { WeeklyDigest } from "./reports/weekly-digest.ts";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 // relay.kinhin.dev is the domain onboarded for Email Sending. Keep EMAIL_FROM inside the
 // binding's allowed_sender_addresses in packages/infra/src/stack.ts.
@@ -213,7 +214,7 @@ export async function sendEmail(env: Env, args: EmailArgs): Promise<void> {
     const { subject, text, html, headers } = rendered;
     await env.EMAIL.send({
       to: args.to,
-      from: { name: "Kinhin Relay", email: env.EMAIL_FROM || DEFAULT_FROM },
+      from: { name: PRODUCT_NAME, email: env.EMAIL_FROM || DEFAULT_FROM },
       ...(args.replyTo && { replyTo: args.replyTo }),
       ...(headers && { headers }),
       subject,

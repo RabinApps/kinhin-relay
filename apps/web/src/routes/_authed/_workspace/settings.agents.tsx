@@ -18,6 +18,7 @@ import { disconnectAgent, listAgents, setAgentChanges, type ConnectedAgent } fro
 import { errorText } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { formatDate } from "@/lib/time-zone";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 export const Route = createFileRoute("/_authed/_workspace/settings/agents")({
   loader: () => listAgents(),
@@ -30,9 +31,9 @@ function AgentSettingsPage() {
   return (
     <section>
       <PageHeader className="max-w-3xl" title="Agents">
-        Connect an AI agent to Kinhin Relay's MCP server to ask about your runners, runs and usage.
-        Agents read the workspaces you pick when you connect them. They change settings only where
-        you allow it.{" "}
+        Connect an AI agent to {PRODUCT_NAME}'s MCP server to ask about your runners, runs and
+        usage. Agents read the workspaces you pick when you connect them. They change settings only
+        where you allow it.{" "}
         <a
           href={`${DOCS_URL}/reference/mcp`}
           className="text-foreground underline underline-offset-2"
@@ -79,8 +80,8 @@ const CLIENTS: { name: string; steps: (url: string) => ReactNode }[] = [
     steps: (url) => (
       <>
         <Step>
-          In Claude, open Settings, then Connectors, and choose Add custom connector. Name it Kinhin
-          Relay and paste this URL, then choose Connect.
+          In Claude, open Settings, then Connectors, and choose Add custom connector. Name it{" "}
+          {PRODUCT_NAME} and paste this URL, then choose Connect.
         </Step>
         <CopyCommand command={url} prompt={false} />
       </>
@@ -91,7 +92,7 @@ const CLIENTS: { name: string; steps: (url: string) => ReactNode }[] = [
     steps: (url) => (
       <>
         <Step>
-          Add this to ~/.cursor/mcp.json, then choose Connect next to Kinhin Relay in Cursor's MCP
+          Add this to ~/.cursor/mcp.json, then choose Connect next to kinhin-relay in Cursor's MCP
           settings.
         </Step>
         <CopyCommand
@@ -260,7 +261,7 @@ function AllowChanges({ agent }: { agent: ConnectedAgent }) {
     <label className="flex cursor-pointer gap-3 text-sm has-disabled:cursor-default">
       <input
         type="checkbox"
-        className="mt-0.5 size-4 accent-[var(--color-go)]"
+        className="mt-0.5 size-4 accent-[var(--color-brand)]"
         checked={enabled}
         disabled={pending}
         onChange={(e) => void toggle(e.target.checked)}

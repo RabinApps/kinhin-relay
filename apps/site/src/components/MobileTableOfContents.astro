@@ -1,0 +1,65 @@
+---
+/*
+ * The bar under the docs header on narrow screens: where the page sits in the docs, which opens the
+ * page list on phones, and Starlight's "On this page" menu at the end of it.
+ */
+import Default from "@astrojs/starlight/components/MobileTableOfContents.astro";
+
+type Entry = (typeof Astro.locals.starlightRoute.sidebar)[number];
+
+const { sidebar, entry } = Astro.locals.starlightRoute;
+
+const holdsPage = (item: Entry): boolean =>
+  item.type === "link" ? item.isCurrent : item.entries.some(holdsPage);
+
+const section = sidebar.find((item) => item.type === "group" && holdsPage(item))?.label;
+---
+
+<div class="docs-bar">
+  <button type="button" popovertarget="starlight__sidebar">
+    <b class="sr-only">Docs pages, now on </b>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>
+    <span>{section ? `${section} / ` : ""}{entry.data.title}</span>
+  </button>
+  <Default />
+</div>
+
+<style>
+  button {
+    position: fixed;
+    top: var(--sl-nav-height);
+    inset-inline-start: 0;
+    z-index: calc(var(--sl-z-index-toc) + 1);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    max-width: calc(100vw - 9.5rem);
+    height: calc(var(--sl-mobile-toc-height) - 1px);
+    padding: 0 0 0 20px;
+    border: 0;
+    background: none;
+    color: var(--mute);
+    font: 400 12.5px/1 var(--mono);
+    cursor: pointer;
+  }
+  span {
+    overflow: hidden;
+    line-height: 1.5;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  svg {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+  }
+  @media (min-width: 50rem) {
+    button {
+      display: none;
+    }
+  }
+</style>

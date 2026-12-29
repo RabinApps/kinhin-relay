@@ -252,7 +252,7 @@ function LogLines({ lines }: { lines: string[] }) {
             className={cn(
               "min-h-5 whitespace-pre-wrap break-words",
               command === "error" && "text-destructive",
-              command === "warning" && "text-run",
+              command === "warning" && "text-warn",
               command === "group" && "font-medium",
             )}
           >

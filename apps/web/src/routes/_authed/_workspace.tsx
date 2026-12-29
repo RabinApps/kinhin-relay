@@ -41,6 +41,7 @@ import {
 } from "lucide-react";
 import type { FlagKey } from "@kinhin-relay/api-types";
 import { lazy, type ReactNode, Suspense, useEffect, useMemo, useState } from "react";
+import { Brand, BrandRing } from "@/components/brand";
 import { SectionBoundary } from "@/components/error-boundary";
 import { FeedbackPopover } from "@/components/feedback-popover";
 import { PagePending } from "@/components/page-pending";
@@ -77,6 +78,7 @@ import {
 } from "@/lib/session";
 import type { CurrentWorkspace } from "@/lib/workspace";
 import { type SetupStep, useAwaitingSetup } from "@/lib/workspace-setup";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 import type { JsonObject } from "@kinhin-relay/api-types";
 
 // The panels load when one first opens, so they stay out of every page's first load.
@@ -249,9 +251,13 @@ const settingsNav = [
 ] satisfies { label: string; items: NavItem[] }[];
 
 const navLink =
-  "rounded-md px-2.5 py-1.5 text-[15px] text-sidebar-foreground transition-colors hover:text-sidebar-accent-foreground";
+  "rounded-md px-2.5 py-[7px] text-[14.5px] leading-5 text-sidebar-foreground transition-colors hover:text-sidebar-accent-foreground";
 
-const navActive = { className: "bg-sidebar-accent text-sidebar-accent-foreground" };
+// The open page: blue on a blue tint, with a short bar at its left edge.
+const navActive = {
+  className:
+    "relative bg-brand-soft font-medium text-brand-text! before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:bg-brand",
+};
 
 // A page whose tabs show leaves the highlight to its open tab.
 const navActiveParent = { className: "font-medium text-sidebar-accent-foreground" };
@@ -321,6 +327,13 @@ function WorkspaceLayout() {
           <SettingsNav workspace={current.workspace} />
         ) : (
           <TooltipProvider>
+            <Link
+              to="/runners"
+              aria-label={`${PRODUCT_NAME} home`}
+              className="-mb-1.5 flex h-6 items-center rounded-md px-2.5 outline-none group-data-[collapsed]/sidebar:justify-center group-data-[collapsed]/sidebar:px-0 focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            >
+              {collapsed ? <BrandRing className="size-6" /> : <Brand className="text-[16.5px]" />}
+            </Link>
             <SectionBoundary>
               <WorkspaceMenu
                 workspace={current.workspace}
@@ -339,7 +352,7 @@ function WorkspaceLayout() {
           on long ones. */}
       <main className="flex min-w-0 flex-col">
         <StatusBanner />
-        <div className="flex-1 p-4 sm:p-8">
+        <div className="flex-1 px-4 py-5 sm:px-10 sm:py-9">
           <OwnerPending current={current} />
           {/* From the click on another workspace until its page has loaded, so the old
               workspace's page never shows under the new one's name. */}
@@ -392,8 +405,9 @@ function MobileMenu({ children }: { children: ReactNode }) {
         aria-describedby={undefined}
         className="max-w-72 border-sidebar-border bg-sidebar"
       >
-        <div className="flex min-h-full flex-col gap-6 px-3 pt-14 pb-5">
+        <div className="flex min-h-full flex-col gap-6 px-3 pt-5 pb-5">
           <SheetTitle className="sr-only">Menu</SheetTitle>
+          <Brand className="self-start px-2.5 text-[16.5px]" />
           {children}
         </div>
       </SheetContent>
@@ -463,7 +477,7 @@ function AdminNav({ collapsed }: { collapsed: boolean }) {
           disabled={Boolean(inAdmin)}
           aria-expanded={open}
           aria-label={collapsed ? label : undefined}
-          className="flex items-center gap-1 rounded-md px-2.5 pb-1 text-xs text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none group-data-[collapsed]/sidebar:justify-center group-data-[collapsed]/sidebar:px-0"
+          className="flex items-center gap-1 rounded-md px-2.5 pb-1 font-mono text-[11px] font-medium tracking-[0.16em] text-muted-foreground uppercase outline-none transition-colors hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none group-data-[collapsed]/sidebar:justify-center group-data-[collapsed]/sidebar:px-0"
         >
           <span className="group-data-[collapsed]/sidebar:sr-only">Admin</span>
           <ChevronRightIcon
@@ -545,7 +559,7 @@ function NavLink({ item, collapsed }: { item: NavItem; collapsed: boolean }) {
           {awaiting && collapsed && (
             <span
               aria-hidden
-              className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-blue-600 ring-2 ring-sidebar"
+              className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-brand ring-2 ring-sidebar"
             />
           )}
         </span>
@@ -557,12 +571,12 @@ function NavLink({ item, collapsed }: { item: NavItem; collapsed: boolean }) {
 }
 
 /**
- * Marks a page whose setup step isn't done yet: no runner, or no job through the Router. Blue, so it
- * stays apart from green (live and actions) and reads as a next step rather than a warning.
+ * Marks a page whose setup step isn't done yet: no runner, or no job through the Router. In brand blue,
+ * so it reads as a next step rather than a warning.
  */
 function SetupCue() {
   return (
-    <span className="ml-auto rounded-full bg-blue-600 px-1.5 py-px text-[11px] leading-4 font-medium text-white group-data-[collapsed]/sidebar:sr-only">
+    <span className="ml-auto rounded-full bg-brand px-1.5 py-px text-[11px] leading-4 font-medium text-brand-ink group-data-[collapsed]/sidebar:sr-only">
       Set up
     </span>
   );
@@ -715,7 +729,7 @@ function SidebarToggle({ collapsed, onToggle }: { collapsed: boolean; onToggle: 
 function NavGroup({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="grid min-w-0 content-start gap-0.5">
-      <span className="truncate px-2.5 pb-1 text-xs text-muted-foreground group-data-[collapsed]/sidebar:sr-only">
+      <span className="truncate px-2.5 pb-1 font-mono text-[11px] font-medium tracking-[0.16em] text-muted-foreground uppercase group-data-[collapsed]/sidebar:sr-only">
         {label}
       </span>
       <div className="flex flex-col gap-0.5">{children}</div>

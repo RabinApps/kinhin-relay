@@ -1,3 +1,4 @@
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 // Reads what a claimed relay job asks for out of the workflow the server sends its runner.
 import { parse } from "yaml";
 import { z } from "zod";
@@ -57,8 +58,7 @@ export function readRelayTask(task: Task): RelayTask {
       ...at,
       outputNames: [],
       ask: {
-        error:
-          "This job runs on Kinhin Relay but has no step that uses RabinApps/kinhin-relay-actions. Add that step, or change the job's runs-on.",
+        error: `This job runs on ${PRODUCT_NAME} but has no step that uses RabinApps/kinhin-relay-actions. Add that step, or change the job's runs-on.`,
       },
     };
   const inputs = readInputs(step.with ?? {});

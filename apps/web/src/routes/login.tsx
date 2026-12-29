@@ -5,6 +5,7 @@ import { EmailSignIn } from "@/components/email-sign-in";
 import { GitHubAppSetup } from "@/components/github-app-setup";
 import { LegalNotice } from "@/components/legal-notice";
 import { LocalSignIn } from "@/components/local-sign-in";
+import { OrbitBackdrop } from "@/components/orbit-backdrop";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { authDisabled, getSession, signIn } from "@/lib/auth-client";
@@ -20,6 +21,7 @@ import {
   signInErrorURL,
 } from "@/lib/sign-in";
 import { type JsonObject, jsonText } from "@kinhin-relay/api-types";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 // `error`: why the last sign-in failed, when GitHub's callback sends the browser back here.
 type LoginSearch = { redirect?: string; error?: string };
@@ -61,9 +63,10 @@ function SetupPage() {
   const { redirect: requested } = Route.useSearch();
 
   return (
-    <main className="grid min-h-screen place-items-center p-4">
-      <div className="flex w-full max-w-sm flex-col items-center gap-6">
-        <Brand />
+    <main className="relative isolate grid min-h-screen place-items-center overflow-hidden p-5">
+      <OrbitBackdrop />
+      <div className="flex w-full max-w-[400px] flex-col items-center gap-7">
+        <Brand className="text-[23px]" />
         <GitHubAppSetup />
         {import.meta.env.DEV && (
           <div className="w-full">
@@ -114,22 +117,25 @@ function SignInPage({ emailSignIn }: { emailSignIn: boolean }) {
   }, []);
 
   return (
-    <main className="grid min-h-screen place-items-center p-4">
-      <div className="flex w-full max-w-sm flex-col items-center gap-6">
-        <Brand />
-        <Card className="w-full">
-          <CardHeader>
-            <CardTitle>Sign in</CardTitle>
-            <CardDescription>
+    <main className="relative isolate grid min-h-screen place-items-center overflow-hidden p-5">
+      <OrbitBackdrop />
+      <div className="flex w-full max-w-[400px] flex-col items-center gap-7">
+        <Brand className="text-[23px]" />
+        <Card className="w-full gap-4 rounded-2xl py-7">
+          <CardHeader className="px-7">
+            <CardTitle className="text-2xl leading-[30px] font-bold tracking-[-0.03em]">
+              Sign in
+            </CardTitle>
+            <CardDescription className="text-[15px] leading-[23px]">
               {connectingAgent()
-                ? "Sign in to connect an agent to Kinhin Relay."
+                ? `Sign in to connect an agent to ${PRODUCT_NAME}.`
                 : "Route your GitHub Actions to the right runner."}
             </CardDescription>
           </CardHeader>
-          <CardContent className="flex flex-col gap-3">
+          <CardContent className="flex flex-col gap-3.5 px-7">
             <Button
               size="lg"
-              className="w-full font-bold"
+              className="h-[46px] w-full rounded-lg text-[15px]"
               onClick={signInWithGitHub}
               disabled={retrying}
             >

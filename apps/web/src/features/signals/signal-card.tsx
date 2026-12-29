@@ -38,6 +38,7 @@ import { shortDate } from "@/lib/time-zone";
 import { cn, count, niceMax } from "@/lib/utils";
 import { docsAnchor, type Search } from "@/features/signals/search";
 import { useMinute } from "@/lib/use-now";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 /** Whether the page covers more than one repo; with one, rows leave the repo out. */
 export function spansRepos(report: SignalsReport) {
@@ -210,7 +211,7 @@ export function SignalSummary({ report }: { report: SignalsReport }) {
                   key={index}
                   className={cn(
                     "h-1 flex-1 rounded-full",
-                    index < found.length ? "bg-run" : "bg-primary",
+                    index < found.length ? "bg-warn" : "bg-pass",
                   )}
                 />
               ))}
@@ -278,7 +279,7 @@ function Finding({
         onClick={onToggle}
         className="group grid grid-cols-[auto_1fr] gap-x-3 text-left sm:grid-cols-[auto_1fr_auto]"
       >
-        <span aria-hidden className="mt-2 size-2 rounded-full bg-run" />
+        <span aria-hidden className="mt-2 size-2 rounded-full bg-warn" />
         <span className="grid gap-0.5">
           <h3 className="text-[15px] font-medium group-hover:underline">{copy.title}</h3>
           <span className="text-sm text-muted-foreground">
@@ -330,7 +331,7 @@ export function PassedSection({ report }: { report: SignalsReport }) {
               <ul className="divide-y">
                 {ids.map((id) => (
                   <li key={id} className="flex gap-2.5 py-2.5">
-                    <CheckIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-primary" />
+                    <CheckIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-pass" />
                     <div>
                       <p className="text-sm">{SIGNAL_COPY[id].title}</p>
                       <p className="text-xs text-muted-foreground">{SIGNAL_COPY[id].passed}</p>
@@ -501,7 +502,7 @@ function SubjectName({ row }: { row: SignalRow }) {
     <span className="inline-flex min-w-0 items-center gap-2">
       <span className="sm:truncate">
         {row.runnerName}
-        <span className="text-muted-foreground">, routed by Kinhin Relay</span>
+        <span className="text-muted-foreground">, routed by {PRODUCT_NAME}</span>
       </span>
       {row.labels && <RunnerLabels labels={row.labels} />}
     </span>

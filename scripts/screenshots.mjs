@@ -1,7 +1,7 @@
 // Captures dashboard screenshots for the README and the site from the dev build's sample data.
 //
-//   pnpm screenshots            all shots, light and dark
-//   pnpm screenshots router     just the named shots
+//   nub run screenshots            all shots, light and dark
+//   nub run screenshots router     just the named shots
 //
 // The shots, their pages and heights are in apps/site/src/lib/screenshots.json. The script starts
 // the dashboard with VITE_AUTH_DISABLED=true (no API, sample data). README shots go to
@@ -77,7 +77,7 @@ async function waitForServer(base) {
 }
 
 const start = (filter, args, env = {}) =>
-  spawn("pnpm", ["--filter", filter, "dev", ...args], {
+  spawn("nub", ["run", "--filter", filter, "dev", ...args], {
     env: { ...process.env, ...env },
     stdio: "ignore",
     detached: true,

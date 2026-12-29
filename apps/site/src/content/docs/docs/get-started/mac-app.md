@@ -21,7 +21,7 @@ If Homebrew asks you to trust the tap first, run `brew trust rabinapps/tap` and 
 
 ## Turn it on
 
-Click the robot head in the menu bar and turn Kinhin Relay on. The first time, it asks who can run jobs on this Mac and opens your browser to sign it in, the same as `connect`.
+Click the ring in the menu bar and turn Kinhin Relay on. The first time, it asks who can run jobs on this Mac and opens your browser to sign it in, the same as `connect`.
 
 While it's on, the Mac takes jobs, each in its own Linux VM. The head is faded while the Mac isn't taking jobs and shows a dot while a job runs.
 

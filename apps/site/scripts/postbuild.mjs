@@ -17,6 +17,7 @@
 //   crawlers fetch them, or they'd never see it. index.md points at / as canonical. The docs
 //   pages' .md and .txt copies get the same treatment from the Worker (worker/index.ts), which
 //   serves /docs/*.
+import { nameSlug, productName } from "@kinhin-relay/brand/define";
 import { readFileSync, writeFileSync } from "node:fs";
 
 // The feed's enclosure is the zip Sparkle installs; the DMG sits next to it in the same release.
@@ -53,7 +54,7 @@ writeFileSync(
     "/.well-known/mcp/server-card.json https://relay.kinhin.dev/mcp/server-card 302",
     `/.well-known/oauth-authorization-server ${AUTH_METADATA}/oauth-authorization-server/api/auth 302`,
     `/.well-known/openid-configuration ${AUTH_METADATA}/openid-configuration/api/auth 302`,
-    "/pricing /docs/reference/faq#is-kinhin-relay-free 302",
+    `/pricing /docs/reference/faq#is-${nameSlug(productName(process.env.KINHIN_RELAY_PRODUCT_NAME))}-free 302`,
     "",
   ].join("\n"),
 );

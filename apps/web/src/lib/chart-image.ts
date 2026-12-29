@@ -125,15 +125,13 @@ function addReset(clone: Node) {
   if (clone instanceof Element) clone.prepend(style);
 }
 
-let logo: Promise<HTMLImageElement> | undefined;
-
-function loadImage(src: string) {
-  return new Promise<HTMLImageElement>((resolve, reject) => {
-    const image = new Image();
-    image.onload = () => resolve(image);
-    image.onerror = reject;
-    image.src = src;
-  });
+/** Draws the logo's ring (packages/brand/assets/mark.svg) in a square of `size`. */
+function drawRing(ctx: CanvasRenderingContext2D, x: number, y: number, size: number) {
+  const unit = size / 64;
+  ctx.beginPath();
+  ctx.arc(x + size / 2, y + size / 2, 24 * unit, 0, Math.PI * 2);
+  ctx.lineWidth = 5 * unit;
+  ctx.stroke();
 }
 
 /** Cuts `text` with an ellipsis until it fits `width`. */
@@ -175,15 +173,12 @@ export async function cardImage(card: HTMLElement, size: { width: number; height
 export async function chartImage(card: HTMLElement, scope: string): Promise<Blob> {
   const page = getComputedStyle(document.body);
 
-  const [shot, mark] = await Promise.all([
-    domToCanvas(card, {
-      scale: SCALE,
-      includeStyleProperties: STYLES,
-      filter: (node) => !(node instanceof Element && node.matches(SHARE_HIDDEN)),
-      onCloneNode: addReset,
-    }),
-    (logo ??= loadImage("/runner-head.svg")),
-  ]);
+  const shot = await domToCanvas(card, {
+    scale: SCALE,
+    includeStyleProperties: STYLES,
+    filter: (node) => !(node instanceof Element && node.matches(SHARE_HIDDEN)),
+    onCloneNode: addReset,
+  });
 
   const canvas = document.createElement("canvas");
   canvas.width = shot.width + MARGIN * 2 * SCALE;
@@ -205,7 +200,8 @@ export async function chartImage(card: HTMLElement, scope: string): Promise<Blob
   const right = width - MARGIN;
   ctx.fillText(WATERMARK, right, middle);
   const markLeft = right - ctx.measureText(WATERMARK).width - 6 - LOGO;
-  ctx.drawImage(mark, markLeft, middle - LOGO / 2, LOGO, LOGO);
+  ctx.strokeStyle = getComputedStyle(card).getPropertyValue("--brand-accent") || page.color;
+  drawRing(ctx, markLeft, middle - LOGO / 2, LOGO);
 
   ctx.textAlign = "left";
   ctx.fillStyle = page.color;

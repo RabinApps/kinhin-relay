@@ -1,17 +1,13 @@
-// Writes the images that live as files: the home page's share image (public/og-image.png), the
-// integrations index's (public/og/integrations.png) and the
-// README hero in both themes (.github/readme/). Run `pnpm images` from apps/site after changing
-// src/lib/share-images.mjs. The docs pages' share images are drawn at build time instead.
+// Writes the README hero in both themes (.github/readme/). Run `nub run images` from apps/site after
+// changing src/lib/share-images.mjs. The site's share images are drawn at build time (src/pages/og/).
 import { mkdirSync, writeFileSync } from "node:fs";
-import { homeCard, integrationsCard, readmeHero, renderPng } from "../src/lib/share-images.mjs";
+import { readmeHero, renderPng } from "../src/lib/share-images.mjs";
 
 const readme = "../../.github/readme";
 
 mkdirSync(readme, { recursive: true });
 
 const files = [
-  ["public/og-image.png", homeCard(), 1],
-  ["public/og/integrations.png", integrationsCard(), 1],
   [`${readme}/hero-light.png`, readmeHero("light"), 2],
   [`${readme}/hero-dark.png`, readmeHero("dark"), 2],
 ];

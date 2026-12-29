@@ -1,5 +1,5 @@
-/// The robot head from `apps/site/public/assets/runner-head.svg` (color) and `runner-head-black.svg`
-/// (one color, for the menu bar), on the same 36 by 36 grid.
+/// Kinhin Relay's ring from `packages/brand/assets`, on a 36 by 36 grid: `app-icon.svg` in color and
+/// `mark.svg` in one color for the menu bar. The type keeps the name of the robot head it replaced.
 public enum RobotHead {
   public struct Layer: Sendable {
     public var d: String
@@ -13,32 +13,24 @@ public enum RobotHead {
 
   public static let size = 36.0
 
-  private static let antenna = "m12 8 2.3-.8 2.3 6-2.3.8z"
-  private static let cube = "m7.5 3.5 4.6-2.3 4.6 2.1v4.8l-4.6 2.4-4.6-2.3z"
-  private static let head =
-    "M3 18q0-2.2 2-3.3l5.2-2.8q1.5-.8 3.4-1l11.3-1.3q1.6-.2 3.1.6l4.4 2.3q2.1 1.1 2.1 3.8v11.4q0 2.9-3 3.4l-17.4 2.7q-1.6.2-3-.5l-6.4-3.1Q3 29.4 3 27.6z"
-  private static let face = "M13.1 20.4q0-2.8 2.8-3.3l13.6-2.2q2.7-.4 2.7 2.4v8.8q0 2.5-2.5 3l-13.8 2.2q-2.8.4-2.8-2.4z"
-  private static let eyes = "M20.3 21.7v4.1m7-5.2v4.1"
+  /// A rounded square, inset so its edge isn't cut off.
+  private static let tile =
+    "M8.1 0.5H27.9C32.097 0.5 35.5 3.903 35.5 8.1V27.9C35.5 32.097 32.097 35.5 27.9 35.5H8.1C3.903 35.5 0.5 32.097 0.5 27.9V8.1C0.5 3.903 3.903 0.5 8.1 0.5Z"
+  /// The ring as it sits on the tile.
+  private static let tileRing =
+    "M18 8.8C23.081 8.8 27.2 12.919 27.2 18C27.2 23.081 23.081 27.2 18 27.2C12.919 27.2 8.8 23.081 8.8 18C8.8 12.919 12.919 8.8 18 8.8Z"
+  /// The ring on its own.
+  private static let ring =
+    "M18 4.5C25.456 4.5 31.5 10.544 31.5 18C31.5 25.456 25.456 31.5 18 31.5C10.544 31.5 4.5 25.456 4.5 18C4.5 10.544 10.544 4.5 18 4.5Z"
 
-  private static let ink: UInt32 = 0x174C33
-  private static let cream: UInt32 = 0xFFF5DC
-  private static let leaf: UInt32 = 0xB5D888
-
+  /// The blue ring on its dark tile, as the app icon.
   public static let color: [Layer] = [
-    Layer(d: antenna, fill: ink, stroke: ink),
-    Layer(d: cube, fill: cream, stroke: ink),
-    Layer(d: "m8 4 4.1 2 .1 3.8L8 7.9z", fill: leaf),
-    Layer(d: head, fill: cream, stroke: ink),
-    Layer(d: "m3.6 17.2 7.8 3.3v10.2q0 1.2.4 2l-7-3.4q-1.2-.6-1.2-1.9z", fill: leaf),
-    Layer(d: face, fill: 0x06472B),
-    Layer(d: eyes, stroke: cream, lineWidth: 2.6, roundCaps: true),
+    Layer(d: tile, fill: 0x05060A, stroke: 0x28292D),
+    Layer(d: tileRing, stroke: 0x3D8BFF, lineWidth: 1.9),
   ]
 
   /// Black on clear, for a template image.
   public static let template: [Layer] = [
-    Layer(d: antenna, fill: 0),
-    Layer(d: cube, fill: 0),
-    Layer(d: head + " " + face, fill: 0, evenOdd: true),
-    Layer(d: eyes, stroke: 0, lineWidth: 2.6, roundCaps: true),
+    Layer(d: ring, stroke: 0, lineWidth: 2.8)
   ]
 }

@@ -28,15 +28,15 @@ export function NeedsAttention({
 
   return (
     <section aria-label="Needs attention" className="grid content-start gap-3">
-      <h2 className="flex items-center gap-2 text-sm font-semibold">
-        <TriangleAlertIcon aria-hidden className="size-4 text-run" />
+      <h2 className="flex items-center gap-2 text-[15.5px] font-medium">
+        <TriangleAlertIcon aria-hidden className="size-4 text-warn" />
         Needs attention
       </h2>
-      <Card className="gap-0 divide-y divide-line-soft overflow-hidden py-0">
+      <Card className="gap-0 divide-y overflow-hidden py-0">
         {items.map((item) => (
           <div
             key={item.key}
-            className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2.5 text-sm"
+            className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 px-[18px] py-3 text-[15px]"
           >
             <span className="min-w-0">{item.text}</span>
             <Fix fix={item.fix} onAddRunner={onAddRunner} onChanged={onChanged} />

@@ -18,16 +18,16 @@ import { RAIL_ASIDE, RAIL_HEADING, RAIL_LINE } from "@/components/rail-text";
 type Outcome = keyof OutcomeCounts;
 
 const SERIES: { key: Outcome; label: string; color: string }[] = [
-  { key: "first", label: "First choice", color: "var(--rr-idle)" },
-  { key: "movedOn", label: "Moved down the order", color: "var(--rr-go)" },
-  { key: "waited", label: "Waited for a machine", color: "var(--rr-run)" },
-  { key: "failed", label: "Nowhere to go", color: "var(--rr-del)" },
+  { key: "first", label: "First choice", color: "var(--brand-accent)" },
+  { key: "movedOn", label: "Moved down the order", color: "var(--brand-idle)" },
+  { key: "waited", label: "Waited for a machine", color: "var(--brand-warn)" },
+  { key: "failed", label: "Nowhere to go", color: "var(--brand-fail)" },
 ];
 
 const DAY = zoneFormat({ weekday: "short", month: "short", day: "numeric" });
 
 // The strip's height in px.
-const STRIP = 24;
+const STRIP = 48;
 
 function useOutcomes(workspaceId: string) {
   const [outcomes, setOutcomes] = useState<RouteOutcomes | null>(null);

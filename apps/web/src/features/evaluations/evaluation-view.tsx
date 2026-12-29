@@ -180,7 +180,10 @@ function PushWait({
     <div className="grid max-w-3xl gap-6">
       <RunMeta report={report} />
       <div className="flex items-start gap-2 rounded-xl border bg-card p-4 text-sm">
-        <LoaderCircleIcon aria-hidden className="mt-0.5 size-4 shrink-0 animate-spin text-run" />
+        <LoaderCircleIcon
+          aria-hidden
+          className="mt-0.5 size-4 shrink-0 animate-spin text-brand-text"
+        />
         <div className="grid gap-1">
           <span className="font-medium">
             Waiting for {title} to start on {report.ref}
@@ -230,9 +233,9 @@ function NoDispatch({
   return (
     <div className="grid max-w-3xl gap-6">
       <RunMeta report={report} />
-      <div className="grid gap-3 rounded-xl border border-run-edge bg-run/10 p-4 text-sm">
+      <div className="grid gap-3 rounded-xl border border-warn-edge bg-warn-soft p-4 text-sm">
         <div className="flex items-start gap-2">
-          <TriangleAlertIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-run" />
+          <TriangleAlertIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-warn" />
           <div className="grid gap-1">
             <span className="font-medium">{title} can't be started on demand yet</span>
             <span className="text-muted-foreground">

@@ -15,12 +15,6 @@ catalogs:
     '@cloudflare/workers-types':
       specifier: ^5.20261104.1
       version: 5.20261104.1
-    '@fontsource-variable/hanken-grotesk':
-      specifier: ^5.3.0
-      version: 5.3.0
-    '@fontsource-variable/jetbrains-mono':
-      specifier: ^5.3.0
-      version: 5.3.0
     '@types/node':
       specifier: ^22.20.5
       version: 22.20.5
@@ -105,6 +99,9 @@ importers:
       '@kinhin-relay/api-types':
         specifier: workspace:*
         version: link:../../packages/api-types
+      '@kinhin-relay/brand':
+        specifier: workspace:*
+        version: link:../../packages/brand
       '@kinhin-relay/errors':
         specifier: workspace:*
         version: link:../../packages/errors
@@ -145,6 +142,9 @@ importers:
       '@kinhin-relay/api-types':
         specifier: workspace:*
         version: link:../../packages/api-types
+      '@kinhin-relay/brand':
+        specifier: workspace:*
+        version: link:../../packages/brand
       '@kinhin-relay/email':
         specifier: workspace:*
         version: link:../../packages/email
@@ -213,30 +213,30 @@ importers:
 
   apps/site:
     dependencies:
+      '@astrojs/markdown-satteri':
+        specifier: ^0.4.7
+        version: 0.4.7
       '@astrojs/sitemap':
         specifier: ^3.7.4
         version: 3.7.4(@types/node@22.20.5)(aws4fetch@1.0.20)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
       '@astrojs/starlight':
         specifier: ^0.42.10
         version: 0.42.10(@types/node@22.20.5)(astro@7.4.10)(aws4fetch@1.0.20)(esbuild@0.28.2)(jiti@2.7.0)(supports-color@10.2.2)(tsx@4.23.15)(typescript@7.0.2)
-      '@fontsource-variable/hanken-grotesk':
-        specifier: 'catalog:'
-        version: 5.3.0
-      '@fontsource-variable/jetbrains-mono':
-        specifier: 'catalog:'
-        version: 5.3.0
-      '@fontsource/hanken-grotesk':
+      '@fontsource/geist':
         specifier: ^5.3.0
-        version: 5.3.0
-      '@fontsource/jetbrains-mono':
+        version: 5.3.1
+      '@fontsource/geist-mono':
         specifier: ^5.3.0
-        version: 5.3.0
+        version: 5.3.1
       '@kinhin-relay/activity':
         specifier: workspace:*
         version: link:../../packages/activity
       '@kinhin-relay/api-types':
         specifier: workspace:*
         version: link:../../packages/api-types
+      '@kinhin-relay/brand':
+        specifier: workspace:*
+        version: link:../../packages/brand
       '@kinhin-relay/errors':
         specifier: workspace:*
         version: link:../../packages/errors
@@ -282,12 +282,6 @@ importers:
       '@dnd-kit/utilities':
         specifier: ^3.2.2
         version: 3.2.2(react@19.3.1)
-      '@fontsource-variable/hanken-grotesk':
-        specifier: 'catalog:'
-        version: 5.3.0
-      '@fontsource-variable/jetbrains-mono':
-        specifier: 'catalog:'
-        version: 5.3.0
       '@kinhin-relay/access':
         specifier: workspace:*
         version: link:../../packages/access
@@ -297,6 +291,9 @@ importers:
       '@kinhin-relay/api-types':
         specifier: workspace:*
         version: link:../../packages/api-types
+      '@kinhin-relay/brand':
+        specifier: workspace:*
+        version: link:../../packages/brand
       '@kinhin-relay/errors':
         specifier: workspace:*
         version: link:../../packages/errors
@@ -441,7 +438,20 @@ importers:
         specifier: workspace:*
         version: link:../providers
 
-  packages/email: {}
+  packages/brand:
+    dependencies:
+      '@fontsource-variable/geist':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource-variable/geist-mono':
+        specifier: ^5.3.1
+        version: 5.3.1
+
+  packages/email:
+    dependencies:
+      '@kinhin-relay/brand':
+        specifier: workspace:*
+        version: link:../brand
 
   packages/errors:
     dependencies:
@@ -463,6 +473,9 @@ importers:
       '@effect/platform-node':
         specifier: 4.1.5
         version: 4.1.5(effect@4.1.5)(redis@6.4.0)
+      '@kinhin-relay/brand':
+        specifier: workspace:*
+        version: link:../brand
       alchemy:
         specifier: 2.0.0-beta.88
         version: 2.0.0-beta.88(@effect/platform-node@4.1.5(effect@4.1.5)(redis@6.4.0))(@types/react@19.3.0)(effect@4.1.5)(vite@8.3.7(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))(ws@8.23.1)
@@ -499,6 +512,9 @@ importers:
 
   packages/providers:
     dependencies:
+      '@kinhin-relay/brand':
+        specifier: workspace:*
+        version: link:../brand
       '@kinhin-relay/json':
         specifier: workspace:*
         version: link:../json
@@ -1631,17 +1647,17 @@ packages:
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
 
-  '@fontsource-variable/hanken-grotesk@5.3.0':
-    resolution: {integrity: sha512-DOd0FqL+3cH2dfNy0JtSq9tUfxBz5mLmHMjTU0DOr3E9Zo6wxuatCl53DIPNrSPgCsnuKyM739BTIG5glCLirw==}
+  '@fontsource-variable/geist-mono@5.3.1':
+    resolution: {integrity: sha512-v56FPkAweNYp/9XlfU2pTs+8nDAKDuP8VGyXty/95BDJjEuGftAY7sWQ58C7iQF2MXM4rL2zGlpzPDIEGJWebw==}
 
-  '@fontsource-variable/jetbrains-mono@5.3.0':
-    resolution: {integrity: sha512-F32xpS2NsGYoQi2ADSkKTgpJj7ozajsGgDJ8woTnqjmIB+dxDIqImjl4pXZVEExu8UFZ2ndhmX18EBS/hdz3Lw==}
+  '@fontsource-variable/geist@5.3.1':
+    resolution: {integrity: sha512-s87HOQJ5W0CjbcUleorSPFCZHs/P8i/a3Pl/OWU6U0LAKJAY01HuwVe2JRshu0agZCQnuf8SYDZDp0RuBWN38w==}
 
-  '@fontsource/hanken-grotesk@5.3.0':
-    resolution: {integrity: sha512-eiqAvcMT88tCMCBzn6qKgMHGLJKq3NEXO3+0y9JXqzyty2U6KZnaGtbfiQgzRAXfwFp559hJQ0zBgJ6d89AuTA==}
+  '@fontsource/geist-mono@5.3.1':
+    resolution: {integrity: sha512-Zln23k+Zpo++dJfjTYZ0rJ9fBmWoNBP2b2F60kkeViwTzx1J0EmpEvSMpP4IBrpxJvNTnp3AVCCjgZA4hffS5g==}
 
-  '@fontsource/jetbrains-mono@5.3.0':
-    resolution: {integrity: sha512-fqDfB5I9f1p1TV486aUgB9t8zP84P0O1FtQR5Ol9vjwPy+S+EIGlVYm1cvj2W5shcZMTg2nZFdVMoH5wFu8a1A==}
+  '@fontsource/geist@5.3.1':
+    resolution: {integrity: sha512-6qMzazwZ7/0dEGlaMOdLrTa79YpWIEs/OLQ7OOD2K2dSnAguZj08gcVa6/6rviX7Gp+OLMaUYRpA8xnW37A0+w==}
 
   '@img/colour@1.1.0':
     resolution: {integrity: sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ==}
@@ -7310,13 +7326,13 @@ snapshots:
 
   '@floating-ui/utils@0.2.12': {}
 
-  '@fontsource-variable/hanken-grotesk@5.3.0': {}
+  '@fontsource-variable/geist-mono@5.3.1': {}
 
-  '@fontsource-variable/jetbrains-mono@5.3.0': {}
+  '@fontsource-variable/geist@5.3.1': {}
 
-  '@fontsource/hanken-grotesk@5.3.0': {}
+  '@fontsource/geist-mono@5.3.1': {}
 
-  '@fontsource/jetbrains-mono@5.3.0': {}
+  '@fontsource/geist@5.3.1': {}
 
   '@img/colour@1.1.0': {}
 

@@ -52,6 +52,7 @@ import { unhealthyCauseText } from "@kinhin-relay/activity";
 import { RunnerPanelLink } from "@/components/runner-panel-link";
 import { cn, elapsed } from "@/lib/utils";
 import { useMinute } from "@/lib/use-now";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 const OS_NAMES = { linux: "Linux", macos: "macOS", windows: "Windows" } as const;
 const ARCH_NAMES = { x64: "x64", arm64: "ARM64", arm: "ARM" } as const;
@@ -61,7 +62,7 @@ const ARCH_NAMES = { x64: "x64", arm64: "ARM64", arm: "ARM" } as const;
 const BANDS = {
   running: { band: "bg-raised-2", label: "text-foreground", dot: "hidden" },
   idle: { band: "bg-raised-2", label: "text-muted-foreground", dot: "hidden" },
-  paused: { band: "bg-raised-2", label: "text-run", dot: "hidden" },
+  paused: { band: "bg-raised-2", label: "text-warn", dot: "hidden" },
   offline: {
     band: "bg-well",
     label: "text-muted-foreground",
@@ -72,9 +73,9 @@ const BANDS = {
 
 // Connection status, as a dot on the icon.
 const CONNECTION = {
-  online: { dot: "bg-go", label: "Online" },
+  online: { dot: "bg-pass", label: "Online" },
   offline: { dot: "border-2 border-idle bg-transparent", label: "Offline" },
-  paused: { dot: "bg-run", label: "Paused" },
+  paused: { dot: "bg-warn", label: "Paused" },
   missing: { dot: "bg-destructive", label: TONE_LABELS.missing },
 } as const;
 
@@ -107,7 +108,7 @@ function IconChip({
               <span
                 role="img"
                 aria-label={status.label}
-                className="absolute -right-1.5 -bottom-1.5 flex size-3 items-center justify-center rounded-full bg-raised-2 text-run"
+                className="absolute -right-1.5 -bottom-1.5 flex size-3 items-center justify-center rounded-full bg-raised-2 text-warn"
               >
                 <PauseIcon aria-hidden className="size-2.5 fill-current" strokeWidth={0} />
               </span>
@@ -117,7 +118,7 @@ function IconChip({
                 aria-label={status.label}
                 className={cn(
                   "absolute -right-[7px] -bottom-[7px] flex size-3.5 items-center justify-center rounded-full bg-raised-2",
-                  status.label === "Online" ? "text-go" : "text-idle",
+                  status.label === "Online" ? "text-pass" : "text-idle",
                 )}
               >
                 <ZapIcon
@@ -191,8 +192,8 @@ function Band({ tone, children }: { tone: keyof typeof BANDS; children: ReactNod
 export type Slot = { state: "running" | "free" | "offline"; job: MachineJob | null };
 
 const SLOT_COLORS: Record<Slot["state"], string> = {
-  running: "bg-run",
-  free: "bg-go",
+  running: "bg-brand",
+  free: "border border-brand/55",
   offline: "bg-idle/70",
 };
 
@@ -205,7 +206,7 @@ function slotJobText(job: MachineJob) {
 }
 
 /**
- * A machine's job slots as small squares, one each: amber running a job, green free, grey offline.
+ * A machine's job slots as small squares, one each: blue running a job, outlined free, grey offline.
  * No label beside them; hovering a square names the machine, the slot and its job.
  */
 export function SlotSquares({ name, slots }: { name: string; slots: Slot[] }) {
@@ -606,7 +607,7 @@ export function CliVersion({ machine, prefix = false }: { machine: Machine; pref
       </span>
       {update && (
         <>
-          <CircleArrowUpIcon aria-hidden className="size-3.5 shrink-0 text-run" />
+          <CircleArrowUpIcon aria-hidden className="size-3.5 shrink-0 text-warn" />
           <span className="sr-only">, update to {update}</span>
         </>
       )}
@@ -635,7 +636,7 @@ export function RunnerUpdateNote({ machine, className }: { machine: Machine; cla
     <span
       className={cn(
         "flex min-w-0 items-center gap-1.5",
-        update.urgent ? "text-run" : "text-muted-foreground",
+        update.urgent ? "text-warn" : "text-muted-foreground",
         className,
       )}
       title={[
@@ -673,7 +674,7 @@ export function MachineHealthNote({
   if (!unhealthy)
     return low === null ? null : (
       <span
-        className={cn("flex min-w-0 items-center gap-1.5 text-run", className)}
+        className={cn("flex min-w-0 items-center gap-1.5 text-warn", className)}
         title="Jobs fail once it fills up. Free up space on it."
       >
         <TriangleAlertIcon aria-hidden className="size-3.5 shrink-0" />
@@ -698,7 +699,7 @@ export function MachineHealthNote({
   const cause = unhealthyCauseText(unhealthy);
 
   return (
-    <span className={cn("flex min-w-0 items-center gap-1.5 text-run", className)}>
+    <span className={cn("flex min-w-0 items-center gap-1.5 text-warn", className)}>
       <TriangleAlertIcon aria-hidden className="size-3.5 shrink-0" />
       <span
         className="truncate"
@@ -882,7 +883,7 @@ export function MachineMenu({
               <BanIcon aria-hidden />
               {isGithub ? (
                 <span className="grid">
-                  <span>Remove from Kinhin Relay…</span>
+                  <span>Remove from {PRODUCT_NAME}…</span>
                   <span className="text-xs text-muted-foreground">Stays registered on GitHub</span>
                 </span>
               ) : (
@@ -1039,7 +1040,7 @@ export function MachineCard({
       {actions.confirming ? (
         <Band tone="missing">
           <span className="min-w-0 truncate text-foreground">
-            {isGithub ? "Remove from Kinhin Relay?" : "Revoke this machine?"}
+            {isGithub ? `Remove from ${PRODUCT_NAME}?` : "Revoke this machine?"}
           </span>
           <span className="flex shrink-0 gap-1">
             <Button
@@ -1188,7 +1189,7 @@ export function FoundCard({
       <div className="mt-auto flex min-h-10 items-center border-t border-dashed px-4 py-2 text-xs">
         <button
           type="button"
-          className="-mx-1 rounded-sm px-1 font-semibold text-go outline-none hover:text-go-hover focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          className="-mx-1 rounded-sm px-1 font-semibold text-brand-text outline-none hover:text-brand-hover focus-visible:ring-[3px] focus-visible:ring-ring/50"
           onClick={onReview}
         >
           {count > FOUND_PREVIEW ? `See all ${count}` : "See details"}

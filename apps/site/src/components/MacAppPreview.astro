@@ -49,14 +49,7 @@ const menuItems: { label: string; key?: string }[] = [
   >
     <div class="mac-bar" aria-hidden="true">
       <span class="mac-bar-icon">
-        <svg viewBox="0 0 36 36">
-          <mask id="mac-bar-head">
-            <path fill="#fff" d="M3 18q0-2.2 2-3.3l5.2-2.8q1.5-.8 3.4-1l11.3-1.3q1.6-.2 3.1.6l4.4 2.3q2.1 1.1 2.1 3.8v11.4q0 2.9-3 3.4l-17.4 2.7q-1.6.2-3-.5l-6.4-3.1Q3 29.4 3 27.6zM12 8l2.3-.8 2.3 6-2.3.8zM7.5 3.5l4.6-2.3 4.6 2.1v4.8l-4.6 2.4-4.6-2.3z" />
-            <path fill="#000" d="M13.1 20.4q0-2.8 2.8-3.3l13.6-2.2q2.7-.4 2.7 2.4v8.8q0 2.5-2.5 3l-13.8 2.2q-2.8.4-2.8-2.4z" />
-            <path stroke="#fff" stroke-width="2.6" stroke-linecap="round" d="M20.3 21.7v4.1m7-5.2v4.1" />
-          </mask>
-          <rect width="36" height="36" mask="url(#mac-bar-head)" />
-        </svg>
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" /></svg>
         <i></i>
       </span>
       <span>Wed 2:44 PM</span>
@@ -117,17 +110,7 @@ const menuItems: { label: string; key?: string }[] = [
 
     <div class="mac-menu" aria-hidden="true">
       <div class="mac-menu-head">
-        <svg class="mac-head-icon" viewBox="0 0 36 36">
-          <g stroke="#174c33" stroke-linejoin="round">
-            <path fill="#174c33" d="m12 8 2.3-.8 2.3 6-2.3.8z" />
-            <path fill="#fff5dc" d="m7.5 3.5 4.6-2.3 4.6 2.1v4.8l-4.6 2.4-4.6-2.3z" />
-            <path fill="#b5d888" stroke="none" d="m8 4 4.1 2 .1 3.8L8 7.9z" />
-            <path fill="#fff5dc" d="M3 18q0-2.2 2-3.3l5.2-2.8q1.5-.8 3.4-1l11.3-1.3q1.6-.2 3.1.6l4.4 2.3q2.1 1.1 2.1 3.8v11.4q0 2.9-3 3.4l-17.4 2.7q-1.6.2-3-.5l-6.4-3.1Q3 29.4 3 27.6z" />
-            <path fill="#b5d888" stroke="none" d="m3.6 17.2 7.8 3.3v10.2q0 1.2.4 2l-7-3.4q-1.2-.6-1.2-1.9z" />
-          </g>
-          <path fill="#06472b" d="M13.1 20.4q0-2.8 2.8-3.3l13.6-2.2q2.7-.4 2.7 2.4v8.8q0 2.5-2.5 3l-13.8 2.2q-2.8.4-2.8-2.4z" />
-          <path stroke="#fff5dc" stroke-width="2.6" stroke-linecap="round" d="M20.3 21.7v4.1m7-5.2v4.1" />
-        </svg>
+        <span class="mac-head-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" /></svg></span>
         <span>
           <b>Kinhin Relay</b>
           <small>Running 1 job, 2 waiting</small>
@@ -175,38 +158,40 @@ const menuItems: { label: string; key?: string }[] = [
 <style>
   /* macOS colors, light and dark, picked by the site theme rather than the visitor's system. */
   .mac-preview {
-    --m-wall: linear-gradient(150deg, #cfeec4 0%, #8fd38a 38%, #3fae5b 72%, #1c7f49 100%);
+    --m-wall: #dfe5f2;
     --m-bg: rgba(246, 246, 246, 0.94);
     --m-window: #ffffff;
     --m-chrome: #ececec;
     --m-ink: #1d1d1f;
-    --m-ink-2: rgba(0, 0, 0, 0.5);
-    --m-ink-3: rgba(0, 0, 0, 0.28);
+    --m-ink-2: rgba(0, 0, 0, 0.6);
+    --m-ink-3: rgba(0, 0, 0, 0.62);
     --m-line: rgba(0, 0, 0, 0.1);
     --m-fill: rgba(0, 0, 0, 0.07);
     --m-stripe: #f4f5f5;
     --m-seg: #ffffff;
     --m-select: #0a63d6;
+    --m-tint: #0a7cff;
     --m-green: #34c759;
     --m-red: #ff3b30;
-    --m-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.45), 0 0 0 0.5px rgba(0, 0, 0, 0.18);
+    --m-shadow: 0 0 0 1px rgba(0, 0, 0, 0.14);
     margin: 0;
   }
   :root[data-theme="dark"] .mac-preview {
-    --m-wall: linear-gradient(150deg, #1d3b2a 0%, #14532f 40%, #0d3b26 75%, #08231a 100%);
+    --m-wall: #070910;
     --m-bg: rgba(40, 40, 42, 0.94);
     --m-window: #1e1e1e;
     --m-chrome: #2b2b2d;
     --m-ink: #f5f5f7;
     --m-ink-2: rgba(255, 255, 255, 0.55);
-    --m-ink-3: rgba(255, 255, 255, 0.3);
+    --m-ink-3: rgba(255, 255, 255, 0.62);
     --m-line: rgba(255, 255, 255, 0.1);
     --m-fill: rgba(255, 255, 255, 0.1);
     --m-stripe: #262627;
     --m-seg: #636366;
+    --m-tint: #0a84ff;
     --m-green: #30d158;
     --m-red: #ff453a;
-    --m-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.8), 0 0 0 0.5px rgba(255, 255, 255, 0.16);
+    --m-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16);
   }
 
   .mac-stage {
@@ -219,9 +204,8 @@ const menuItems: { label: string; key?: string }[] = [
     border: 1px solid var(--line);
     border-radius: 20px;
     background: var(--m-wall);
-    box-shadow: var(--shadow-card);
     color: var(--m-ink);
-    font: 13px/1.3 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif;
+    font: 13px/1.3 -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--sans);
     letter-spacing: -0.003em;
     user-select: none;
   }
@@ -250,13 +234,12 @@ const menuItems: { label: string; key?: string }[] = [
     gap: 1.2em;
     margin: 0 -2em 0.6em;
     padding: 0.25em 1.4em;
-    background: rgba(255, 255, 255, 0.35);
-    backdrop-filter: blur(12px);
-    color: #102016;
+    background: rgba(255, 255, 255, 0.55);
+    color: #1d1d1f;
     font-weight: 500;
   }
   :root[data-theme="dark"] .mac-bar {
-    background: rgba(0, 0, 0, 0.35);
+    background: #0b0e17;
     color: #f5f5f7;
   }
   .mac-bar-icon {
@@ -266,7 +249,7 @@ const menuItems: { label: string; key?: string }[] = [
     width: 2.2em;
     height: 1.6em;
     border-radius: 5px;
-    background: rgba(255, 255, 255, 0.4);
+    background: rgba(0, 0, 0, 0.1);
   }
   :root[data-theme="dark"] .mac-bar-icon {
     background: rgba(255, 255, 255, 0.2);
@@ -274,8 +257,7 @@ const menuItems: { label: string; key?: string }[] = [
   .mac-bar-icon svg {
     width: 1.3em;
     height: 1.3em;
-    fill: currentColor;
-    stroke: none;
+    stroke-width: 2.2;
   }
   .mac-bar-icon i {
     position: absolute;
@@ -386,7 +368,7 @@ const menuItems: { label: string; key?: string }[] = [
     color: #fff;
   }
   .mac-selected small {
-    color: rgba(255, 255, 255, 0.75);
+    color: rgba(255, 255, 255, 0.9);
   }
   .mac-outcome {
     justify-self: center;
@@ -455,7 +437,7 @@ const menuItems: { label: string; key?: string }[] = [
     left: 0;
     min-width: 3px;
     border-radius: inherit;
-    background: var(--m-green);
+    background: var(--m-tint);
   }
   .mac-step .mac-track {
     background: none;
@@ -471,7 +453,6 @@ const menuItems: { label: string; key?: string }[] = [
     padding: 0.4em 0.35em;
     border-radius: 11px;
     background: var(--m-bg);
-    backdrop-filter: blur(24px);
     box-shadow: var(--m-shadow);
   }
   .mac-menu-head {
@@ -480,9 +461,20 @@ const menuItems: { label: string; key?: string }[] = [
     gap: 0.75em;
     padding: 0.5em 0.6em;
   }
-  .mac-stage .mac-head-icon {
-    width: 2.6em;
-    height: 2.6em;
+  .mac-head-icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2.8em;
+    height: 2.8em;
+    border-radius: 0.65em;
+    background: #05060a;
+    color: #3d8bff;
+  }
+  .mac-stage .mac-head-icon svg {
+    width: 1.7em;
+    height: 1.7em;
+    stroke-width: 2;
   }
   .mac-menu-head b {
     display: block;
@@ -511,7 +503,7 @@ const menuItems: { label: string; key?: string }[] = [
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
   }
   .mac-switch.on {
-    background: #0a7cff;
+    background: var(--m-tint);
   }
   .mac-switch.on::after {
     left: auto;

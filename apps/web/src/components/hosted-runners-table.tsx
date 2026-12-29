@@ -181,7 +181,7 @@ function ConnectCell({ id, connected }: { id: string; connected: boolean }) {
   if (connected || id === "github") {
     return (
       <span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
-        <CheckIcon aria-hidden className="size-4 text-emerald-600 dark:text-emerald-400" />
+        <CheckIcon aria-hidden className="size-4 text-pass" />
         Connected
       </span>
     );

@@ -1,3 +1,4 @@
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 import { EMAIL_STYLE, escapeHtml, renderEmailCard, type RenderedEmail } from "./card.ts";
 
 const { INK, LINE, MONO } = EMAIL_STYLE;
@@ -18,7 +19,7 @@ export function renderSignInCodeEmail(ctx: {
       "Someone asked for a code to sign in with this address. It belongs to an account that signs in with GitHub, and GitHub hasn't verified the address, so a code can't open it. Sign in with GitHub instead.";
 
     return renderEmailCard({
-      subject: "Sign in to Kinhin Relay with GitHub",
+      subject: `Sign in to ${PRODUCT_NAME} with GitHub`,
       preheader: "Your account signs in with GitHub.",
       eyebrow: "Sign in",
       title: "Sign in with GitHub",
@@ -31,10 +32,10 @@ export function renderSignInCodeEmail(ctx: {
 
   const code = escapeHtml(ctx.code);
   const use = `Enter this code on the page where you asked for it. It works once, for ${ctx.minutes} minutes.`;
-  const share = "Nobody from Kinhin Relay will ever ask you for this code.";
+  const share = `Nobody from ${PRODUCT_NAME} will ever ask you for this code.`;
 
   return renderEmailCard({
-    subject: `${ctx.code} is your Kinhin Relay sign-in code`,
+    subject: `${ctx.code} is your ${PRODUCT_NAME} sign-in code`,
     preheader: `The code works for ${ctx.minutes} minutes.`,
     eyebrow: "Sign in",
     title: "Your sign-in code",

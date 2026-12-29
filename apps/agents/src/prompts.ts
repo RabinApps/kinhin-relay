@@ -1,5 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 // Example prompts (prompts/list), which clients show as ready-made questions, such as slash
 // commands in Claude Code. Each is one user message that names the tools that answer it, so it
@@ -91,7 +92,7 @@ export function registerPrompts(server: McpServer) {
     },
     () =>
       ask(
-        "Which of my workflows aren't routed through Kinhin Relay yet (list_workflows)? List them busiest first, and tell me how to route the top ones.",
+        `Which of my workflows aren't routed through ${PRODUCT_NAME} yet (list_workflows)? List them busiest first, and tell me how to route the top ones.`,
       ),
   );
 }

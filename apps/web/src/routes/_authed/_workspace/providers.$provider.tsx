@@ -58,6 +58,7 @@ import { rangePhrase, type TimeRange } from "@/lib/time-range";
 import { usePageTitle } from "@/lib/page-title";
 import { useMinute } from "@/lib/use-now";
 import type { JsonObject } from "@kinhin-relay/api-types";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 import { authDisabled } from "@/lib/auth-client";
 
 const rangeParams = rangeSearch(PROVIDER_RANGES, PROVIDER_DEFAULT_RANGE);
@@ -230,7 +231,7 @@ function ProviderView({ first, unused }: { first: ProviderReport; unused: boolea
                 <Workflows report={report} />
               </SectionBoundary>
               <p className="text-xs text-muted-foreground">
-                {costNote(report)} Kinhin Relay reads job timings from GitHub and never sees your
+                {costNote(report)} {PRODUCT_NAME} reads job timings from GitHub and never sees your
                 bill, so costs are estimates at list prices (checked {report.pricesChecked}), before
                 any plan allowance or discount.
               </p>

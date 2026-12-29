@@ -119,7 +119,7 @@ struct WorkspaceSettings: View {
   }
 }
 
-/// The workspace's GitHub avatar, or its first letter on green while there's none, as on the
+/// The workspace's GitHub avatar, or its first letter on blue while there's none, as on the
 /// dashboard.
 private struct WorkspaceMark: View {
   let workspace: MachineWorkspaces.Workspace
@@ -129,10 +129,10 @@ private struct WorkspaceMark: View {
       image.resizable().scaledToFill()
     } placeholder: {
       ZStack {
-        Color(red: 0x06 / 255, green: 0x47 / 255, blue: 0x2B / 255).opacity(0.12)
+        Color.brand.opacity(0.12)
         Text(workspace.name.prefix(1).uppercased())
           .font(.system(size: 11, weight: .bold))
-          .foregroundStyle(Color(red: 0x06 / 255, green: 0x47 / 255, blue: 0x2B / 255))
+          .foregroundStyle(Color.brand)
       }
     }
     .frame(width: 20, height: 20)

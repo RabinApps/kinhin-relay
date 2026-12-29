@@ -3,7 +3,8 @@
 // right of a line.
 
 /** A section's name, such as "Past 7 days". */
-export const RAIL_HEADING = "text-xs font-normal text-muted-foreground";
+export const RAIL_HEADING =
+  "font-mono text-[11.5px] font-medium tracking-[0.1em] text-muted-foreground uppercase";
 
 /** A line under the heading: what it says on the left, a count or an action on the right. */
 export const RAIL_LINE = "flex min-w-0 items-baseline justify-between gap-3 text-sm";

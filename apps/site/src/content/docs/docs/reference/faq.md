@@ -5,7 +5,7 @@ description: Common questions about Kinhin Relay.
 
 ## Is Kinhin Relay free?
 
-Yes. It's open source, and the core routing will stay that way. We plan to add a paid tier later for advanced management, aimed at larger teams. Nothing you set up now will need to change.
+Yes. The core routing code is open source and will stay that way. We plan to add a paid tier later for advanced management, aimed at larger teams. Nothing you set up now will need to change.
 
 ## Do I pay Kinhin Relay for runner minutes?
 
@@ -73,7 +73,7 @@ Only if you share it with **anyone**. A new machine only runs jobs you started.
 
 No. Jobs on your machines use GitHub's own runner, which talks to GitHub directly. See [Data and privacy](/docs/reference/privacy).
 
-## Can I run Kinhin Relay myself?
+## Can I host it myself?
 
 The code is on [GitHub](https://github.com/RabinApps/kinhin-relay). The hosted service at relay.kinhin.dev is the supported way to use it today.
 

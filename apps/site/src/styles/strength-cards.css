@@ -41,7 +41,7 @@
   gap: 2px 8px;
   font-size: 12px;
   font-variant-numeric: tabular-nums;
-  opacity: 0.6;
+  opacity: 0.85;
 }
 @media (max-width: 760px) {
   .int-strength-card > a {

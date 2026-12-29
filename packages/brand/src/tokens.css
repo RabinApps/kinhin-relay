@@ -1,0 +1,63 @@
+/*
+ * Kinhin Relay's colors, from kinhin's website/src/app/globals.css at e08e4e57 and, for passed, needs
+ * attention and failed, its desktop app. The values match COLORS in index.ts, so change both.
+ *
+ * Light is the default. The dashboard turns dark on with class="dark", the site with
+ * data-theme="dark".
+ */
+:root {
+  --brand-bg: #f6f7fb;
+  --brand-bg-deep: #eef0f7;
+  --brand-surface: #ffffff;
+  --brand-surface-2: #edf0f7;
+  --brand-line: #d9dde7;
+  --brand-line-soft: #e6e9f1;
+  --brand-ink: #0b0e14;
+  --brand-ink-2: #2e3545;
+  --brand-mute: #4b5366;
+  --brand-idle: #a0a8b8;
+  --brand-accent: #1d5fe0;
+  --brand-accent-hover: #1850c8;
+  --brand-accent-ink: #ffffff;
+  --brand-accent-text: #1850c8;
+  --brand-pass: #1f7a35;
+  --brand-warn: #b34700;
+  --brand-warn-ink: #ffffff;
+  --brand-fail: #c70014;
+  --brand-accent-soft: rgba(29, 95, 224, 0.08);
+  --brand-accent-edge: rgba(29, 95, 224, 0.35);
+  --brand-pass-soft: rgba(31, 122, 53, 0.08);
+  --brand-pass-edge: rgba(31, 122, 53, 0.35);
+  --brand-warn-soft: rgba(179, 71, 0, 0.08);
+  --brand-warn-edge: rgba(179, 71, 0, 0.35);
+  --brand-sans: "Geist Variable", "Geist", system-ui, sans-serif;
+  --brand-mono: "Geist Mono Variable", "Geist Mono", ui-monospace, monospace;
+}
+
+.dark,
+:root[data-theme="dark"] {
+  --brand-bg: #05060a;
+  --brand-bg-deep: #070910;
+  --brand-surface: #0d1019;
+  --brand-surface-2: #161b28;
+  --brand-line: #1f2433;
+  --brand-line-soft: #161a26;
+  --brand-ink: #eaeef6;
+  --brand-ink-2: #b9c1d3;
+  --brand-mute: #8b93a7;
+  --brand-idle: #4d566b;
+  --brand-accent: #3d8bff;
+  --brand-accent-hover: #5c9dff;
+  --brand-accent-ink: #04060b;
+  --brand-accent-text: #3d8bff;
+  --brand-pass: #30d158;
+  --brand-warn: #ff9f0a;
+  --brand-warn-ink: #1b1303;
+  --brand-fail: #ff6961;
+  --brand-accent-soft: rgba(61, 139, 255, 0.12);
+  --brand-accent-edge: rgba(61, 139, 255, 0.4);
+  --brand-pass-soft: rgba(48, 209, 88, 0.12);
+  --brand-pass-edge: rgba(48, 209, 88, 0.4);
+  --brand-warn-soft: rgba(255, 159, 10, 0.12);
+  --brand-warn-edge: rgba(255, 159, 10, 0.4);
+}

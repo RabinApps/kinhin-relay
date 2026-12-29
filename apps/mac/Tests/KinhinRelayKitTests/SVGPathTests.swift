@@ -21,7 +21,7 @@ final class SVGPathTests: XCTestCase {
     )
   }
 
-  func testReadsEveryPathOfTheRobotHead() {
+  func testReadsEveryPathOfTheRing() {
     for layer in RobotHead.color + RobotHead.template { XCTAssertNotNil(SVGPath.parse(layer.d), layer.d) }
   }
 

@@ -9,6 +9,7 @@ import SiteFooter from "../components/SiteFooter.astro";
 import SiteHeader from "../components/SiteHeader.astro";
 import "../style.css";
 import "../styles/solutions.css";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 interface Props {
   /** The page's <title> and share title, without the site name. */
@@ -27,7 +28,7 @@ const { title, description, path, image, imageAlt } = Astro.props;
 <!doctype html>
 <html lang="en">
   <head>
-    <PageMeta title={`${title} · Kinhin Relay`} {description} {path} {image} {imageAlt}>
+    <PageMeta title={`${title} · ${PRODUCT_NAME}`} {description} {path} {image} {imageAlt}>
       <slot name="head" />
     </PageMeta>
   </head>

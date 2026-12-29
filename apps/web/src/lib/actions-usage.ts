@@ -1,6 +1,7 @@
 import { api } from "./api";
 import { shortDate, utcShortDate } from "./time-zone";
 import { count, exact } from "./utils";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 // Each connected GitHub account's Actions minutes this billing cycle, read from GitHub billing
 // (#116, GET /api/usage/actions). Per account, never pooled: each has its own included quota. The
@@ -84,21 +85,21 @@ export function unavailableText(account: AccountUsage): string | null {
     case null:
       return null;
     case "enterprise":
-      return "This org shares its enterprise's minutes, which GitHub only reports to the enterprise. An enterprise owner can install Kinhin Relay on the enterprise to share them.";
+      return `This org shares its enterprise's minutes, which GitHub only reports to the enterprise. An enterprise owner can install ${PRODUCT_NAME} on the enterprise to share them.`;
     case "enterprise_permission":
-      return `GitHub refused to share ${account.enterprise ?? "the enterprise"}'s billing. An enterprise owner needs to accept Kinhin Relay's enterprise billing permission.`;
+      return `GitHub refused to share ${account.enterprise ?? "the enterprise"}'s billing. An enterprise owner needs to accept ${PRODUCT_NAME}'s enterprise billing permission.`;
     case "missing_permission":
       return account.accountType === "Organization"
-        ? "GitHub refused to share this org's billing. Install the Kinhin Relay Spend App on the org to share it."
-        : `GitHub refused to share ${account.accountLogin}'s billing. ${account.accountLogin} needs to sign out of Kinhin Relay and sign in again to approve the App's Plan permission.`;
+        ? `GitHub refused to share this org's billing. Install the ${PRODUCT_NAME} Spend App on the org to share it.`
+        : `GitHub refused to share ${account.accountLogin}'s billing. ${account.accountLogin} needs to sign out of ${PRODUCT_NAME} and sign in again to approve the App's Plan permission.`;
     case "sign_in_needed":
-      return `GitHub only shows a personal account's minutes to its owner. ${account.accountLogin} needs to be a member of this workspace and sign in to Kinhin Relay again.`;
+      return `GitHub only shows a personal account's minutes to its owner. ${account.accountLogin} needs to be a member of this workspace and sign in to ${PRODUCT_NAME} again.`;
     case "unknown_plan":
-      return `Kinhin Relay doesn't know the included minutes for the ${account.plan ?? "account's"} plan, so a minutes limit can't judge it.`;
+      return `${PRODUCT_NAME} doesn't know the included minutes for the ${account.plan ?? "account's"} plan, so a minutes limit can't judge it.`;
     case "not_read_yet":
-      return "Not read yet. Kinhin Relay reads billing every 15 minutes.";
+      return `Not read yet. ${PRODUCT_NAME} reads billing every 15 minutes.`;
     case "error":
-      return "Couldn't read billing from GitHub. Kinhin Relay tries again every 15 minutes.";
+      return `Couldn't read billing from GitHub. ${PRODUCT_NAME} tries again every 15 minutes.`;
   }
 }
 

@@ -8,6 +8,7 @@ import * as Effect from "effect/Effect";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
+import { productNameDefine } from "@kinhin-relay/brand/define";
 import { type DeployConfig, deployConfig } from "./config.ts";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
@@ -262,6 +263,11 @@ export const kinhinRelay = Effect.gen(function* () {
   const dev = yield* ALCHEMY_DEV.pipe(Effect.orDie);
   const prefix = `kinhin-relay-${stage}`;
   const dashboardUrl = dashboardOrigin(config, dev);
+  // Writes the deploy's product name into each Worker's code (packages/brand). The dashboard and
+  // site builds read it from the environment (apps/web/vite.config.ts, apps/site/astro.config.mjs),
+  // so a name from an env file has to reach them there too.
+  const build = { input: { transform: { define: productNameDefine(config.productName) } } };
+  process.env.KINHIN_RELAY_PRODUCT_NAME = config.productName;
 
   const db = yield* Cloudflare.D1.Database("db", {
     name: prefix,
@@ -308,6 +314,7 @@ export const kinhinRelay = Effect.gen(function* () {
 
   const webhooks = yield* Cloudflare.Worker("webhooks", {
     name: `${prefix}-webhooks`,
+    build,
     main: app("apps/webhooks/src/index.ts"),
     compatibility: COMPATIBILITY,
     observability: OBSERVABILITY,
@@ -322,6 +329,7 @@ export const kinhinRelay = Effect.gen(function* () {
 
   const api = yield* Cloudflare.Worker("api", {
     name: `${prefix}-api`,
+    build,
     main: app("apps/api/src/index.ts"),
     compatibility: COMPATIBILITY,
     observability: OBSERVABILITY,
@@ -405,6 +413,7 @@ export const kinhinRelay = Effect.gen(function* () {
 
   const agents = yield* Cloudflare.Worker("agents", {
     name: `${prefix}-agents`,
+    build,
     main: app("apps/agents/src/index.ts"),
     compatibility: COMPATIBILITY,
     observability: OBSERVABILITY,

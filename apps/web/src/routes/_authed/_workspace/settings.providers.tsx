@@ -192,7 +192,7 @@ function ProviderCard({
         </CardTitle>
         {connected && (
           <span className="flex items-center gap-1 text-sm text-muted-foreground">
-            <CheckIcon aria-hidden className="size-4 text-go" />
+            <CheckIcon aria-hidden className="size-4 text-pass" />
             Connected
           </span>
         )}
@@ -247,7 +247,7 @@ function ProviderCard({
               <button
                 type="button"
                 onClick={() => setKeyOpen(true)}
-                className="inline-flex w-fit items-center gap-0.5 text-xs text-go hover:text-go-hover"
+                className="inline-flex w-fit items-center gap-0.5 text-xs text-brand-text hover:text-brand-hover"
               >
                 Use {/^[aeiou]/i.test(billing.token) ? "an" : "a"} {billing.token} instead
                 <ChevronRightIcon aria-hidden className="size-3" />
@@ -441,7 +441,7 @@ function TokenForm({
           href={billing.tokenUrl}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex items-center gap-0.5 text-go hover:text-go-hover"
+          className="inline-flex items-center gap-0.5 text-brand-text hover:text-brand-hover"
         >
           Open {name}
           <ArrowUpRightIcon aria-hidden className="size-3" />
@@ -518,7 +518,7 @@ function FreeMinutes({
   const label = RUNNER_LABELS[provider];
 
   const router = (text: string) => (
-    <Link to="/router" className="text-go hover:text-go-hover">
+    <Link to="/router" className="text-brand-text hover:text-brand-hover">
       {text}
     </Link>
   );

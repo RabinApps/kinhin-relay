@@ -1,5 +1,5 @@
-/// Reads the `d` of an SVG path, so the app can draw the robot head from the same paths as the
-/// site's `runner-head.svg`. Covers M, L, H, V, Q, C and Z, absolute and relative.
+/// Reads the `d` of an SVG path, so the app can draw its ring from paths. Covers M, L, H, V, Q, C
+/// and Z, absolute and relative.
 public enum SVGPath {
   public struct Point: Equatable, Sendable {
     public var x: Double

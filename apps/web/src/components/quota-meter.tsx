@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
 
 /**
- * A thin bar of minutes used against a quota: green, amber from 80%, and `over` (GitHub billing
+ * A thin bar of minutes used against a quota: blue, amber from 80%, and `over` (GitHub billing
  * overage) red. Used for GitHub's included minutes and Blacksmith's and Groundbox's free minutes.
  * `projected` adds a faint stretch out to where the cycle is headed at its pace, red when that
  * passes the quota.
@@ -36,7 +36,7 @@ export function QuotaMeter({
           aria-hidden
           className={cn(
             "absolute inset-y-0 left-0 rounded-full",
-            projected > quota ? "bg-destructive/30" : "bg-go/25",
+            projected > quota ? "bg-destructive/30" : "bg-brand/25",
           )}
           style={{ width: width(projected) }}
         />
@@ -44,7 +44,7 @@ export function QuotaMeter({
       <div
         className={cn(
           "relative h-full rounded-full",
-          over ? "bg-destructive" : share >= 0.8 ? "bg-run" : "bg-go",
+          over ? "bg-destructive" : share >= 0.8 ? "bg-warn" : "bg-brand",
         )}
         style={{ width: `${Math.min(100, Math.max(share * 100, used ? 1 : 0))}%` }}
       />

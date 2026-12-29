@@ -10,7 +10,7 @@ const File = lazy(() => import("@pierre/diffs/react").then((m) => ({ default: m.
 // Use the dashboard's code-well background instead of the theme's, and give the code room
 // from the frame's edges.
 const BASE_CSS =
-  ":host{--diffs-light-bg:var(--rr-bg-deep);--diffs-dark-bg:var(--rr-bg-deep)}" +
+  ":host{--diffs-light-bg:var(--brand-bg-deep);--diffs-dark-bg:var(--brand-bg-deep)}" +
   "[data-code]{padding:10px 12px}";
 
 /**
@@ -57,7 +57,7 @@ export function CodeBlock({
   return (
     <div
       className={cn(
-        "overflow-hidden rounded-md border border-border/60 bg-[var(--rr-bg-deep)] font-mono leading-relaxed",
+        "overflow-hidden rounded-md border border-border/60 bg-[var(--brand-bg-deep)] font-mono leading-relaxed",
         className,
       )}
       style={style}
@@ -66,7 +66,7 @@ export function CodeBlock({
         fallback={
           <pre
             className={cn(
-              "px-3 py-2.5 text-[var(--rr-ink-2)]",
+              "px-3 py-2.5 text-[var(--brand-ink-2)]",
               wrap ? "whitespace-pre-wrap [overflow-wrap:anywhere]" : "overflow-x-auto",
             )}
           >

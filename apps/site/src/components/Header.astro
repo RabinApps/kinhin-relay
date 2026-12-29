@@ -1,9 +1,9 @@
 ---
 /*
  * Docs header: the landing page's header instead of Starlight's. Search lives at the top of the
- * sidebar (Sidebar.astro). Starlight has its own mobile menu, so the header's is left out.
+ * sidebar (Sidebar.astro). Phones get Starlight's own menu, so theme.css hides the header's there.
  */
 import SiteHeader from "./SiteHeader.astro";
 ---
 
-<SiteHeader menu={false} />
+<SiteHeader />

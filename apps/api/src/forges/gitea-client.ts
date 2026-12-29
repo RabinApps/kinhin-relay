@@ -1,3 +1,4 @@
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 // The client Gitea and Forgejo share. Forgejo began as a copy of Gitea and still has the same
 // repositories, webhooks, runner registration and runner protocol. They differ in how waiting jobs
 // are listed, which each one passes in as its GiteaVariant.
@@ -392,7 +393,7 @@ async function finish(
 
   const lines = failed
     ? answer.error.split(/\r?\n/).map((line) => `::error::${line}`)
-    : [`Kinhin Relay picked the runner ${answer.runner}`];
+    : [`${PRODUCT_NAME} picked the runner ${answer.runner}`];
 
   const result: TaskResult = failed ? "RESULT_FAILURE" : "RESULT_SUCCESS";
   const skipped: StepEnd = { result: "RESULT_SKIPPED", logLines: 0 };

@@ -75,6 +75,7 @@ import { providerInfo } from "@/lib/provider-catalog";
 import { previewRoute, type StepVerdict } from "@/lib/route-preview";
 import { saveRunnerOrder } from "@/lib/runner-order";
 import { cn } from "@/lib/utils";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 type SaveStatus =
   | { kind: "idle" }
@@ -325,7 +326,7 @@ export function RunnerOrderEditor({
         <div
           className={cn(
             "sticky bottom-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-secondary px-4 py-2.5 shadow-lg",
-            dirty ? "border-go-edge" : "border-border",
+            dirty ? "border-brand-edge" : "border-border",
           )}
         >
           <span role="status" className="text-sm">
@@ -437,23 +438,25 @@ function limitAvailability(accounts: AccountUsage[]): LimitAvailability {
   const reasons = new Set(accounts.map((account) => account.reason));
 
   if (reasons.has("missing_permission"))
-    return blocked("Install Kinhin Relay Spend to share your org's billing.");
+    return blocked(`Install ${PRODUCT_NAME} Spend to share your org's billing.`);
 
   if (reasons.has("sign_in_needed"))
     return blocked("Sign in again to share your account's minutes.");
 
-  if (reasons.has("enterprise")) return blocked("Needs Kinhin Relay on your enterprise.");
+  if (reasons.has("enterprise")) return blocked(`Needs ${PRODUCT_NAME} on your enterprise.`);
 
   if (reasons.has("enterprise_permission"))
-    return blocked("Your enterprise needs to accept Kinhin Relay's billing permission.");
+    return blocked(`Your enterprise needs to accept ${PRODUCT_NAME}'s billing permission.`);
 
   if (reasons.has("not_read_yet")) return blocked("Waiting for the first minutes reading.", false);
 
   return blocked("Your GitHub plan's minutes aren't known.");
 }
 
-/** The order's columns: drag grip, runner, usage this month, spend cap, options. */
-const GRID = "grid-cols-[1.25rem_minmax(9rem,1fr)_minmax(9rem,14rem)_6.5rem_1.5rem]";
+/** The order's columns: drag grip, runner, usage this month, spend cap, options. On phones, usage
+ * takes a line of its own under the runner. */
+const GRID =
+  "grid-cols-[1.25rem_minmax(0,1fr)_auto_1.5rem] sm:grid-cols-[1.25rem_minmax(9rem,1fr)_minmax(9rem,14rem)_6.5rem_1.5rem]";
 
 /** The order's column headings, once over the rows. */
 function StepHeader() {
@@ -461,13 +464,13 @@ function StepHeader() {
     <div
       aria-hidden
       className={cn(
-        "grid items-center gap-3 border-b px-3 py-2 text-xs text-muted-foreground",
+        "grid items-center gap-3 border-b px-3 py-2.5 font-mono text-[11.5px] font-medium tracking-[0.1em] text-muted-foreground uppercase",
         GRID,
       )}
     >
       <span />
       <span>Runner</span>
-      <span>Usage</span>
+      <span className="max-sm:hidden">Usage</span>
       <span>Spend cap</span>
       <span />
     </div>
@@ -562,18 +565,25 @@ function StepRow({
       className={cn("relative grid bg-card", isDragging && "z-10 shadow-lg ring-1 ring-ring/40")}
     >
       {handoff && (
-        <div className="flex items-center gap-1.5 border-b bg-muted/40 py-1 pl-[3.25rem] text-[11.5px] text-muted-foreground">
+        <div className="flex items-center gap-1.5 border-b bg-muted/40 py-1.5 pl-[3.25rem] text-[13px] text-muted-foreground">
           <ArrowDownIcon aria-hidden className="size-3" />
           {handoff}
         </div>
       )}
-      <div className={cn("grid items-center gap-3 px-3 py-2.5", GRID)}>
+      <div
+        className={cn(
+          "grid items-center gap-3 px-3 py-3",
+          GRID,
+          // Where the next job goes.
+          verdict?.state === "next" && "bg-brand-soft shadow-[inset_3px_0_0_var(--brand-accent)]",
+        )}
+      >
         {editable ? (
           <button
             ref={setActivatorNodeRef}
             type="button"
             aria-label={`Drag ${label} to reorder`}
-            className="flex size-5 cursor-grab touch-none items-center justify-center rounded text-[var(--rr-idle)] hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none active:cursor-grabbing"
+            className="flex size-5 cursor-grab touch-none items-center justify-center rounded text-[var(--brand-idle)] hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none active:cursor-grabbing"
             {...attributes}
             {...listeners}
           >
@@ -583,22 +593,25 @@ function StepRow({
           <span className="text-center font-mono text-xs text-muted-foreground">{index + 1}</span>
         )}
         <div className={cn("flex min-w-0 items-center gap-2.5", step.skipped && "opacity-60")}>
-          <ProviderMark provider={step.key} />
+          <ProviderMark
+            provider={step.key}
+            className="size-8 rounded-lg [&_svg]:max-h-[18px] [&_svg]:max-w-[18px]"
+          />
           <div className="grid min-w-0">
-            <h2 className="truncate text-sm font-medium">{label}</h2>
+            <h2 className="truncate text-[15px] font-medium">{label}</h2>
             {verdict?.state === "next" ? (
-              <span className="text-[11.5px] whitespace-nowrap text-go">Next job</span>
+              <span className="text-[13px] whitespace-nowrap text-brand-text">Next job</span>
             ) : skip !== null ? (
               <span
                 title={verdict?.reason || undefined}
-                className="truncate text-[11.5px] text-[var(--rr-run)]"
+                className="truncate text-[13px] text-[var(--brand-warn)]"
               >
                 {skip}
               </span>
             ) : null}
           </div>
         </div>
-        <div className="flex min-w-0 items-center gap-2">
+        <div className="flex min-w-0 items-center gap-2 max-sm:order-last max-sm:col-span-3 max-sm:col-start-2">
           <UsageCell step={step} account={account} machines={machines} free={free} spend={spend} />
         </div>
         <div className="min-w-0">
@@ -662,14 +675,17 @@ function StepRow({
             <p className="flex items-start gap-1.5">
               <TriangleAlertIcon
                 aria-hidden
-                className="mt-px size-3.5 shrink-0 text-[var(--rr-run)]"
+                className="mt-px size-3.5 shrink-0 text-[var(--brand-warn)]"
               />
               <span>
                 {warning?.text ?? unapplied}
                 {warning?.setUp && (
                   <>
                     {" "}
-                    <Link to="/settings/providers" className="text-go hover:text-go-hover">
+                    <Link
+                      to="/settings/providers"
+                      className="text-brand-text hover:text-brand-hover"
+                    >
                       {warning.setUp}
                     </Link>
                   </>
@@ -760,8 +776,8 @@ function Track({
   used: number;
   of: number;
   label: string;
-  /** "go" for busy job slots, which are good news rather than a cap closing in. */
-  tone?: "usage" | "go";
+  /** "slots" for busy job slots, which are good news rather than a cap closing in. */
+  tone?: "usage" | "slots";
 }) {
   const share = of > 0 ? used / of : 1;
 
@@ -774,11 +790,7 @@ function Track({
       <div
         className={cn(
           "absolute inset-y-0 left-0 rounded-full",
-          tone === "go"
-            ? "bg-go"
-            : share >= WARN_AT
-              ? "bg-[var(--rr-run)]"
-              : "bg-muted-foreground/70",
+          tone === "slots" ? "bg-brand" : share >= WARN_AT ? "bg-[var(--brand-warn)]" : "bg-brand",
         )}
         style={{ width: `${Math.min(100, share * 100)}%` }}
       />
@@ -885,7 +897,7 @@ function UsageCell({
       return (
         <Link
           to="/settings/providers"
-          className="text-xs whitespace-nowrap text-go hover:text-go-hover"
+          className="text-xs whitespace-nowrap text-brand-text hover:text-brand-hover"
         >
           Connect to count minutes
         </Link>
@@ -938,7 +950,7 @@ function Slots({ machines, runners }: { machines: Machine[] | null; runners?: Ma
                 key={i}
                 className={cn(
                   "size-2 rounded-[2px]",
-                  i < running ? "bg-go" : "border border-muted-foreground/50",
+                  i < running ? "bg-brand" : "border border-brand/55",
                 )}
               />
             ))}
@@ -1182,7 +1194,7 @@ function CapMenu({
       className={cn(
         "rounded-md border px-2 py-0.5 text-xs disabled:pointer-events-none disabled:opacity-50",
         on
-          ? "border-go-edge bg-go-soft text-go"
+          ? "border-brand-edge bg-brand-soft text-brand-text"
           : "text-muted-foreground hover:bg-accent hover:text-foreground",
       )}
     >
@@ -1265,7 +1277,7 @@ function CapMenu({
         <span className="text-xs text-muted-foreground">
           {options.zero.blocked}{" "}
           {options.zero.setUp && (
-            <Link to={options.zero.setUp} className="text-go hover:text-go-hover">
+            <Link to={options.zero.setUp} className="text-brand-text hover:text-brand-hover">
               Set up
             </Link>
           )}

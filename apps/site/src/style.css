@@ -8,17 +8,26 @@
   box-sizing: border-box;
 }
 html {
+  background: var(--bg);
   scroll-behavior: smooth;
   scroll-padding-top: 88px;
   -webkit-text-size-adjust: 100%;
 }
 body {
   margin: 0;
-  background: var(--bg);
   color: var(--ink);
-  font: 400 17px/1.6 var(--sans);
+  font: 400 16.5px/1.64 var(--sans);
   -webkit-font-smoothing: antialiased;
-  overflow-x: hidden;
+  overflow-x: clip;
+}
+/* The page grid: two hairlines per 56px tile, as an SVG, on the page background. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--grid);
+  pointer-events: none;
 }
 h1,
 h2,
@@ -51,7 +60,7 @@ button {
   color: inherit;
 }
 :focus-visible {
-  outline: 2px solid var(--go);
+  outline: 2px solid var(--accent);
   outline-offset: 3px;
   border-radius: 6px;
 }
@@ -80,7 +89,7 @@ button {
   color: var(--mute);
 }
 .hl {
-  color: var(--go-text);
+  color: var(--accent-text);
 }
 
 /* ---------- Hero ---------- */
@@ -92,38 +101,37 @@ button {
   padding-top: clamp(32px, 5vw, 56px);
   text-align: center;
 }
-.mascot {
-  width: clamp(112px, 12vw, 150px);
-  height: auto;
-  margin-bottom: 18px;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .mascot {
-    animation: jog 1.6s ease-in-out infinite;
-  }
-}
-@keyframes jog {
-  50% {
-    transform: translateY(-6px);
-  }
-}
+/* A small pill above a headline. */
 .eyebrow {
-  color: var(--ink-2);
-  font-size: 15px;
-  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  padding: 5px 14px;
+  border: 1px solid var(--accent-edge);
+  border-radius: 99px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font: 500 12px/1.6 var(--mono);
+}
+.eyebrow i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
 }
 .hero h1 {
   margin-top: 18px;
-  font-size: clamp(42px, 6vw, 76px);
-  line-height: 1.02;
-  letter-spacing: -0.04em;
+  font-size: clamp(38px, 5vw, 60px);
+  line-height: 1.1;
+  letter-spacing: -0.05em;
 }
 .lede {
-  max-width: 780px;
-  margin-top: 20px;
-  color: var(--ink-2);
-  font-size: clamp(17px, 1.6vw, 20px);
-  line-height: 1.55;
+  max-width: 740px;
+  margin-top: 22px;
+  color: var(--mute);
+  font-size: clamp(17px, 1.4vw, 18px);
+  line-height: 1.61;
 }
 .hero-actions {
   display: flex;
@@ -138,7 +146,8 @@ button {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  padding: 13px 16px;
+  min-height: 48px;
+  padding: 10px 16px;
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--raised);
@@ -154,7 +163,7 @@ button {
 }
 .cmd:hover,
 .cmd.copied {
-  border-color: var(--go-edge);
+  border-color: var(--accent-edge);
 }
 .hero-note {
   margin-top: 14px;
@@ -168,7 +177,7 @@ button {
   color: var(--ink-2);
   cursor: pointer;
   text-decoration: underline;
-  text-decoration-color: var(--go-edge);
+  text-decoration-color: var(--accent-edge);
   text-underline-offset: 3px;
 }
 .link-btn code {
@@ -180,9 +189,8 @@ button {
 
 .label {
   color: var(--mute);
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
+  font: 500 11.5px/1.6 var(--mono);
+  letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 .stage {
@@ -201,11 +209,22 @@ button {
   flex-direction: column;
   gap: 14px;
 }
+/* Terminals are dark in both themes, so the colors inside them switch to the code ones. */
+.term,
+.sol-code,
+.pp-diff {
+  --ink: var(--code-ink);
+  --mute: var(--code-mute);
+  --line-soft: var(--code-line);
+  --pass: var(--code-pass);
+  --fail: var(--code-fail);
+  --accent-text: var(--code-accent);
+  color: var(--ink);
+}
 .term {
   border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--bg-deep);
-  box-shadow: var(--shadow-card);
+  border-radius: 12px;
+  background: var(--code);
 }
 .term-bar {
   padding: 9px 16px;
@@ -267,9 +286,8 @@ button {
     background 0.3s;
 }
 .lane.on {
-  border-color: var(--go-edge);
+  border-color: var(--accent-edge);
   background: var(--raised);
-  box-shadow: var(--shadow-on);
 }
 .lane-name {
   display: flex;
@@ -298,7 +316,7 @@ button {
   text-align: right;
 }
 .lane.on .lane-state {
-  color: var(--go-text);
+  color: var(--accent-text);
   font-weight: 700;
 }
 .lane-up {
@@ -322,7 +340,7 @@ button {
   stroke-linejoin: round;
 }
 .lane-up:hover:not(:disabled) {
-  border-color: var(--go-edge);
+  border-color: var(--accent-edge);
 }
 .lane-up:disabled {
   opacity: 0.35;
@@ -335,9 +353,7 @@ button {
 }
 @keyframes took {
   from {
-    box-shadow:
-      0 0 0 6px var(--go-soft),
-      var(--shadow-on);
+    box-shadow: 0 0 0 6px var(--accent-soft);
   }
 }
 
@@ -346,26 +362,29 @@ button {
 .section {
   padding-top: clamp(72px, 9vw, 112px);
 }
+/* A section label: "// WORKS WITH". The slashes are drawn, so screen readers skip them. */
 .kicker {
-  color: var(--ink-2);
-  font-size: 13px;
-  font-weight: 700;
+  color: var(--accent-text);
+  font: 500 12.5px/1.6 var(--mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
+}
+.kicker::before {
+  content: "// " / "";
 }
 .section h2 {
   margin-top: 18px;
   text-wrap: balance;
-  font-size: clamp(32px, 3.6vw, 50px);
-  line-height: 1.06;
-  letter-spacing: -0.035em;
+  font-size: clamp(30px, 3vw, 38px);
+  line-height: 1.16;
+  letter-spacing: -0.04em;
 }
 .section h2 .hl {
   display: block;
 }
 .body {
-  margin-top: 18px;
-  color: var(--ink-2);
+  margin-top: 14px;
+  color: var(--mute);
 }
 .split-head {
   display: grid;
@@ -447,12 +466,11 @@ button {
   flex-direction: column;
   gap: 6px;
 }
-.bento-cta .btn-go {
+.bento-cta .btn-primary {
   gap: 8px;
 }
 .bento-cta .cmd {
   justify-content: center;
-  padding: 13px 16px;
 }
 .bento-cta small {
   color: var(--mute);
@@ -516,7 +534,7 @@ button {
 .brand-card-text strong {
   display: block;
   font-size: 30px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.05;
   letter-spacing: -0.03em;
 }
@@ -526,10 +544,10 @@ button {
   font-size: 14px;
   font-weight: 600;
   line-height: 1.35;
-  opacity: 0.72;
+  opacity: 0.85;
 }
 .bento-more a:hover {
-  border-color: var(--go-edge);
+  border-color: var(--accent-edge);
 }
 .bento-plan img {
   margin-bottom: 10px;
@@ -581,7 +599,7 @@ button {
   line-height: 1.25;
 }
 .bento-more-link {
-  color: var(--go-text);
+  color: var(--accent-text);
   font-size: 14px;
   font-weight: 600;
 }
@@ -605,7 +623,7 @@ button {
   align-items: center;
   gap: 8px;
   margin-top: 20px;
-  color: var(--go-text);
+  color: var(--accent-text);
   font-weight: 600;
   text-decoration: none;
 }
@@ -665,13 +683,12 @@ button {
   font-size: 13px;
   text-align: right;
 }
-.mini-lane .go {
-  color: var(--go-text);
+.mini-lane .on {
+  color: var(--accent-text);
   font-weight: 600;
 }
 .mini-lane.moving {
-  border: 2px dashed var(--go);
-  box-shadow: var(--shadow-card);
+  border: 2px dashed var(--accent);
   transform: rotate(-1deg);
 }
 .mini-lanes + .panel-note {
@@ -714,7 +731,7 @@ button {
   width: 74%;
   height: 100%;
   border-radius: 5px;
-  background: var(--run);
+  background: var(--accent);
 }
 .meter-fill.armed {
   width: 0;
@@ -738,11 +755,11 @@ button {
   color: var(--mute);
   font-size: 13px;
 }
-.run {
-  color: var(--run-text);
+.warn-text {
+  color: var(--warn);
 }
-.go-text {
-  color: var(--go-text);
+.pass-text {
+  color: var(--pass);
 }
 .connect-panel {
   display: flex;
@@ -758,11 +775,11 @@ button {
   height: 8px;
   border-radius: 50%;
 }
-.go-dot {
-  background: var(--go);
+.pass-dot {
+  background: var(--pass);
 }
-.run-dot {
-  background: var(--run);
+.warn-dot {
+  background: var(--warn);
 }
 .times {
   overflow: hidden;
@@ -829,7 +846,7 @@ button {
 .checks code {
   flex: none;
   margin-left: auto;
-  color: var(--go-text);
+  color: var(--mute);
   font-size: 12px;
 }
 
@@ -877,7 +894,7 @@ button {
   opacity: 0.85;
 }
 .trace .wait .trace-track i {
-  background: var(--run);
+  background: var(--warn);
   opacity: 1;
 }
 .trace code {
@@ -932,78 +949,67 @@ button {
 }
 .close {
   display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 56px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 32px 56px;
   align-items: center;
-  overflow: hidden;
-  padding: clamp(28px, 5vw, 64px);
-  border-radius: 28px;
-  background: var(--mascot-green);
-  color: #03200d;
+  padding: clamp(24px, 4vw, 48px);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--raised);
 }
 .close h2 {
-  margin: 0;
+  margin-top: 14px;
+  font-size: clamp(26px, 2.4vw, 34px);
 }
-.close-copy > p {
+.close-copy > p:last-child {
+  max-width: 46ch;
   margin-top: 12px;
-  color: #0b3d1a;
-  font-size: 18px;
+  color: var(--mute);
 }
 .steps {
   display: grid;
-  gap: 16px;
-  max-width: 560px;
-  margin-top: 28px;
-  padding: 0;
-  list-style: none;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
 }
 .step-label {
   display: block;
-  color: #0b3d1a;
-  font-size: 15px;
-  font-weight: 700;
-}
-.steps .instruction {
-  margin-top: 8px;
+  color: var(--ink-2);
+  font-size: 14.5px;
+  font-weight: 500;
 }
 .instruction {
   display: flex;
   align-items: center;
   gap: 14px;
-  max-width: 560px;
-  margin-top: 28px;
-  padding: 12px 12px 12px 18px;
-  border-radius: 14px;
-  background: #ffffff;
-  box-shadow: 0 30px 60px -30px rgba(3, 32, 13, 0.55);
+  margin-top: 8px;
+  padding: 8px 8px 8px 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--code);
+  color: var(--code-ink);
 }
 .instruction code {
   flex: 1;
-  color: #0e1a11;
-  font-size: 16px;
+  min-width: 0;
+  font-size: 14px;
 }
 .instruction .mute {
-  color: #677269;
+  color: var(--code-mute);
 }
 .copy-btn {
   flex: none;
-  padding: 12px 16px;
+  min-width: 68px;
+  padding: 9px 14px;
   border: 0;
-  border-radius: 9px;
-  background: #03200d;
-  color: #eafbe9;
-  font-size: 15px;
-  font-weight: 700;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 14px;
+  font-weight: 500;
   cursor: pointer;
 }
 .copy-btn:hover {
-  background: #0b3d1a;
-}
-.close-mascot {
-  width: 230px;
-  height: auto;
-  margin-bottom: calc(-1 * clamp(28px, 5vw, 64px));
-  align-self: end;
+  background: var(--accent-hover);
 }
 
 /* Dark brand tiles need an edge to stand off the dark page. */
@@ -1011,115 +1017,6 @@ button {
   :is(img[src$="/github.svg"], img[src$="/depot.svg"], img[src$="/runs-on.svg"]) {
   border-radius: 24%;
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18);
-}
-
-/* ---------- Footer ---------- */
-
-.site-footer {
-  border-top: 1px solid var(--line-soft);
-}
-.footer-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.6fr) repeat(5, minmax(0, 1fr));
-  gap: 32px 24px;
-  padding-block: 48px 56px;
-}
-.footer-brand p {
-  max-width: 260px;
-  margin-top: 12px;
-  color: var(--mute);
-  font-size: 14px;
-}
-.footer-brand p + p {
-  margin-top: 4px;
-}
-.footer-title {
-  color: var(--ink);
-  font-size: 13px;
-  font-weight: 700;
-}
-/* A second heading in the same column, such as Guides under Solutions. */
-ul + .footer-title {
-  margin-top: 28px;
-}
-.footer-grid ul {
-  display: grid;
-  gap: 10px;
-  margin-top: 14px;
-  font-size: 14px;
-}
-.footer-grid a {
-  color: var(--ink-2);
-  text-decoration: none;
-}
-.footer-grid a:hover,
-.footer-grid a[aria-current="page"] {
-  color: var(--ink);
-}
-.footer-brand a.brand {
-  color: var(--ink);
-}
-.footer-status {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: fit-content;
-  margin-top: 16px;
-  font-size: 14px;
-}
-.footer-status .status-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--go);
-}
-.footer-status[data-state="degraded"] .status-dot,
-.footer-status[data-state="maintenance"] .status-dot {
-  background: var(--run);
-}
-.footer-status[data-state="downtime"] .status-dot {
-  background: #e5484d;
-}
-.footer-status:not([data-state="operational"]) {
-  color: var(--ink);
-}
-.footer-x {
-  display: inline-flex;
-  margin-top: 12px;
-}
-.footer-x svg {
-  width: 18px;
-  height: 18px;
-  fill: currentColor;
-}
-.footer-badges {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-top: -24px;
-  padding-bottom: 48px;
-}
-.footer-badges a {
-  display: inline-flex;
-}
-.footer-badges img {
-  height: 40px;
-  width: auto;
-}
-.footer-badges .badge-dark,
-:root[data-theme="dark"] .footer-badges .badge-light {
-  display: none;
-}
-:root[data-theme="dark"] .footer-badges .badge-dark {
-  display: block;
-}
-@media (max-width: 860px) {
-  .footer-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .footer-brand {
-    grid-column: 1 / -1;
-  }
 }
 
 /* ---------- What's new ---------- */
@@ -1209,10 +1106,7 @@ ul + .footer-title {
     order: 1;
   }
   .close {
-    grid-template-columns: 1fr;
-  }
-  .close-mascot {
-    display: none;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 @media (max-width: 640px) {
@@ -1302,7 +1196,7 @@ ul + .footer-title {
     font-size: 12px;
   }
   .checks span,
-  .mini-lane span:not(.go) {
+  .mini-lane span:not(.on) {
     display: none;
   }
   /* One line per command: a tighter box and a smaller font, scrolling if a command is still too long. */

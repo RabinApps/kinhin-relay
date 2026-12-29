@@ -8,6 +8,7 @@ import type {
   ActivityResult,
 } from "@/lib/activity";
 import { relayInputs } from "@kinhin-relay/runner-order";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 /** The Activity log's example entries, narrowed as the API would by `query`. */
 export function sampleActivityPage(query: ActivityQuery): ActivityPage {
@@ -23,7 +24,7 @@ export function sampleActivityPage(query: ActivityQuery): ActivityPage {
     private: true,
     runId: id * 10,
     runAttempt: 1,
-    workflow: "Kinhin Relay dev",
+    workflow: `${PRODUCT_NAME} dev`,
     name: "test",
     runner: { type: "github", label: "ubuntu-latest" },
     walk: null,
@@ -164,7 +165,7 @@ export function sampleActivityPage(query: ActivityQuery): ActivityPage {
       type: "settings.job_size",
       data: {
         repository: "kinhin-relay/kinhin-relay-ci-tests",
-        workflow: "Kinhin Relay dev",
+        workflow: `${PRODUCT_NAME} dev`,
         job: "test",
         size: 8,
         first: "machine",
@@ -214,7 +215,7 @@ export function sampleActivityPage(query: ActivityQuery): ActivityPage {
         repository: "kinhin-relay/kinhin-relay-ci-tests",
         runId: 90,
         runAttempt: 1,
-        workflow: "Kinhin Relay dev",
+        workflow: `${PRODUCT_NAME} dev`,
         job: "relay",
         reason: `No runner available: the only machine that fits, ${mac.name}, is paused.`,
         walk: {
@@ -286,7 +287,7 @@ export function sampleActivityPage(query: ActivityQuery): ActivityPage {
       actor: null,
       machine: null,
       job: job(3, 0.2, {
-        workflow: "Kinhin Relay machine test",
+        workflow: `${PRODUCT_NAME} machine test`,
         name: "machine",
         runner: { type: "machine", machineId: "m1", name: mac.name },
         runnerName: "Atticus-s-MacBook-0123456789ab",

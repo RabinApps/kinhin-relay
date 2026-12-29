@@ -65,11 +65,11 @@ export const Route = createFileRoute("/_authed/_workspace/admin/providers")({
 type Editing = CatalogProvider | "new" | null;
 
 const STATUS: Record<ProviderStatus, { label: string; hint: string; dot: string }> = {
-  live: { label: "Live", hint: "Offered on the Providers page.", dot: "bg-go" },
+  live: { label: "Live", hint: "Offered on the Providers page.", dot: "bg-pass" },
   hidden: {
     label: "Hidden",
     hint: "Not offered. Jobs on its labels still count as it, and keep working.",
-    dot: "bg-run",
+    dot: "bg-warn",
   },
   off: {
     label: "Off",
@@ -304,7 +304,9 @@ function FeaturedCell({ provider }: { provider: CatalogProvider }) {
     >
       <StarIcon
         aria-hidden
-        className={cn(provider.featured ? "fill-run text-run" : "text-muted-foreground/60")}
+        className={cn(
+          provider.featured ? "fill-brand text-brand-text" : "text-muted-foreground/60",
+        )}
       />
     </Button>
   );
@@ -508,7 +510,7 @@ function ProviderForm({
         <label className="flex items-start gap-2.5 pt-7 text-sm">
           <input
             type="checkbox"
-            className="mt-0.5 size-4 accent-[var(--color-go)]"
+            className="mt-0.5 size-4 accent-[var(--color-brand)]"
             checked={fields.featured}
             onChange={(e) => setFields((current) => ({ ...current, featured: e.target.checked }))}
           />

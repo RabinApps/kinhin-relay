@@ -78,6 +78,8 @@ The API answers every failure with a code from `@kinhin-relay/errors`: `throw ne
 
 Ship unreleased user-facing work behind a Cloudflare Flagship flag, so it can merge and deploy before anyone sees it. Add the key to `FLAG_KEYS` in `packages/api-types/src/flags.ts`, guard the API with `requireFlag` or `isFlagOn` (`apps/api/src/flags.ts`) and the dashboard with `useFlag`, `<Flag>` or `requireFlagRoute` (`apps/web/src/lib/flags.tsx`). Don't create or change flags in Flagship unless a maintainer asks. See [docs/feature-flags.md](docs/feature-flags.md).
 
+The product name, colors, fonts and logo come from `packages/brand`. People read "Kinhin Relay", or the name a deploy sets with `KINHIN_RELAY_PRODUCT_NAME`, so write `PRODUCT_NAME` in code rather than the name itself. Packages, commands, labels and URLs keep `kinhin-relay`. Use `accent` for the brand, primary actions, links and running jobs, `pass` for passed and online, `warn` for needs attention and `fail` for failed. See [packages/brand/README.md](packages/brand/README.md).
+
 ## Agent skills
 
 The `security-audit` skill from [cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill) is a project default, listed under `skills` in `package.json` and pinned in `skills-lock.json`. Load it for a security audit, a vulnerability review, or a pen test. The canonical copy lives in `.agents/skills`, which Codex, Cursor, and Grok read directly; Claude Code reads it through the `.claude/skills/security-audit` symlink. Don't edit the vendored files by hand, since oxfmt and Oxlint skip them to keep them byte-identical to the lock. Update with `npx skills update`.

@@ -1,3 +1,4 @@
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 // Answers a GitLab relay job by acting as the runner that takes it: Relay registers a runner for
 // the job's project, asks for a job with it, and ends that job with the answer. Nothing in the job's
 // script runs. The chosen runner tag goes back as a dotenv report (KINHIN_RUNNER), which the
@@ -88,7 +89,7 @@ export async function answerRelayJob(
   },
 ): Promise<"answered" | "none"> {
   const runner = await registerRunner(api, job.repo.externalId, {
-    name: "Kinhin Relay",
+    name: PRODUCT_NAME,
     tag: KINHIN_RELAY_LABEL,
   });
 
@@ -105,7 +106,7 @@ export async function answerRelayJob(
     } catch (error) {
       // The job is Relay's now, so nobody else would end it.
       await endJob(api, claimed, {
-        error: "Kinhin Relay had a problem answering this job. Retry it.",
+        error: `${PRODUCT_NAME} had a problem answering this job. Retry it.`,
       }).catch(() => {});
       throw error;
     }

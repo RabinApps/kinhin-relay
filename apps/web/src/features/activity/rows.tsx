@@ -55,6 +55,7 @@ import {
 import { minutes, money, type FreeCheckSavings } from "@/lib/usage";
 import { failureText, jobNames, walkSummary } from "@/lib/route-walk";
 import { formatDateTime } from "@/lib/time-zone";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 const usd = (amount: number) =>
   amount.toLocaleString("en-US", { style: "currency", currency: "USD" });
@@ -93,7 +94,7 @@ function sentence(item: ActivityItem) {
     case "machine.workspace_removed":
       return "was taken out of this workspace";
     case "machine.revoked":
-      return item.data.source === "github" ? "was removed from Kinhin Relay" : "was revoked";
+      return item.data.source === "github" ? `was removed from ${PRODUCT_NAME}` : "was revoked";
     case "job.routed":
       return "routed a job";
     case "job.unroutable":
@@ -437,7 +438,7 @@ function StarterCell({
 }
 
 const REASON_TONES = {
-  fallback: "text-run decoration-run/50",
+  fallback: "text-warn decoration-warn/50",
   info: "text-foreground/75 decoration-muted-foreground/60",
   failure: "text-destructive decoration-destructive/50",
 } as const;
@@ -521,7 +522,7 @@ export function EventRow({ item, now }: { item: ActivityItem; now: number }) {
           <Icon
             aria-hidden
             className={
-              item.type === "member.joined" ? `${ICON} text-go` : `${ICON} text-muted-foreground`
+              item.type === "member.joined" ? `${ICON} text-pass` : `${ICON} text-muted-foreground`
             }
           />
         }
@@ -539,7 +540,7 @@ export function EventRow({ item, now }: { item: ActivityItem; now: number }) {
       icon={
         <Icon
           aria-hidden
-          className={online ? `${ICON} text-go` : `${ICON} text-muted-foreground`}
+          className={online ? `${ICON} text-pass` : `${ICON} text-muted-foreground`}
         />
       }
       at={item.occurredAt}
@@ -672,7 +673,7 @@ export function SavingsLink({ savings }: { savings: FreeCheckSavings }) {
       className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
       title={`One billed minute per check or lint run${savings.savedCost > 0 ? `, ${money(savings.savedCost)}` : ""}. See usage.`}
     >
-      <Zap aria-hidden className="size-3.5 text-go" />
+      <Zap aria-hidden className="size-3.5 text-brand-text" />
       <span>
         Optimized checks saved {minutes(savings.checks)}{" "}
         {savings.checks === 1 ? "minute" : "minutes"} in {savings.days} days
@@ -719,7 +720,7 @@ export function CheckRow({
             className="flex items-center gap-1.5 text-foreground/75"
             title="Ran with no Actions runner, so GitHub billed no Actions minute"
           >
-            <Zap aria-hidden className="size-3.5 shrink-0 text-go" />
+            <Zap aria-hidden className="size-3.5 shrink-0 text-brand-text" />
             No runner
           </span>
         ),

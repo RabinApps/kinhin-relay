@@ -1,4 +1,5 @@
 import { escapeHtml, renderEmailCard, type RenderedEmail } from "./card.ts";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 /** Operator alert when GitHub webhook dead letters pile up (apps/api/src/ingest/dead-letter-alert.ts). */
 export function renderDeadLetterAlertEmail(ctx: {
@@ -20,7 +21,7 @@ export function renderDeadLetterAlertEmail(ctx: {
       "",
       `Inspect and replay them (behind Cloudflare Access): ${ctx.inspectorUrl}`,
     ].join("\n"),
-    cta: { url: ctx.inspectorUrl, label: "Open the inspector →" },
-    footNoteHtml: "Internal alert for Kinhin Relay operators.",
+    cta: { url: ctx.inspectorUrl, label: "Open the inspector" },
+    footNoteHtml: `Internal alert for ${PRODUCT_NAME} operators.`,
   });
 }

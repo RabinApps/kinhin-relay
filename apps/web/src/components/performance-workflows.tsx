@@ -47,7 +47,7 @@ export function Change({ pct, className }: { pct: number | null; className?: str
     <span
       className={cn(
         "inline-flex items-center gap-1 font-medium whitespace-nowrap tabular-nums",
-        less ? "text-go" : "text-run",
+        less ? "text-pass" : "text-warn",
         className,
       )}
     >

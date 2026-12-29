@@ -1,4 +1,5 @@
 import { escapeHtml, renderEmailCard, type RenderedEmail } from "./card.ts";
+import { PRODUCT_NAME } from "@kinhin-relay/brand";
 
 /**
  * Operator alert from apps/api/src/operator/health-issues.ts: background work that keeps failing, and work
@@ -20,6 +21,6 @@ export function renderHealthAlertEmail(ctx: { failing: number; lines: string[] }
     title,
     bodyHtml: `${escapeHtml(intro)}<br><br>${ctx.lines.map(escapeHtml).join("<br>")}`,
     text: [intro, "", ...ctx.lines].join("\n"),
-    footNoteHtml: "Internal alert for Kinhin Relay operators.",
+    footNoteHtml: `Internal alert for ${PRODUCT_NAME} operators.`,
   });
 }

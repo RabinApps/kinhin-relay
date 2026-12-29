@@ -553,7 +553,7 @@ function Versus({ env, isBaseline }: { env: EnvironmentSummary; isBaseline: bool
           label === "about even"
             ? "text-muted-foreground"
             : ratio < 1
-              ? "text-go"
+              ? "text-pass"
               : "text-destructive",
         )}
       >
